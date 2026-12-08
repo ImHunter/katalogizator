@@ -1,0 +1,92 @@
+{
+  "@@locale": "en",
+  "appTitle": "Cataloger",
+  "@appTitle": {
+    "description": "Application name shown in the task switcher and app bar."
+  },
+  "itemsTitle": "Items",
+  "@itemsTitle": {
+    "description": "Title of the main list screen."
+  },
+  "itemsEmpty": "Nothing here yet",
+  "@itemsEmpty": {
+    "description": "Headline shown when the catalog is empty."
+  },
+  "itemsEmptyHint": "Tap the button below to add your first item.",
+  "@itemsEmptyHint": {
+    "description": "Secondary text under the empty state headline."
+  },
+  "addItem": "Add item",
+  "@addItem": {
+    "description": "Button that opens the item editor for a new item."
+  },
+  "editItem": "Edit item",
+  "@editItem": {
+    "description": "Screen title when editing an existing item."
+  },
+  "save": "Save",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "deleteItemTitle": "Delete item?",
+  "@deleteItemTitle": {
+    "description": "Title of the confirmation dialog before deleting an item."
+  },
+  "deleteItemMessage": "\"{name}\" will be removed permanently.",
+  "@deleteItemMessage": {
+    "description": "Body of the delete confirmation dialog.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "The Hobbit"
+      }
+    }
+  },
+  "nameLabel": "Name",
+  "@nameLabel": {
+    "description": "Label of the required name field."
+  },
+  "nameHint": "For example: The Hobbit",
+  "noteLabel": "Note",
+  "noteHint": "Optional details",
+  "requiredField": "This field is required",
+  "@requiredField": {
+    "description": "Validation message for empty required fields."
+  },
+  "searchHint": "Search",
+  "noResults": "No matches found",
+  "@noResults": {
+    "description": "Shown when the search query returns nothing."
+  },
+  "itemCount": "{count, plural, =0{No items} =1{1 item} other{{count} items}}",
+  "@itemCount": {
+    "description": "Number of items in the catalog, pluralized.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "languageSection": "Language",
+  "@languageSection": {
+    "description": "Section header for the language picker."
+  },
+  "languageSystem": "System language",
+  "languageEnglish": "English",
+  "languageRussian": "Russian",
+  "themeSection": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "aboutSection": "About",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "description": "Shows the application version.",
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.0.0"
+      }
+    }
+  }
+}

@@ -1,0 +1,117 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Russian (`ru`).
+class AppLocalizationsRu extends AppLocalizations {
+  AppLocalizationsRu([String locale = 'ru']) : super(locale);
+
+  @override
+  String get appTitle => 'Каталогизатор';
+
+  @override
+  String get itemsTitle => 'Записи';
+
+  @override
+  String get itemsEmpty => 'Пока ничего нет';
+
+  @override
+  String get itemsEmptyHint =>
+      'Нажмите кнопку ниже, чтобы добавить первую запись.';
+
+  @override
+  String get addItem => 'Добавить запись';
+
+  @override
+  String get editItem => 'Изменить запись';
+
+  @override
+  String get save => 'Сохранить';
+
+  @override
+  String get cancel => 'Отмена';
+
+  @override
+  String get delete => 'Удалить';
+
+  @override
+  String get deleteItemTitle => 'Удалить запись?';
+
+  @override
+  String deleteItemMessage(String name) {
+    return '«$name» будет удалена безвозвратно.';
+  }
+
+  @override
+  String get nameLabel => 'Название';
+
+  @override
+  String get nameHint => 'Например: Хоббит';
+
+  @override
+  String get noteLabel => 'Заметка';
+
+  @override
+  String get noteHint => 'Необязательные подробности';
+
+  @override
+  String get requiredField => 'Поле обязательно для заполнения';
+
+  @override
+  String get searchHint => 'Поиск';
+
+  @override
+  String get noResults => 'Ничего не найдено';
+
+  @override
+  String itemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count записи',
+      many: '$count записей',
+      few: '$count записи',
+      one: '1 запись',
+      zero: 'Нет записей',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsTitle => 'Настройки';
+
+  @override
+  String get languageSection => 'Язык';
+
+  @override
+  String get languageSystem => 'Как в системе';
+
+  @override
+  String get languageEnglish => 'Английский';
+
+  @override
+  String get languageRussian => 'Русский';
+
+  @override
+  String get themeSection => 'Оформление';
+
+  @override
+  String get themeSystem => 'Как в системе';
+
+  @override
+  String get themeLight => 'Светлое';
+
+  @override
+  String get themeDark => 'Тёмное';
+
+  @override
+  String get aboutSection => 'О программе';
+
+  @override
+  String versionLabel(String version) {
+    return 'Версия $version';
+  }
+}
