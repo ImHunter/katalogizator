@@ -4,6 +4,8 @@ import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/partition.dart';
 import 'package:katalogizator/data/models/shoe_pair.dart';
+import 'package:katalogizator/data/models/tag.dart';
+import 'package:katalogizator/data/models/tag_type.dart';
 
 CatalogStore _storeWithShelf() {
   final CatalogStore store = CatalogStore();
@@ -194,6 +196,160 @@ void main() {
         target.partitions.map((Partition p) => p.label),
         isNot(contains('Старая перегородка')),
       );
+    });
+  });
+
+  group('теги', () {
+    late CatalogStore store;
+    late TagType seasonType;
+    late TagType ownerType;
+    late Tag summer;
+    late Tag winter;
+    late Tag sveta;
+    late Box box;
+
+    setUp(() {
+      store = _storeWithShelf();
+      box = store.addBox(
+        label: 'Коробка 1',
+        partitionId: store.partitions.first.id,
+        nfcTagId: 'B-1',
+      );
+      seasonType = store.addTagType('Сезон');
+      ownerType = store.addTagType('Владелец');
+      summer = store.addTag(tagTypeId: seasonType.id, name: 'Летняя');
+      winter = store.addTag(tagTypeId: seasonType.id, name: 'Зимняя');
+      sveta = store.addTag(tagTypeId: ownerType.id, name: 'Светина');
+    });
+
+    test('виды тегов и значения группируются', () {
+      expect(
+        store.tagTypes.map((TagType type) => type.name),
+        <String>['Владелец', 'Сезон'],
+      );
+      expect(
+        store.tagsOfType(seasonType.id).map((Tag tag) => tag.name),
+        <String>['Зимняя', 'Летняя'],
+      );
+    });
+
+    test('повтор вида тегов запрещён', () {
+      expect(() => store.addTagType('Сезон'), throwsStateError);
+    });
+
+    test('повтор тега внутри вида запрещён', () {
+      expect(
+        () => store.addTag(tagTypeId: seasonType.id, name: 'Летняя'),
+        throwsStateError,
+      );
+    });
+
+    test('у пары может быть несколько тегов разных видов', () {
+      final ShoePair shoe = store.addShoe(
+        name: 'Босоножки',
+        boxId: box.id,
+        tagIds: <String>[summer.id, sveta.id],
+      );
+
+      expect(
+        store.tagsOfShoe(shoe.id).map((Tag tag) => tag.name),
+        <String>['Летняя', 'Светина'],
+      );
+    });
+
+    test('два тега одного вида у пары запрещены', () {
+      expect(
+        () => store.addShoe(
+          name: 'Босоножки',
+          boxId: box.id,
+          tagIds: <String>[summer.id, winter.id],
+        ),
+        throwsStateError,
+      );
+
+      final ShoePair shoe = store.addShoe(name: 'Балетки', boxId: box.id);
+      expect(
+        () => store.setShoeTags(shoe.id, <String>[summer.id, winter.id]),
+        throwsStateError,
+      );
+    });
+
+    test('тег неизвестного вида не принимается', () {
+      expect(
+        () => store.addShoe(name: 'Босоножки', boxId: box.id, tagIds: <String>['нет']),
+        throwsStateError,
+      );
+    });
+
+    test('setShoeTags заменяет набор тегов', () {
+      final ShoePair shoe = store.addShoe(
+        name: 'Сапоги',
+        boxId: box.id,
+        tagIds: <String>[winter.id],
+      );
+
+      store.setShoeTags(shoe.id, <String>[summer.id, sveta.id]);
+
+      expect(store.shoeById(shoe.id)!.tagIds, <String>[summer.id, sveta.id]);
+    });
+
+    test('фильтрация по тегам', () {
+      store.addShoe(
+        name: 'Босоножки',
+        boxId: box.id,
+        tagIds: <String>[summer.id, sveta.id],
+      );
+      store.addShoe(
+        name: 'Сапоги',
+        boxId: box.id,
+        tagIds: <String>[winter.id],
+      );
+
+      expect(store.shoesWithTag(summer.id).single.name, 'Босоножки');
+      expect(
+        store.shoesWithAnyTag(<String>[summer.id, winter.id]),
+        hasLength(2),
+      );
+    });
+
+    test('удаление тега снимает его с пар', () {
+      final ShoePair shoe = store.addShoe(
+        name: 'Босоножки',
+        boxId: box.id,
+        tagIds: <String>[summer.id, sveta.id],
+      );
+
+      store.removeTag(summer.id);
+
+      expect(store.shoeById(shoe.id)!.tagIds, <String>[sveta.id]);
+    });
+
+    test('удаление вида тегов снимает его значения с пар', () {
+      final ShoePair shoe = store.addShoe(
+        name: 'Босоножки',
+        boxId: box.id,
+        tagIds: <String>[summer.id, sveta.id],
+      );
+
+      store.removeTagType(seasonType.id);
+
+      expect(store.shoeById(shoe.id)!.tagIds, <String>[sveta.id]);
+      expect(store.tagsOfType(seasonType.id), isEmpty);
+    });
+
+    test('теги переживают JSON', () {
+      store.addShoe(
+        name: 'Босоножки',
+        boxId: box.id,
+        tagIds: <String>[summer.id],
+      );
+
+      final CatalogStore restored =
+          CatalogStore.fromJsonString(store.toJsonString());
+
+      expect(restored.tagTypes, hasLength(2));
+      expect(restored.tags, hasLength(3));
+      expect(restored.shoes.single.tagIds, <String>[summer.id]);
     });
   });
 }

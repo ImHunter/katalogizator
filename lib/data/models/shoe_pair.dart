@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 /// Пара обуви — единица каталога.
 ///
-/// Всегда лежит ровно в одной коробке. Хранит только название и одно фото.
+/// Всегда лежит ровно в одной коробке. Хранит название, одно фото и набор тегов.
 @immutable
 class ShoePair {
   const ShoePair({
@@ -12,6 +12,7 @@ class ShoePair {
     required this.createdAt,
     required this.updatedAt,
     this.photoPath,
+    this.tagIds = const <String>[],
   });
 
   /// Внутренний идентификатор.
@@ -26,6 +27,9 @@ class ShoePair {
   /// Локальный путь к фотографии.
   final String? photoPath;
 
+  /// Теги пары. Их может быть несколько, в том числе из разных видов.
+  final List<String> tagIds;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -34,6 +38,7 @@ class ShoePair {
     String? boxId,
     String? photoPath,
     bool clearPhoto = false,
+    List<String>? tagIds,
     DateTime? updatedAt,
   }) {
     return ShoePair(
@@ -41,6 +46,7 @@ class ShoePair {
       name: name ?? this.name,
       boxId: boxId ?? this.boxId,
       photoPath: clearPhoto ? null : (photoPath ?? this.photoPath),
+      tagIds: tagIds ?? this.tagIds,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
     );
@@ -52,17 +58,22 @@ class ShoePair {
       'name': name,
       'boxId': boxId,
       'photoPath': photoPath,
+      'tagIds': tagIds,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
   }
 
   factory ShoePair.fromJson(Map<String, dynamic> json) {
+    final List<dynamic>? rawTags = json['tagIds'] as List<dynamic>?;
     return ShoePair(
       id: json['id'] as String,
       name: json['name'] as String,
       boxId: json['boxId'] as String,
       photoPath: json['photoPath'] as String?,
+      tagIds: rawTags == null
+          ? const <String>[]
+          : rawTags.map((dynamic e) => e as String).toList(growable: false),
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
