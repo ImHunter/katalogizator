@@ -1,18 +1,17 @@
 import 'package:flutter/foundation.dart';
 
-/// Коробка с обувью.
+/// Коробка с вещами.
 ///
-/// Обязательно имеет NFC-метку и привязана к ближайшей перегородке.
-/// Координат высоты и глубины в модели нет: поиск идёт по меткам.
+/// Своей NFC-метки может не иметь: при переклейке метка молча переезжает
+/// на другую коробку. Связь с районом хранится на метке коробки, а не здесь.
 @immutable
 class Box {
   const Box({
     required this.id,
     required this.label,
-    required this.partitionId,
-    required this.nfcTagId,
     required this.createdAt,
     required this.updatedAt,
+    this.tagId,
     this.description = '',
   });
 
@@ -22,11 +21,8 @@ class Box {
   /// Номер или подпись: «Коробка 12».
   final String label;
 
-  /// Ближайшая перегородка.
-  final String partitionId;
-
-  /// UID NFC-метки на коробке. Уникален среди всех объектов.
-  final String nfcTagId;
+  /// Ссылка на NFC-метку коробки из общего реестра. Может отсутствовать.
+  final String? tagId;
 
   /// Краткое описание содержимого.
   final String description;
@@ -36,16 +32,15 @@ class Box {
 
   Box copyWith({
     String? label,
-    String? partitionId,
-    String? nfcTagId,
+    String? tagId,
+    bool clearTag = false,
     String? description,
     DateTime? updatedAt,
   }) {
     return Box(
       id: id,
       label: label ?? this.label,
-      partitionId: partitionId ?? this.partitionId,
-      nfcTagId: nfcTagId ?? this.nfcTagId,
+      tagId: clearTag ? null : (tagId ?? this.tagId),
       description: description ?? this.description,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
@@ -56,8 +51,7 @@ class Box {
     return <String, dynamic>{
       'id': id,
       'label': label,
-      'partitionId': partitionId,
-      'nfcTagId': nfcTagId,
+      'tagId': tagId,
       'description': description,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
@@ -68,8 +62,7 @@ class Box {
     return Box(
       id: json['id'] as String,
       label: json['label'] as String,
-      partitionId: json['partitionId'] as String,
-      nfcTagId: json['nfcTagId'] as String,
+      tagId: json['tagId'] as String?,
       description: (json['description'] as String?) ?? '',
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
