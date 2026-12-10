@@ -5,15 +5,14 @@ enum NfcTagKind {
   /// Географическая точка: задаёт район, имеет соседей.
   geo,
 
-  /// Метка, наклеенная на коробку.
+  /// Метка на коробке. Это и есть коробка: своих отдельных сущностей нет.
   box,
 }
 
 /// NFC-метка из общего реестра.
 ///
-/// Географическая метка и метка коробки — это одна и та же сущность,
-/// различаются признаком [kind]. Связь с районом живёт на метке коробки:
-/// поле [geoTagId].
+/// Географическая точка и коробка — одна сущность, различаются признаком
+/// [kind]. У коробки есть подпись и описание, у точки — только соседи.
 @immutable
 class NfcTag {
   const NfcTag({
@@ -22,6 +21,8 @@ class NfcTag {
     required this.kind,
     required this.createdAt,
     required this.updatedAt,
+    this.label = '',
+    this.description = '',
     this.geoTagId,
     this.neighborIds = const <String>[],
   });
@@ -31,10 +32,16 @@ class NfcTag {
   /// UID физической метки. Уникален во всём реестре.
   final String uid;
 
-  /// Признак: географическая точка или метка коробки.
+  /// Признак: географическая точка или коробка.
   final NfcTagKind kind;
 
-  /// Для метки коробки — к какой географической точке она относится.
+  /// Подпись коробки: «Коробка 12». У точки всегда пустая.
+  final String label;
+
+  /// Описание содержимого коробки. У точки всегда пустое.
+  final String description;
+
+  /// Для коробки — к какой географической точке она относится.
   final String? geoTagId;
 
   /// Для географической точки — соседние точки. Связь симметрична.
@@ -45,8 +52,16 @@ class NfcTag {
 
   bool get isGeo => kind == NfcTagKind.geo;
 
+  bool get isBox => kind == NfcTagKind.box;
+
+  /// Подпись для интерфейса: у коробки — её label, у точки — UID.
+  String get displayName => isBox && label.isNotEmpty ? label : uid;
+
   NfcTag copyWith({
+    NfcTagKind? kind,
     String? uid,
+    String? label,
+    String? description,
     String? geoTagId,
     bool clearGeoTag = false,
     List<String>? neighborIds,
@@ -55,7 +70,9 @@ class NfcTag {
     return NfcTag(
       id: id,
       uid: uid ?? this.uid,
-      kind: kind,
+      kind: kind ?? this.kind,
+      label: label ?? this.label,
+      description: description ?? this.description,
       geoTagId: clearGeoTag ? null : (geoTagId ?? this.geoTagId),
       neighborIds: neighborIds ?? this.neighborIds,
       createdAt: createdAt,
@@ -68,6 +85,8 @@ class NfcTag {
       'id': id,
       'uid': uid,
       'kind': kind.name,
+      'label': label,
+      'description': description,
       'geoTagId': geoTagId,
       'neighborIds': neighborIds,
       'createdAt': createdAt.toIso8601String(),
@@ -85,6 +104,8 @@ class NfcTag {
         (NfcTagKind value) => value.name == json['kind'],
         orElse: () => NfcTagKind.box,
       ),
+      label: (json['label'] as String?) ?? '',
+      description: (json['description'] as String?) ?? '',
       geoTagId: json['geoTagId'] as String?,
       neighborIds:
           raw.map((dynamic e) => e as String).toList(growable: false),
