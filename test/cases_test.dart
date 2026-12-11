@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/nfc_tag.dart';
+import 'package:katalogizator/data/models/tag.dart';
+import 'package:katalogizator/data/models/tag_type.dart';
 
 /// Кейсы проверки модели. Номера совпадают с разделом «Кейсы» в концепции.
 void main() {
@@ -153,15 +155,17 @@ void main() {
     expect(store.boxTags, isEmpty);
   });
 
-  test('C12: порядок видов тегов — перестановкой, тег один на вид', () {
+  test('C12: виды тегов по алфавиту, тег один на вид', () {
     final season = store.addTagType('Сезон');
     final owner = store.addTagType('Владелец');
     final summer = store.addTag(tagTypeId: season.id, name: 'Летняя');
     final winter = store.addTag(tagTypeId: season.id, name: 'Зимняя');
     final sveta = store.addTag(tagTypeId: owner.id, name: 'Светина');
 
-    store.moveTagType(owner.id, 0);
-    expect(store.tagTypes.map((dynamic t) => t.name), <String>['Владелец', 'Сезон']);
+    expect(
+      store.tagTypes.map((dynamic t) => t.name),
+      <String>['Владелец', 'Сезон'],
+    );
 
     final NfcTag box =
         store.addBoxTag(uid: 'B-1', geoTagId: first.id, label: 'Коробка 1');
@@ -251,5 +255,92 @@ void main() {
       throwsStateError,
     );
     expect(store.itemById(item.id)!.boxTagId, box.id);
+  });
+
+  test('C25: поиск по слогам — все слоги, затем слоги по алфавиту', () {
+    final NfcTag box =
+        store.addBoxTag(uid: 'B-1', geoTagId: first.id, label: 'Коробка 1');
+    for (final String name in <String>[
+      'Пони',
+      'Наездники',
+      'Понарошку',
+      'Понаехали',
+      'Кроссовки',
+    ]) {
+      store.addItem(name: name, boxTagId: box.id);
+    }
+
+    final List<Item> result = store.searchItemsRanked('ПО НА');
+
+    expect(
+      result.map((Item item) => item.name),
+      <String>['Понаехали', 'Понарошку', 'Наездники', 'Пони'],
+    );
+  });
+
+  test('C26: поиск по тегам — любой из выбранных, без ранжирования', () {
+    final TagType season = store.addTagType('Сезон');
+    final Tag summer = store.addTag(tagTypeId: season.id, name: 'Летняя');
+    final Tag winter = store.addTag(tagTypeId: season.id, name: 'Зимняя');
+    final NfcTag box =
+        store.addBoxTag(uid: 'B-1', geoTagId: first.id, label: 'Коробка 1');
+    store.addItem(name: 'Босоножки', boxTagId: box.id, tagIds: <String>[summer.id]);
+    store.addItem(name: 'Сапоги', boxTagId: box.id, tagIds: <String>[winter.id]);
+    store.addItem(name: 'Кеды', boxTagId: box.id);
+
+    final List<Item> result = store.searchItemsRanked(
+      '',
+      tagIds: <String>[summer.id, winter.id],
+    );
+
+    expect(
+      result.map((Item item) => item.name),
+      <String>['Босоножки', 'Сапоги'],
+    );
+  });
+
+  test('C27: текст и теги складываются, теги не ранжируют', () {
+    final TagType season = store.addTagType('Сезон');
+    final Tag summer = store.addTag(tagTypeId: season.id, name: 'Летняя');
+    final NfcTag box =
+        store.addBoxTag(uid: 'B-1', geoTagId: first.id, label: 'Коробка 1');
+    store.addItem(
+      name: 'Понарошку',
+      boxTagId: box.id,
+      tagIds: <String>[summer.id],
+    );
+    store.addItem(
+      name: 'Пони',
+      boxTagId: box.id,
+      tagIds: <String>[summer.id],
+    );
+    store.addItem(name: 'Полевые', boxTagId: box.id);
+
+    final List<Item> result = store.searchItemsRanked(
+      'по',
+      tagIds: <String>[summer.id],
+    );
+
+    expect(
+      result.map((Item item) => item.name),
+      <String>['Понарошку', 'Пони'],
+    );
+  });
+
+  test('C28: «ё» и «е» считаются одной буквой', () {
+    final NfcTag box =
+        store.addBoxTag(uid: 'B-1', geoTagId: first.id, label: 'Коробка 1');
+    store.addItem(name: 'Ёлки', boxTagId: box.id);
+    store.addItem(name: 'Еловый', boxTagId: box.id);
+    store.addItem(name: 'Кроссовки', boxTagId: box.id);
+
+    expect(
+      store.searchItemsRanked('ел').map((Item item) => item.name),
+      <String>['Ёлки', 'Еловый'],
+    );
+    expect(
+      store.searchItemsRanked('ёл').map((Item item) => item.name),
+      <String>['Ёлки', 'Еловый'],
+    );
   });
 }

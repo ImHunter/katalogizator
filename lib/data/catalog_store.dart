@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 
 import 'models/item.dart';
@@ -11,8 +9,7 @@ import 'models/tag_type.dart';
 /// Хранилище каталога: реестр NFC-меток, вещи, виды тегов и теги.
 ///
 /// Отдельной сущности «коробка» нет: коробка — это NFC-метка с признаком
-/// [NfcTagKind.box], вещь ссылается на неё. Держит данные в памяти и умеет
-/// сериализовать их в JSON — это основа файла переноса.
+/// [NfcTagKind.box], вещь ссылается на неё. Держит данные в памяти.
 class CatalogStore extends ChangeNotifier {
   CatalogStore({
     List<NfcTag>? nfcTags,
@@ -32,33 +29,6 @@ class CatalogStore extends ChangeNotifier {
     if (tags != null) {
       _tags.addAll(tags);
     }
-  }
-
-  /// Восстанавливает каталог из JSON-строки (содержимое `data.json` в архиве).
-  ///
-  /// После чтения ссылки проверяются: файл мог быть отредактирован руками или
-  /// прийти с другой версии приложения.
-  factory CatalogStore.fromJsonString(String source) {
-    final Map<String, dynamic> json =
-        jsonDecode(source) as Map<String, dynamic>;
-    final CatalogStore store = CatalogStore(
-      nfcTags: _list(json['nfcTags'], NfcTag.fromJson),
-      items: _list(json['items'], Item.fromJson),
-      tagTypes: _list(json['tagTypes'], TagType.fromJson),
-      tags: _list(json['tags'], Tag.fromJson),
-    );
-    store.repairIntegrity();
-    return store;
-  }
-
-  static List<T> _list<T>(
-    Object? raw,
-    T Function(Map<String, dynamic>) build,
-  ) {
-    final List<dynamic> items = (raw as List<dynamic>?) ?? const <dynamic>[];
-    return items
-        .map((dynamic e) => build(e as Map<String, dynamic>))
-        .toList(growable: false);
   }
 
   final List<NfcTag> _nfcTags = <NfcTag>[];
@@ -545,24 +515,80 @@ class CatalogStore extends ChangeNotifier {
     return List<Item>.unmodifiable(sorted);
   }
 
-  /// Поиск вещей по названию.
-  List<Item> searchItems(String query) {
-    final String normalized = query.trim().toLowerCase();
-    if (normalized.isEmpty) {
-      return items;
+  /// Ключ для поиска: нижний регистр, «ё» приравнена к «е».
+  static String _searchKey(String value) =>
+      value.toLowerCase().replaceAll('ё', 'е');
+
+  /// Поиск по каталогу: нечёткий по названию и по тегам.
+  ///
+  /// Запрос делится на слоги по пробелам. Вещи, где нашлись все слоги, идут
+  /// первыми; дальше — группы по одному слогу в алфавитном порядке слогов.
+  /// Внутри группы — по алфавиту названий. Если переданы теги, вещь должна
+  /// содержать хотя бы один из них; по числу совпадений теги не ранжируются.
+  List<Item> searchItemsRanked(
+    String query, {
+    List<String> tagIds = const <String>[],
+  }) {
+    final Set<String> tokens = _searchKey(query)
+        .split(RegExp(r'\s+'))
+        .where((String token) => token.isNotEmpty)
+        .toSet();
+    final Set<String> wantedTags = tagIds.toSet();
+
+    bool matchesTags(Item item) =>
+        wantedTags.isEmpty || item.tagIds.any(wantedTags.contains);
+
+    final List<Item> candidates =
+        _items.where(matchesTags).toList(growable: false);
+
+    int byName(Item a, Item b) =>
+        _searchKey(a.name).compareTo(_searchKey(b.name));
+
+    if (tokens.isEmpty) {
+      final List<Item> all = List<Item>.of(candidates)..sort(byName);
+      return List<Item>.unmodifiable(all);
     }
-    return List<Item>.unmodifiable(
-      _items
-          .where((Item item) => item.name.toLowerCase().contains(normalized))
+
+    final Map<String, List<Item>> groups = <String, List<Item>>{};
+    for (final Item item in candidates) {
+      final String name = _searchKey(item.name);
+      final List<String> matched = tokens
+          .where((String token) => name.contains(token))
           .toList()
-        ..sort((Item a, Item b) => a.name.compareTo(b.name)),
-    );
+        ..sort();
+      if (matched.isEmpty) {
+        continue;
+      }
+      final String key = matched.join(' ');
+      groups.putIfAbsent(key, () => <Item>[]).add(item);
+    }
+
+    final List<String> keys = groups.keys.toList()
+      ..sort((String a, String b) {
+        final int byCount = b.split(' ').length.compareTo(a.split(' ').length);
+        return byCount != 0 ? byCount : a.compareTo(b);
+      });
+
+    final List<Item> result = <Item>[];
+    for (final String key in keys) {
+      final List<Item> group = List<Item>.of(groups[key]!)..sort(byName);
+      result.addAll(group);
+    }
+    return List<Item>.unmodifiable(result);
   }
+
+  /// Простой поиск по названию — обёртка над ранжированным.
+  List<Item> searchItems(String query) => searchItemsRanked(query);
 
   // --- Виды тегов и теги ---------------------------------------------------
 
-  /// Виды тегов в заданном порядке.
-  List<TagType> get tagTypes => List<TagType>.unmodifiable(_tagTypes);
+  /// Виды тегов по алфавиту названий.
+  List<TagType> get tagTypes {
+    final List<TagType> sorted = List<TagType>.of(_tagTypes)
+      ..sort((TagType a, TagType b) =>
+          _searchKey(a.name).compareTo(_searchKey(b.name)));
+    return List<TagType>.unmodifiable(sorted);
+  }
 
   TagType addTagType(String name) {
     final String normalized = _requireText(name, 'название вида тегов');
@@ -592,18 +618,6 @@ class CatalogStore extends ChangeNotifier {
       throw StateError('Вид тегов «$normalized» уже существует');
     }
     _tagTypes[index] = type.copyWith(name: normalized);
-    notifyListeners();
-  }
-
-  /// Меняет порядок видов тегов: переставляет вид на позицию [newIndex].
-  void moveTagType(String id, int newIndex) {
-    final int from = _tagTypes.indexWhere((TagType t) => t.id == id);
-    if (from == -1) {
-      throw StateError('Вид тегов $id не найден');
-    }
-    final TagType type = _tagTypes.removeAt(from);
-    final int to = newIndex.clamp(0, _tagTypes.length);
-    _tagTypes.insert(to, type);
     notifyListeners();
   }
 
@@ -741,40 +755,11 @@ class CatalogStore extends ChangeNotifier {
     );
   }
 
-  // --- Сериализация --------------------------------------------------------
-
-  /// Содержимое `data.json` файла каталога.
-  String toJsonString() {
-    return jsonEncode(<String, dynamic>{
-      'version': 7,
-      'nfcTags': _nfcTags.map((NfcTag t) => t.toJson()).toList(),
-      'items': _items.map((Item i) => i.toJson()).toList(),
-      'tagTypes': _tagTypes.map((TagType t) => t.toJson()).toList(),
-      'tags': _tags.map((Tag t) => t.toJson()).toList(),
-    });
-  }
-
-  /// Полная замена содержимого — так работает импорт.
-  void replaceWith(CatalogStore other) {
-    _nfcTags
-      ..clear()
-      ..addAll(other._nfcTags);
-    _items
-      ..clear()
-      ..addAll(other._items);
-    _tagTypes
-      ..clear()
-      ..addAll(other._tagTypes);
-    _tags
-      ..clear()
-      ..addAll(other._tags);
-    notifyListeners();
-  }
-
   // --- Целостность ---------------------------------------------------------
 
-  /// Проверяет и починяет ссылочную целостность после импорта.
+  /// Проверяет и починяет ссылочную целостность данных.
   ///
+  /// Нужна, когда данные приходят извне: из будущего хранилища или правок руками.
   /// Возвращает список исправлений; пустой список — данные корректны.
   List<String> repairIntegrity() {
     final List<String> issues = <String>[];

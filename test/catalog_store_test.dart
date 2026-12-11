@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:katalogizator/data/catalog_store.dart';
@@ -364,16 +362,14 @@ void main() {
       sveta = store.addTag(tagTypeId: ownerType.id, name: 'Светина');
     });
 
-    test('виды тегов идут в порядке добавления', () {
+    test('виды тегов идут по алфавиту', () {
       expect(
         store.tagTypes.map((TagType type) => type.name),
-        <String>['Сезон', 'Владелец'],
+        <String>['Владелец', 'Сезон'],
       );
     });
 
-    test('порядок видов меняется перестановкой', () {
-      store.moveTagType(ownerType.id, 0);
-
+    test('порядок видов не настраивается: он всегда алфавитный', () {
       expect(
         store.tagTypes.map((TagType type) => type.name),
         <String>['Владелец', 'Сезон'],
@@ -447,162 +443,119 @@ void main() {
     });
   });
 
-  group('файл каталога', () {
-    test('JSON переживает сохранение и восстановление', () {
-      final CatalogStore store = _storeWithShelf();
-      final NfcTag geo = store.geoTags.first;
-      final NfcTag other = store.geoTags.last;
-      store.setNeighbors(geo.id, <String>[other.id]);
-      final NfcTag box = store.addBoxTag(
-        uid: 'B-12',
-        geoTagId: geo.id,
-        label: 'Коробка 12',
-        description: 'Зимняя обувь',
+  group('целостность данных', () {
+    DateTime moment() => DateTime(2026, 1, 1);
+
+    NfcTag geo(String id, {String? uid, List<String> neighbors = const <String>[]}) {
+      return NfcTag(
+        id: id,
+        uid: uid ?? 'UID-$id',
+        kind: NfcTagKind.geo,
+        neighborIds: neighbors,
+        createdAt: moment(),
+        updatedAt: moment(),
       );
-      store.addItem(
-        name: 'Сапоги',
-        boxTagId: box.id,
-        description: 'Зимние, 42',
-        photos: const <ItemPhoto>[
-          ItemPhoto(path: 'photos/sapogi.jpg'),
-          ItemPhoto(path: 'photos/chek.jpg', caption: 'чек'),
-        ],
-      );
-
-      final CatalogStore restored =
-          CatalogStore.fromJsonString(store.toJsonString());
-
-      expect(restored.geoTags, hasLength(2));
-      expect(restored.boxTags.single.label, 'Коробка 12');
-      expect(restored.boxTags.single.geoTagId, geo.id);
-      expect(restored.items.single.name, 'Сапоги');
-      expect(restored.items.single.description, 'Зимние, 42');
-      expect(restored.items.single.photos, hasLength(2));
-      expect(restored.items.single.defaultPhoto?.path, 'photos/sapogi.jpg');
-      expect(restored.tagById(geo.id)!.neighborIds, <String>[other.id]);
-    });
-
-    test('импорт заменяет содержимое целиком', () {
-      final CatalogStore source = _storeWithShelf();
-      source.addBoxTag(uid: 'B-1', geoTagId: source.geoTags.first.id);
-
-      final CatalogStore target = CatalogStore();
-      target.addGeoTag('G-OLD');
-      target.replaceWith(source);
-
-      expect(target.geoTags, hasLength(2));
-      expect(target.tagByUid('G-OLD'), isNull);
-    });
-  });
-
-  group('целостность после импорта', () {
-    Map<String, dynamic> baseJson() {
-      final CatalogStore store = _storeWithShelf();
-      final NfcTag geo = store.geoTags.first;
-      final NfcTag box = store.addBoxTag(uid: 'B-1', geoTagId: geo.id);
-      store.addItem(name: 'Кроссовки', boxTagId: box.id);
-      return jsonDecode(store.toJsonString()) as Map<String, dynamic>;
     }
 
-    CatalogStore parse(Map<String, dynamic> json) =>
-        CatalogStore.fromJsonString(jsonEncode(json));
+    NfcTag box(String id, {String? geoTagId}) {
+      return NfcTag(
+        id: id,
+        uid: 'UID-$id',
+        kind: NfcTagKind.box,
+        geoTagId: geoTagId,
+        createdAt: moment(),
+        updatedAt: moment(),
+      );
+    }
 
-    List<Map<String, dynamic>> tagsOf(Map<String, dynamic> json) {
-      return (json['nfcTags'] as List<dynamic>)
-          .map((dynamic e) => e as Map<String, dynamic>)
-          .toList();
+    Item item(String id, {String? boxTagId}) {
+      return Item(
+        id: id,
+        name: 'Вещь $id',
+        boxTagId: boxTagId,
+        createdAt: moment(),
+        updatedAt: moment(),
+      );
     }
 
     test('метка коробки с самоссылкой района удаляется', () {
-      final Map<String, dynamic> json = baseJson();
-      for (final Map<String, dynamic> tag in tagsOf(json)) {
-        if (tag['kind'] == 'box') {
-          tag['geoTagId'] = tag['id'];
-        }
-      }
+      final CatalogStore store = CatalogStore(
+        nfcTags: <NfcTag>[geo('g1'), box('b1', geoTagId: 'b1')],
+        items: <Item>[item('i1', boxTagId: 'b1')],
+      );
 
-      final CatalogStore restored = parse(json);
+      store.repairIntegrity();
 
-      expect(restored.boxTags, isEmpty);
-      expect(restored.items.single.boxTagId, isNull);
+      expect(store.boxTags, isEmpty);
+      expect(store.items.single.boxTagId, isNull);
     });
 
     test('метка коробки с районом на коробку удаляется', () {
-      final Map<String, dynamic> json = baseJson();
-      final String boxTagId =
-          tagsOf(json).firstWhere((Map<String, dynamic> t) => t['kind'] == 'box')['id']
-              as String;
-      for (final Map<String, dynamic> tag in tagsOf(json)) {
-        if (tag['kind'] == 'box') {
-          tag['geoTagId'] = boxTagId;
-        }
-      }
+      final CatalogStore store = CatalogStore(
+        nfcTags: <NfcTag>[
+          geo('g1'),
+          box('b1', geoTagId: 'b2'),
+          box('b2', geoTagId: 'b1'),
+        ],
+        items: <Item>[item('i1', boxTagId: 'b1')],
+      );
 
-      final CatalogStore restored = parse(json);
+      store.repairIntegrity();
 
-      expect(restored.boxTags, isEmpty);
-      expect(restored.items.single.boxTagId, isNull);
+      expect(store.boxTags, isEmpty);
+      expect(store.items.single.boxTagId, isNull);
     });
 
     test('симметрия соседства восстанавливается', () {
-      final Map<String, dynamic> json = baseJson();
-      final List<Map<String, dynamic>> geos = tagsOf(json)
-          .where((Map<String, dynamic> t) => t['kind'] == 'geo')
-          .toList();
-      final String firstId = geos.first['id'] as String;
-      final String secondId = geos.last['id'] as String;
-      geos.first['neighborIds'] = <String>[secondId];
-      geos.last['neighborIds'] = <dynamic>[];
+      final CatalogStore store = CatalogStore(
+        nfcTags: <NfcTag>[
+          geo('g1', neighbors: <String>['g2']),
+          geo('g2'),
+        ],
+      );
 
-      final CatalogStore restored = parse(json);
+      store.repairIntegrity();
 
-      expect(restored.tagById(firstId)!.neighborIds, contains(secondId));
-      expect(restored.tagById(secondId)!.neighborIds, contains(firstId));
+      expect(store.tagById('g1')!.neighborIds, contains('g2'));
+      expect(store.tagById('g2')!.neighborIds, contains('g1'));
     });
 
     test('битая соседняя ссылка удаляется', () {
-      final Map<String, dynamic> json = baseJson();
-      for (final Map<String, dynamic> tag in tagsOf(json)) {
-        if (tag['kind'] == 'geo') {
-          tag['neighborIds'] = <String>['нет-такой'];
-        }
-      }
+      final CatalogStore store = CatalogStore(
+        nfcTags: <NfcTag>[geo('g1', neighbors: <String>['нет-такой'])],
+      );
 
-      final CatalogStore restored = parse(json);
+      store.repairIntegrity();
 
       expect(
-        restored.geoTags.every((NfcTag t) => t.neighborIds.isEmpty),
+        store.geoTags.every((NfcTag t) => t.neighborIds.isEmpty),
         isTrue,
       );
     });
 
     test('несуществующая метка коробки снимается с вещи', () {
-      final Map<String, dynamic> json = baseJson();
-      (json['items'] as List<dynamic>).first['boxTagId'] = 'нет-такой';
+      final CatalogStore store = CatalogStore(
+        nfcTags: <NfcTag>[geo('g1')],
+        items: <Item>[item('i1', boxTagId: 'нет-такой')],
+      );
 
-      final CatalogStore restored = parse(json);
+      store.repairIntegrity();
 
-      expect(restored.items.single.boxTagId, isNull);
+      expect(store.items.single.boxTagId, isNull);
     });
 
     test('повторный UID отсекается', () {
-      final Map<String, dynamic> json = baseJson();
-      (json['nfcTags'] as List<dynamic>).add(<String, dynamic>{
-        'id': 'dup',
-        'uid': 'G-1',
-        'kind': 'geo',
-        'label': '',
-        'description': '',
-        'geoTagId': null,
-        'neighborIds': <dynamic>[],
-        'createdAt': DateTime.now().toIso8601String(),
-        'updatedAt': DateTime.now().toIso8601String(),
-      });
+      final CatalogStore store = CatalogStore(
+        nfcTags: <NfcTag>[
+          geo('g1'),
+          geo('g2', uid: 'UID-g1'),
+        ],
+      );
 
-      final CatalogStore restored = parse(json);
+      store.repairIntegrity();
 
       expect(
-        restored.nfcTags.where((NfcTag t) => t.uid == 'G-1'),
+        store.nfcTags.where((NfcTag t) => t.uid == 'UID-g1'),
         hasLength(1),
       );
     });

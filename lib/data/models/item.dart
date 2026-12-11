@@ -65,41 +65,6 @@ class Item {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'id': id,
-      'name': name,
-      'description': description,
-      'boxTagId': boxTagId,
-      'photos': photos.map((ItemPhoto photo) => photo.toJson()).toList(),
-      'tagIds': tagIds,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-    };
-  }
-
-  factory Item.fromJson(Map<String, dynamic> json) {
-    final List<dynamic>? rawPhotos = json['photos'] as List<dynamic>?;
-    final List<dynamic>? rawTags = json['tagIds'] as List<dynamic>?;
-    return Item(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: (json['description'] as String?) ?? '',
-      boxTagId: json['boxTagId'] as String?,
-      photos: rawPhotos == null
-          ? const <ItemPhoto>[]
-          : rawPhotos
-              .map((dynamic e) =>
-                  ItemPhoto.fromJson(e as Map<String, dynamic>))
-              .toList(growable: false),
-      tagIds: rawTags == null
-          ? const <String>[]
-          : rawTags.map((dynamic e) => e as String).toList(growable: false),
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-    );
-  }
-
   @override
   bool operator ==(Object other) =>
       other is Item && other.id == id && other.updatedAt == updatedAt;

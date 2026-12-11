@@ -18,20 +18,6 @@ class ItemPhoto {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'path': path,
-      'caption': caption,
-    };
-  }
-
-  factory ItemPhoto.fromJson(Map<String, dynamic> json) {
-    return ItemPhoto(
-      path: json['path'] as String,
-      caption: (json['caption'] as String?) ?? '',
-    );
-  }
-
   @override
   bool operator ==(Object other) =>
       other is ItemPhoto && other.path == path && other.caption == caption;

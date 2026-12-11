@@ -29,21 +29,10 @@ class TagType {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'id': id,
-      'name': name,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-    };
-  }
+  @override
+  bool operator ==(Object other) =>
+      other is TagType && other.id == id && other.updatedAt == updatedAt;
 
-  factory TagType.fromJson(Map<String, dynamic> json) {
-    return TagType(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-    );
-  }
+  @override
+  int get hashCode => Object.hash(id, updatedAt);
 }

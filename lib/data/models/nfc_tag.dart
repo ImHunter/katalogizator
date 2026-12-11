@@ -80,40 +80,6 @@ class NfcTag {
     );
   }
 
-  Map<String, dynamic> toJson() {
-    return <String, dynamic>{
-      'id': id,
-      'uid': uid,
-      'kind': kind.name,
-      'label': label,
-      'description': description,
-      'geoTagId': geoTagId,
-      'neighborIds': neighborIds,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-    };
-  }
-
-  factory NfcTag.fromJson(Map<String, dynamic> json) {
-    final List<dynamic> raw =
-        (json['neighborIds'] as List<dynamic>?) ?? const <dynamic>[];
-    return NfcTag(
-      id: json['id'] as String,
-      uid: json['uid'] as String,
-      kind: NfcTagKind.values.firstWhere(
-        (NfcTagKind value) => value.name == json['kind'],
-        orElse: () => NfcTagKind.box,
-      ),
-      label: (json['label'] as String?) ?? '',
-      description: (json['description'] as String?) ?? '',
-      geoTagId: json['geoTagId'] as String?,
-      neighborIds:
-          raw.map((dynamic e) => e as String).toList(growable: false),
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      updatedAt: DateTime.parse(json['updatedAt'] as String),
-    );
-  }
-
   @override
   bool operator ==(Object other) =>
       other is NfcTag && other.id == id && other.updatedAt == updatedAt;
