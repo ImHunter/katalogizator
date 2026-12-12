@@ -47,6 +47,9 @@ class Box extends Entity {
   }
 
   @override
+  EntityKind get kind => EntityKind.box;
+
+  @override
   Box withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);
 
   @override

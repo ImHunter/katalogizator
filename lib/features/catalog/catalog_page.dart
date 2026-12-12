@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
 import 'catalog_view.dart';
+import 'entity_page.dart';
 import 'item_card_page.dart';
 
 /// Главный экран: виджет каталога в режиме «Показать всё» и меню приложения.
@@ -29,6 +31,16 @@ class _CatalogPageState extends State<CatalogPage> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ItemCardPage(itemId: item.id),
+      ),
+    );
+  }
+
+  Future<void> _openEntity(Entity entity) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => entity.kind == EntityKind.item
+            ? ItemCardPage(itemId: entity.id)
+            : EntityPage(entityId: entity.id),
       ),
     );
   }
@@ -89,6 +101,7 @@ class _CatalogPageState extends State<CatalogPage> {
       body: CatalogView(
         controller: _controller,
         onItemTap: _openItem,
+        onOpenEntity: _openEntity,
         onCreate: _createItem,
       ),
     );

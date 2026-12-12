@@ -28,6 +28,7 @@ class Item extends Entity {
   final String? anchorId;
 
   /// Теги вещи: не более одного значения каждого вида.
+  @override
   final List<String> tagIds;
 
   Item copyWith({
@@ -53,6 +54,9 @@ class Item extends Entity {
       updatedAt: updatedAt ?? DateTime.now(),
     );
   }
+
+  @override
+  EntityKind get kind => EntityKind.item;
 
   @override
   Item withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);

@@ -48,6 +48,9 @@ class Anchor extends Entity {
   }
 
   @override
+  EntityKind get kind => EntityKind.anchor;
+
+  @override
   Anchor withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);
 
   @override

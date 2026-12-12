@@ -168,4 +168,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoDelete => 'Delete photo';
+
+  @override
+  String get entityOpenCard => 'Open card';
+
+  @override
+  String get entityOpenCatalog => 'Open catalog';
+
+  @override
+  String get entityDeleted => 'Deleted';
+
+  @override
+  String get deleteBlockedAnchor =>
+      'Can\'t delete the anchor: it still has boxes';
+
+  @override
+  String get deleteBlockedBox => 'Can\'t delete the box: it still has items';
+
+  @override
+  String get entityNoAnchor => 'No anchor';
+
+  @override
+  String anchorNeighbors(int count) {
+    return 'Neighbors: $count';
+  }
 }

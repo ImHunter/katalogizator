@@ -48,5 +48,20 @@
   "photoMakeDefault": "Сделать главным",
   "photoReplace": "Заменить",
   "photoComingSoon": "Работа с фото появится позже",
-  "photoDelete": "Удалить фото"
+  "photoDelete": "Удалить фото",
+  "entityOpenCard": "Открыть карточку",
+  "entityOpenCatalog": "Открыть каталог",
+  "entityDeleted": "Удалено",
+  "deleteBlockedAnchor": "Нельзя удалить якорь: в нём ещё есть коробки",
+  "deleteBlockedBox": "Нельзя удалить коробку: в ней ещё есть вещи",
+  "entityNoAnchor": "Без якоря",
+  "anchorNeighbors": "Соседей: {count}",
+  "@anchorNeighbors": {
+    "description": "Сколько соседей у якоря.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -171,4 +171,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get photoDelete => 'Удалить фото';
+
+  @override
+  String get entityOpenCard => 'Открыть карточку';
+
+  @override
+  String get entityOpenCatalog => 'Открыть каталог';
+
+  @override
+  String get entityDeleted => 'Удалено';
+
+  @override
+  String get deleteBlockedAnchor =>
+      'Нельзя удалить якорь: в нём ещё есть коробки';
+
+  @override
+  String get deleteBlockedBox => 'Нельзя удалить коробку: в ней ещё есть вещи';
+
+  @override
+  String get entityNoAnchor => 'Без якоря';
+
+  @override
+  String anchorNeighbors(int count) {
+    return 'Соседей: $count';
+  }
 }

@@ -107,5 +107,20 @@
   "photoMakeDefault": "Make main",
   "photoReplace": "Replace",
   "photoComingSoon": "Photo editing is coming later",
-  "photoDelete": "Delete photo"
+  "photoDelete": "Delete photo",
+  "entityOpenCard": "Open card",
+  "entityOpenCatalog": "Open catalog",
+  "entityDeleted": "Deleted",
+  "deleteBlockedAnchor": "Can't delete the anchor: it still has boxes",
+  "deleteBlockedBox": "Can't delete the box: it still has items",
+  "entityNoAnchor": "No anchor",
+  "anchorNeighbors": "Neighbors: {count}",
+  "@anchorNeighbors": {
+    "description": "How many neighbors the anchor has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

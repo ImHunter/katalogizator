@@ -466,6 +466,23 @@ class CatalogStore extends ChangeNotifier {
   Entity? entityById(String id) =>
       anchorById(id) ?? boxById(id) ?? itemById(id);
 
+  /// Удаляет сущность любого типа. Коробку с вещами и якорь с коробками
+  /// удалить нельзя — хранилище бросит `StateError`.
+  void removeEntity(String id) {
+    final Entity? entity = entityById(id);
+    if (entity == null) {
+      throw StateError('Сущность $id не найдена');
+    }
+    switch (entity.kind) {
+      case EntityKind.anchor:
+        removeAnchor(id);
+      case EntityKind.box:
+        removeBox(id);
+      case EntityKind.item:
+        removeItem(id);
+    }
+  }
+
   /// Обновляет сущность любого типа: наименование, описание, фотографии.
   void updateEntity(Entity entity) {
     if (entity is Anchor) {

@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import 'item_photo.dart';
 
+/// Вид сущности. По нему строятся меню и подписи: коробка и якорь умеют
+/// открывать собственный каталог, вещь — нет.
+enum EntityKind { item, box, anchor }
+
 /// Сущность — общая база каталога: идентификатор, наименование, описание,
 /// фотографии и даты.
 ///
@@ -32,6 +36,20 @@ abstract class Entity {
 
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Вид сущности: вещь, коробка или якорь.
+  EntityKind get kind;
+
+  /// Теги сущности. `null` — теги у этого вида невозможны.
+  ///
+  /// В базовом классе тегов нет; вещь переопределяет поле коллекцией.
+  List<String>? get tagIds => null;
+
+  /// Можно ли вешать теги: у коробки и якоря — нет, у вещи — да.
+  bool get hasTags => tagIds != null;
+
+  /// Есть ли у сущности свой каталог. Коробка и якорь — да, вещь — нет.
+  bool get hasCatalog => kind != EntityKind.item;
 
   /// Фотография по умолчанию — первая в массиве; `null`, если фото нет.
   ItemPhoto? get defaultPhoto => photos.isEmpty ? null : photos.first;

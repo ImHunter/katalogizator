@@ -388,6 +388,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete photo'**
   String get photoDelete;
+
+  /// No description provided for @entityOpenCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Open card'**
+  String get entityOpenCard;
+
+  /// No description provided for @entityOpenCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Open catalog'**
+  String get entityOpenCatalog;
+
+  /// No description provided for @entityDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get entityDeleted;
+
+  /// No description provided for @deleteBlockedAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t delete the anchor: it still has boxes'**
+  String get deleteBlockedAnchor;
+
+  /// No description provided for @deleteBlockedBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t delete the box: it still has items'**
+  String get deleteBlockedBox;
+
+  /// No description provided for @entityNoAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'No anchor'**
+  String get entityNoAnchor;
+
+  /// How many neighbors the anchor has.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbors: {count}'**
+  String anchorNeighbors(int count);
 }
 
 class _AppLocalizationsDelegate

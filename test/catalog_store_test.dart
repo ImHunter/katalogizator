@@ -284,6 +284,20 @@ void main() {
   });
 
   group('сущность', () {
+    test('теги невозможны у якоря и коробки, возможны у вещи', () {
+      final Anchor anchor = _anchor('a1');
+      final Box box = _box('b1');
+      final Item item = _item('i1');
+
+      expect(anchor.tagIds, isNull);
+      expect(box.tagIds, isNull);
+      expect(anchor.hasTags, isFalse);
+      expect(box.hasTags, isFalse);
+
+      expect(item.tagIds, isEmpty);
+      expect(item.hasTags, isTrue);
+    });
+
     test('фотографии и основное фото есть у якоря, коробки и вещи', () {
       const ItemPhoto first = ItemPhoto(path: 'a.jpg');
       const ItemPhoto second = ItemPhoto(path: 'b.jpg');

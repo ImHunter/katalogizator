@@ -5,6 +5,7 @@ import '../../data/catalog_store.dart';
 import '../../data/catalog_tree.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
+import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
 import '../../data/models/tag.dart';
 import '../../l10n/app_localizations.dart';
@@ -99,6 +100,7 @@ class CatalogView extends StatefulWidget {
     super.key,
     this.controller,
     this.onItemTap,
+    this.onOpenEntity,
     this.onCreate,
     this.showCreateButton = true,
   });
@@ -108,6 +110,9 @@ class CatalogView extends StatefulWidget {
 
   /// По умолчанию — ничего: хозяин решает, открывать карточку или нет.
   final ValueChanged<Item>? onItemTap;
+
+  /// «Открыть карточку» из меню сущности. Работает для вещи, коробки и якоря.
+  final ValueChanged<Entity>? onOpenEntity;
 
   /// Нажатие на «+». Виджет передаёт предустановку из своего режима.
   final ValueChanged<CatalogPreset>? onCreate;
@@ -167,7 +172,9 @@ class _CatalogViewState extends State<CatalogView> {
                       : _TreeList(
                           tree: tree,
                           store: store,
+                          controller: _controller,
                           onItemTap: widget.onItemTap,
+                          onOpenEntity: widget.onOpenEntity,
                         ),
                 ),
               ],
@@ -289,12 +296,88 @@ class _TreeList extends StatelessWidget {
   const _TreeList({
     required this.tree,
     required this.store,
+    required this.controller,
     required this.onItemTap,
+    required this.onOpenEntity,
   });
 
   final CatalogTree tree;
   final CatalogStore store;
+  final CatalogController controller;
   final ValueChanged<Item>? onItemTap;
+  final ValueChanged<Entity>? onOpenEntity;
+
+  /// Долгий тап по сущности: меню зависит от её вида.
+  ///
+  /// «Открыть каталог» есть только у коробки и якоря — это свойство модели
+  /// (`Entity.hasCatalog`), а не проверка типа в виджете.
+  Future<void> _entityMenu(BuildContext context, Entity entity) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final _EntityAction? action = await showModalBottomSheet<_EntityAction>(
+      context: context,
+      builder: (BuildContext context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.article_outlined),
+              title: Text(l10n.entityOpenCard),
+              onTap: () => Navigator.pop(context, _EntityAction.openCard),
+            ),
+            if (entity.hasCatalog)
+              ListTile(
+                leading: const Icon(Icons.account_tree_outlined),
+                title: Text(l10n.entityOpenCatalog),
+                onTap: () => Navigator.pop(context, _EntityAction.openCatalog),
+              ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline),
+              title: Text(l10n.delete),
+              onTap: () => Navigator.pop(context, _EntityAction.delete),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == null || !context.mounted) {
+      return;
+    }
+    switch (action) {
+      case _EntityAction.openCard:
+        onOpenEntity?.call(entity);
+        break;
+      case _EntityAction.openCatalog:
+        if (entity.kind == EntityKind.anchor) {
+          controller.showAnchor(entity.id);
+        } else {
+          controller.showBox(entity.id);
+        }
+        break;
+      case _EntityAction.delete:
+        _delete(context, entity);
+        break;
+    }
+  }
+
+  void _delete(BuildContext context, Entity entity) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    try {
+      store.removeEntity(entity.id);
+    } on StateError {
+      final String message = entity.kind == EntityKind.anchor
+          ? l10n.deleteBlockedAnchor
+          : l10n.deleteBlockedBox;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    if (controller.scope.anchorId == entity.id ||
+        controller.scope.boxId == entity.id) {
+      controller.showAll();
+    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.entityDeleted)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -304,28 +387,31 @@ class _TreeList extends StatelessWidget {
       itemCount: tree.anchors.length,
       itemBuilder: (BuildContext context, int index) {
         final AnchorNode anchor = tree.anchors[index];
+        final Anchor? anchorEntity = anchor.anchor;
         return ExpansionTile(
-          key: PageStorageKey<String>('anchor-${anchor.anchor?.id ?? 'none'}'),
+          key: PageStorageKey<String>('anchor-${anchorEntity?.id ?? 'none'}'),
           initiallyExpanded: index == 0,
-          title: Text(
-            anchor.anchor == null
-                ? l10n.catalogWithoutAnchor
-                : _anchorLabel(anchor.anchor!),
-          ),
-          subtitle: anchor.anchor == null
+          title: anchorEntity == null
+              ? Text(l10n.catalogWithoutAnchor)
+              : GestureDetector(
+                  onLongPress: () => _entityMenu(context, anchorEntity),
+                  child: Text(_anchorLabel(anchorEntity)),
+                ),
+          subtitle: anchorEntity == null
               ? null
-              : _subtitleOrNull(_anchorSubtitle(anchor.anchor!)),
+              : _subtitleOrNull(_anchorSubtitle(anchorEntity)),
           children: <Widget>[
             for (final BoxNode box in anchor.boxes)
               ExpansionTile(
                 key: PageStorageKey<String>('box-${box.box?.id ?? 'none'}'),
                 initiallyExpanded: true,
                 tilePadding: const EdgeInsets.symmetric(horizontal: 32),
-                title: Text(
-                  box.box == null
-                      ? l10n.catalogWithoutBox
-                      : _boxLabel(box.box!),
-                ),
+                title: box.box == null
+                    ? Text(l10n.catalogWithoutBox)
+                    : GestureDetector(
+                        onLongPress: () => _entityMenu(context, box.box!),
+                        child: Text(_boxLabel(box.box!)),
+                      ),
                 subtitle: box.box == null
                     ? null
                     : _subtitleOrNull(_boxSubtitle(box.box!)),
@@ -335,6 +421,7 @@ class _TreeList extends StatelessWidget {
                       item: item,
                       store: store,
                       onTap: onItemTap,
+                      onLongPress: () => _entityMenu(context, item),
                     ),
                 ],
               ),
@@ -345,12 +432,20 @@ class _TreeList extends StatelessWidget {
   }
 }
 
+enum _EntityAction { openCard, openCatalog, delete }
+
 class _ItemTile extends StatelessWidget {
-  const _ItemTile({required this.item, required this.store, this.onTap});
+  const _ItemTile({
+    required this.item,
+    required this.store,
+    this.onTap,
+    this.onLongPress,
+  });
 
   final Item item;
   final CatalogStore store;
   final ValueChanged<Item>? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -362,6 +457,7 @@ class _ItemTile extends StatelessWidget {
           ? null
           : Text(tags.map((Tag tag) => tag.name).join(' · ')),
       onTap: onTap == null ? null : () => onTap!(item),
+      onLongPress: onLongPress,
     );
   }
 }
