@@ -5,10 +5,15 @@ import 'package:provider/provider.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
+import 'package:katalogizator/data/models/entity.dart';
 import 'package:katalogizator/features/catalog/catalog_view.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 
-Widget _wrap(CatalogStore store, CatalogController controller) {
+Widget _wrap(
+  CatalogStore store,
+  CatalogController controller, {
+  ValueChanged<Entity>? onOpenEntity,
+}) {
   return MultiProvider(
     providers: <ChangeNotifierProvider<CatalogStore>>[
       ChangeNotifierProvider<CatalogStore>.value(value: store),
@@ -16,7 +21,12 @@ Widget _wrap(CatalogStore store, CatalogController controller) {
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: CatalogView(controller: controller)),
+      home: Scaffold(
+        body: CatalogView(
+          controller: controller,
+          onOpenEntity: onOpenEntity,
+        ),
+      ),
     ),
   );
 }
@@ -83,6 +93,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.scope.anchorId, anchor.id);
+  });
+
+  testWidgets('«открыть карточку» из меню якоря отдаёт якорь хозяину',
+      (WidgetTester tester) async {
+    Entity? opened;
+    await tester.pumpWidget(
+      _wrap(store, controller, onOpenEntity: (Entity entity) => opened = entity),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Левый отсек'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open card'));
+    await tester.pumpAndSettle();
+
+    expect(opened?.id, anchor.id);
   });
 
   testWidgets('коробку из меню можно удалить после подтверждения',
