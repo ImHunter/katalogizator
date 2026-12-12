@@ -48,8 +48,21 @@ abstract class Entity {
   /// Можно ли вешать теги: у коробки и якоря — нет, у вещи — да.
   bool get hasTags => tagIds != null;
 
-  /// Есть ли у сущности свой каталог. Коробка и якорь — да, вещь — нет.
-  bool get hasCatalog => kind != EntityKind.item;
+  /// Можно ли сделать сущность коробкой. Только якорь умеет превращаться.
+  bool get canBecomeBox => false;
+
+  /// Можно ли сделать сущность якорем. Только коробка умеет превращаться.
+  bool get canBecomeAnchor => false;
+
+  /// Есть ли у сущности соседи. Только у якоря.
+  bool get canHaveNeighbors => false;
+
+  /// Доступен ли каталог этой сущности.
+  ///
+  /// В базе — `false`: у вещи своего каталога нет. Коробка и якорь
+  /// переопределяют на `true`. Построитель карточки по этому признаку
+  /// добавляет закладку или кнопку «Каталог».
+  bool get hasCatalog => false;
 
   /// Фотография по умолчанию — первая в массиве; `null`, если фото нет.
   ItemPhoto? get defaultPhoto => photos.isEmpty ? null : photos.first;

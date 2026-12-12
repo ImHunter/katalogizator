@@ -50,6 +50,12 @@ class Box extends Entity {
   EntityKind get kind => EntityKind.box;
 
   @override
+  bool get hasCatalog => true;
+
+  @override
+  bool get canBecomeAnchor => true;
+
+  @override
   Box withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);
 
   @override

@@ -389,6 +389,18 @@ abstract class AppLocalizations {
   /// **'Delete photo'**
   String get photoDelete;
 
+  /// No description provided for @photoDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo?'**
+  String get photoDeleteTitle;
+
+  /// No description provided for @photoDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The photo will be deleted permanently.'**
+  String get photoDeleteMessage;
+
   /// No description provided for @entityOpenCard.
   ///
   /// In en, this message translates to:
@@ -407,18 +419,6 @@ abstract class AppLocalizations {
   /// **'Deleted'**
   String get entityDeleted;
 
-  /// No description provided for @deleteBlockedAnchor.
-  ///
-  /// In en, this message translates to:
-  /// **'Can\'t delete the anchor: it still has boxes'**
-  String get deleteBlockedAnchor;
-
-  /// No description provided for @deleteBlockedBox.
-  ///
-  /// In en, this message translates to:
-  /// **'Can\'t delete the box: it still has items'**
-  String get deleteBlockedBox;
-
   /// No description provided for @entityNoAnchor.
   ///
   /// In en, this message translates to:
@@ -430,6 +430,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Neighbors: {count}'**
   String anchorNeighbors(int count);
+
+  /// No description provided for @entityToBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Make box'**
+  String get entityToBox;
+
+  /// No description provided for @entityToBoxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it a box?'**
+  String get entityToBoxTitle;
+
+  /// No description provided for @entityToBoxMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The anchor stops being an anchor: photos are deleted, neighbors lose the link, boxes stay without an anchor, and items on the anchor lose their binding.'**
+  String get entityToBoxMessage;
+
+  /// No description provided for @entityToBoxDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Now it is a box'**
+  String get entityToBoxDone;
+
+  /// No description provided for @entityToAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Make anchor'**
+  String get entityToAnchor;
+
+  /// No description provided for @entityToAnchorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it an anchor?'**
+  String get entityToAnchorTitle;
+
+  /// No description provided for @entityToAnchorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The box stops being a box: photos are deleted, there are no neighbors, and its items lose their binding.'**
+  String get entityToAnchorMessage;
+
+  /// No description provided for @entityToAnchorDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Now it is an anchor'**
+  String get entityToAnchorDone;
+
+  /// No description provided for @entityNeighbors.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbors'**
+  String get entityNeighbors;
+
+  /// No description provided for @neighborsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No neighbors yet'**
+  String get neighborsEmpty;
+
+  /// No description provided for @newBoxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New box'**
+  String get newBoxTitle;
+
+  /// No description provided for @newAnchorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New anchor'**
+  String get newAnchorTitle;
+
+  /// No description provided for @tagIsBox.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a box'**
+  String get tagIsBox;
+
+  /// No description provided for @tagIsAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'This is an anchor'**
+  String get tagIsAnchor;
+
+  /// No description provided for @tagSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get tagSkip;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete?'**
+  String get deleteTitle;
+
+  /// Entity deletion confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{name}\" will be deleted permanently.'**
+  String deleteMessage(String name);
+
+  /// No description provided for @deleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteConfirm;
 }
 
 class _AppLocalizationsDelegate

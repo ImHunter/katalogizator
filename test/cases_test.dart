@@ -93,33 +93,26 @@ void main() {
     expect(store.itemsInBox(box.id), isEmpty);
   });
 
-  test('C6: коробку с вещами удалить нельзя, после переноса — можно', () {
+  test('C6: удаление коробки оставляет вещи без коробки', () {
     final Box boxA =
         store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
-    final Box boxB =
-        store.addBox(name: 'Коробка 2', nfcUid: 'B-2', anchorId: first.id);
     final Item item = store.addItem(name: 'Кеды', boxId: boxA.id);
 
-    expect(() => store.removeBox(boxA.id), throwsStateError);
-
-    store.setItemBox(item.id, boxB.id);
     store.removeBox(boxA.id);
 
     expect(store.boxById(boxA.id), isNull);
-    expect(store.itemsInBox(boxB.id), hasLength(1));
+    expect(store.itemById(item.id)!.boxId, isNull);
+    expect(store.itemById(item.id)!.name, 'Кеды');
   });
 
-  test('C7: якорь с коробками удалить нельзя; после переноса — можно', () {
+  test('C7: удаление якоря оставляет коробки без якоря', () {
     final Box box =
         store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
 
-    expect(() => store.removeAnchor(first.id), throwsStateError);
-
-    store.updateBox(box.copyWith(anchorId: second.id));
     store.removeAnchor(first.id);
 
     expect(store.anchorById(first.id), isNull);
-    expect(store.boxesInAnchor(second.id), hasLength(1));
+    expect(store.boxById(box.id)!.anchorId, isNull);
   });
 
   test('C8: коробка без якоря допустима и попадает в «Без якоря»', () {

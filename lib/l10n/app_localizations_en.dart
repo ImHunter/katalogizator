@@ -170,6 +170,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoDelete => 'Delete photo';
 
   @override
+  String get photoDeleteTitle => 'Delete photo?';
+
+  @override
+  String get photoDeleteMessage => 'The photo will be deleted permanently.';
+
+  @override
   String get entityOpenCard => 'Open card';
 
   @override
@@ -179,17 +185,68 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entityDeleted => 'Deleted';
 
   @override
-  String get deleteBlockedAnchor =>
-      'Can\'t delete the anchor: it still has boxes';
-
-  @override
-  String get deleteBlockedBox => 'Can\'t delete the box: it still has items';
-
-  @override
   String get entityNoAnchor => 'No anchor';
 
   @override
   String anchorNeighbors(int count) {
     return 'Neighbors: $count';
   }
+
+  @override
+  String get entityToBox => 'Make box';
+
+  @override
+  String get entityToBoxTitle => 'Make it a box?';
+
+  @override
+  String get entityToBoxMessage =>
+      'The anchor stops being an anchor: photos are deleted, neighbors lose the link, boxes stay without an anchor, and items on the anchor lose their binding.';
+
+  @override
+  String get entityToBoxDone => 'Now it is a box';
+
+  @override
+  String get entityToAnchor => 'Make anchor';
+
+  @override
+  String get entityToAnchorTitle => 'Make it an anchor?';
+
+  @override
+  String get entityToAnchorMessage =>
+      'The box stops being a box: photos are deleted, there are no neighbors, and its items lose their binding.';
+
+  @override
+  String get entityToAnchorDone => 'Now it is an anchor';
+
+  @override
+  String get entityNeighbors => 'Neighbors';
+
+  @override
+  String get neighborsEmpty => 'No neighbors yet';
+
+  @override
+  String get newBoxTitle => 'New box';
+
+  @override
+  String get newAnchorTitle => 'New anchor';
+
+  @override
+  String get tagIsBox => 'This is a box';
+
+  @override
+  String get tagIsAnchor => 'This is an anchor';
+
+  @override
+  String get tagSkip => 'Skip';
+
+  @override
+  String get deleteTitle => 'Delete?';
+
+  @override
+  String deleteMessage(String name) {
+    return '\"$name\" will be deleted permanently.';
+  }
+
+  @override
+  String get deleteConfirm => 'Delete';
 }

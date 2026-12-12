@@ -49,13 +49,40 @@
   "photoReplace": "Заменить",
   "photoComingSoon": "Работа с фото появится позже",
   "photoDelete": "Удалить фото",
+  "photoDeleteTitle": "Удалить фото?",
+  "photoDeleteMessage": "Фото будет удалено безвозвратно.",
   "entityOpenCard": "Открыть карточку",
   "entityOpenCatalog": "Открыть каталог",
   "entityDeleted": "Удалено",
-  "deleteBlockedAnchor": "Нельзя удалить якорь: в нём ещё есть коробки",
-  "deleteBlockedBox": "Нельзя удалить коробку: в ней ещё есть вещи",
   "entityNoAnchor": "Без якоря",
   "anchorNeighbors": "Соседей: {count}",
+  "entityToBox": "Сделать коробкой",
+  "entityToBoxTitle": "Сделать коробкой?",
+  "entityToBoxMessage": "Якорь перестанет быть якорем: фотографии удалятся, соседи потеряют связь, коробки останутся без якоря, а вещи на якоре — без привязки.",
+  "entityToBoxDone": "Теперь это коробка",
+  "entityToAnchor": "Сделать якорем",
+  "entityToAnchorTitle": "Сделать якорем?",
+  "entityToAnchorMessage": "Коробка перестанет быть коробкой: фотографии удалятся, соседей нет, а её вещи останутся без привязки.",
+  "entityToAnchorDone": "Теперь это якорь",
+  "entityNeighbors": "Соседи",
+  "neighborsEmpty": "Соседей пока нет",
+  "newBoxTitle": "Новая коробка",
+  "newAnchorTitle": "Новый якорь",
+  "tagIsBox": "Это коробка",
+  "tagIsAnchor": "Это якорь",
+  "tagSkip": "Пропустить",
+  "deleteTitle": "Удалить?",
+  "deleteMessage": "«{name}» будет удалена безвозвратно.",
+  "@deleteMessage": {
+    "description": "Подтверждение удаления сущности.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Зимняя обувь"
+      }
+    }
+  },
+  "deleteConfirm": "Удалить",
   "@anchorNeighbors": {
     "description": "Сколько соседей у якоря.",
     "placeholders": {

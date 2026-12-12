@@ -51,6 +51,15 @@ class Anchor extends Entity {
   EntityKind get kind => EntityKind.anchor;
 
   @override
+  bool get hasCatalog => true;
+
+  @override
+  bool get canBecomeBox => true;
+
+  @override
+  bool get canHaveNeighbors => true;
+
+  @override
   Anchor withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);
 
   @override

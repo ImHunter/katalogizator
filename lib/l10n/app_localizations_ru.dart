@@ -173,6 +173,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get photoDelete => 'Удалить фото';
 
   @override
+  String get photoDeleteTitle => 'Удалить фото?';
+
+  @override
+  String get photoDeleteMessage => 'Фото будет удалено безвозвратно.';
+
+  @override
   String get entityOpenCard => 'Открыть карточку';
 
   @override
@@ -182,17 +188,68 @@ class AppLocalizationsRu extends AppLocalizations {
   String get entityDeleted => 'Удалено';
 
   @override
-  String get deleteBlockedAnchor =>
-      'Нельзя удалить якорь: в нём ещё есть коробки';
-
-  @override
-  String get deleteBlockedBox => 'Нельзя удалить коробку: в ней ещё есть вещи';
-
-  @override
   String get entityNoAnchor => 'Без якоря';
 
   @override
   String anchorNeighbors(int count) {
     return 'Соседей: $count';
   }
+
+  @override
+  String get entityToBox => 'Сделать коробкой';
+
+  @override
+  String get entityToBoxTitle => 'Сделать коробкой?';
+
+  @override
+  String get entityToBoxMessage =>
+      'Якорь перестанет быть якорем: фотографии удалятся, соседи потеряют связь, коробки останутся без якоря, а вещи на якоре — без привязки.';
+
+  @override
+  String get entityToBoxDone => 'Теперь это коробка';
+
+  @override
+  String get entityToAnchor => 'Сделать якорем';
+
+  @override
+  String get entityToAnchorTitle => 'Сделать якорем?';
+
+  @override
+  String get entityToAnchorMessage =>
+      'Коробка перестанет быть коробкой: фотографии удалятся, соседей нет, а её вещи останутся без привязки.';
+
+  @override
+  String get entityToAnchorDone => 'Теперь это якорь';
+
+  @override
+  String get entityNeighbors => 'Соседи';
+
+  @override
+  String get neighborsEmpty => 'Соседей пока нет';
+
+  @override
+  String get newBoxTitle => 'Новая коробка';
+
+  @override
+  String get newAnchorTitle => 'Новый якорь';
+
+  @override
+  String get tagIsBox => 'Это коробка';
+
+  @override
+  String get tagIsAnchor => 'Это якорь';
+
+  @override
+  String get tagSkip => 'Пропустить';
+
+  @override
+  String get deleteTitle => 'Удалить?';
+
+  @override
+  String deleteMessage(String name) {
+    return '«$name» будет удалена безвозвратно.';
+  }
+
+  @override
+  String get deleteConfirm => 'Удалить';
 }

@@ -85,7 +85,7 @@ void main() {
     expect(controller.scope.anchorId, anchor.id);
   });
 
-  testWidgets('коробку с вещами удалить нельзя — сообщение',
+  testWidgets('коробку из меню можно удалить после подтверждения',
       (WidgetTester tester) async {
     await tester.pumpWidget(_wrap(store, controller));
     await tester.pumpAndSettle();
@@ -95,10 +95,12 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
-    expect(store.boxes, hasLength(1));
-    expect(
-      find.text("Can't delete the box: it still has items"),
-      findsOneWidget,
-    );
+    expect(find.text('Delete?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(store.boxById(box.id), isNull);
+    expect(store.items.single.boxId, isNull);
   });
 }

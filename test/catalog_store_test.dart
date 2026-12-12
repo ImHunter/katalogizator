@@ -142,12 +142,66 @@ void main() {
       expect(store.relationTo(stranger.id, target.id), GeoTagRelation.other);
     });
 
-    test('нельзя удалить якорь, на который ссылаются коробки', () {
+    test('удаление якоря отвязывает его коробки', () {
       final CatalogStore store = _storeWithAnchors();
       final Anchor anchor = store.anchors.first;
-      store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
 
-      expect(() => store.removeAnchor(anchor.id), throwsStateError);
+      store.removeAnchor(anchor.id);
+
+      expect(store.anchorById(anchor.id), isNull);
+      expect(store.boxById(box.id)!.anchorId, isNull);
+    });
+
+    test('удаление якоря отвязывает вещи, привязанные прямо к нему', () {
+      final CatalogStore store = _storeWithAnchors();
+      final Anchor anchor = store.anchors.first;
+      final Item item = store.addItem(name: 'Кеды', anchorId: anchor.id);
+
+      store.removeAnchor(anchor.id);
+
+      expect(store.itemById(item.id)!.anchorId, isNull);
+      expect(store.itemById(item.id)!.boxId, isNull);
+    });
+
+    test('якорь превращается в коробку: вещи в коробках не меняются', () {
+      final CatalogStore store = _storeWithAnchors();
+      final Anchor anchor = store.anchors.first;
+      final Anchor neighbor = store.anchors.last;
+      store.setNeighbors(anchor.id, <String>[neighbor.id]);
+      final Box child = store.addBox(
+        name: 'Вложенная',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
+      // Обычная вещь лежит в коробке — её привязка не должна измениться.
+      final Item inBox = store.addItem(name: 'Кроссовки', boxId: child.id);
+      // Эта вещь привязана прямо к якорю — привязка теряется.
+      final Item onAnchor = store.addItem(name: 'Кеды', anchorId: anchor.id);
+      store.addPhoto(anchor.id, photoPath: 'photos/anchor.jpg');
+      final String uid = anchor.nfcUid;
+
+      final Box box = store.convertAnchorToBox(anchor.id);
+
+      expect(store.anchorById(anchor.id), isNull);
+      expect(store.boxById(anchor.id), isNotNull);
+      expect(box.nfcUid, uid);
+      // При превращении фотографии удаляются.
+      expect(box.photos, isEmpty);
+      expect(store.neighborsOf(neighbor.id), isEmpty);
+      // Вложенные коробки теряют якорь, но сами остаются.
+      expect(store.boxById(child.id)!.anchorId, isNull);
+      // Вещь в коробке: связь с коробкой сохранилась.
+      expect(store.itemById(inBox.id)!.boxId, child.id);
+      // Вещь на якоре: привязки больше нет.
+      expect(store.itemById(onAnchor.id)!.anchorId, isNull);
+      expect(store.itemById(onAnchor.id)!.boxId, isNull);
+      // Новая коробка пустая: наполняется заново.
+      expect(store.itemsInBox(box.id), isEmpty);
     });
 
     test('удаление якоря убирает его из соседей', () {
@@ -238,12 +292,32 @@ void main() {
       expect(store.boxesInAnchor(store.anchors.last.id), isEmpty);
     });
 
-    test('нельзя удалить коробку, в которой лежат вещи', () {
+    test('коробка превращается в якорь без фото и без вещей', () {
       final Box box =
           store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
-      store.addItem(name: 'Кроссовки', boxId: box.id);
+      store.addPhoto(box.id, photoPath: 'photos/box.jpg');
+      final Item item = store.addItem(name: 'Кроссовки', boxId: box.id);
+      final String uid = box.nfcUid;
 
-      expect(() => store.removeBox(box.id), throwsStateError);
+      final Anchor converted = store.convertBoxToAnchor(box.id);
+
+      expect(store.boxById(box.id), isNull);
+      expect(store.anchorById(box.id), isNotNull);
+      expect(converted.nfcUid, uid);
+      expect(converted.photos, isEmpty);
+      expect(converted.neighborIds, isEmpty);
+      expect(store.itemById(item.id)!.boxId, isNull);
+    });
+
+    test('удаление коробки оставляет вещи без коробки', () {
+      final Box box =
+          store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
+      final Item item = store.addItem(name: 'Кроссовки', boxId: box.id);
+
+      store.removeBox(box.id);
+
+      expect(store.boxById(box.id), isNull);
+      expect(store.itemById(item.id)!.boxId, isNull);
     });
 
     test('пустую коробку удалить можно', () {
@@ -296,6 +370,18 @@ void main() {
 
       expect(item.tagIds, isEmpty);
       expect(item.hasTags, isTrue);
+    });
+
+    test('каталог доступен у якоря и коробки, у вещи — нет', () {
+      expect(_anchor('a1').hasCatalog, isTrue);
+      expect(_box('b1').hasCatalog, isTrue);
+      expect(_item('i1').hasCatalog, isFalse);
+    });
+
+    test('соседи бывают только у якоря', () {
+      expect(_anchor('a1').canHaveNeighbors, isTrue);
+      expect(_box('b1').canHaveNeighbors, isFalse);
+      expect(_item('i1').canHaveNeighbors, isFalse);
     });
 
     test('фотографии и основное фото есть у якоря, коробки и вещи', () {

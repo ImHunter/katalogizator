@@ -110,17 +110,15 @@ class CatalogStore extends ChangeNotifier {
 
   /// Удаляет якорь.
   ///
-  /// Якорь с коробками удалить нельзя: сначала коробки нужно перенести.
-  /// Из соседей других якорей он убирается.
+  /// Связанные коробки остаются, но без якоря; вещи, привязанные прямо
+  /// к якорю, тоже теряют привязку. Из соседей других якорей он убирается.
   void removeAnchor(String id) {
     final Anchor? anchor = anchorById(id);
     if (anchor == null) {
       return;
     }
-    if (_boxes.any((Box box) => box.anchorId == id)) {
-      throw StateError('На якорь ссылаются коробки');
-    }
     _anchors.removeWhere((Anchor a) => a.id == id);
+    final DateTime now = DateTime.now();
     for (int i = 0; i < _anchors.length; i++) {
       final Anchor other = _anchors[i];
       if (other.neighborIds.contains(id)) {
@@ -128,10 +126,99 @@ class CatalogStore extends ChangeNotifier {
           neighborIds: other.neighborIds
               .where((String n) => n != id)
               .toList(growable: false),
+          updatedAt: now,
         );
       }
     }
+    for (int i = 0; i < _boxes.length; i++) {
+      if (_boxes[i].anchorId == id) {
+        _boxes[i] = _boxes[i].copyWith(clearAnchor: true, updatedAt: now);
+      }
+    }
+    for (int i = 0; i < _items.length; i++) {
+      if (_items[i].anchorId == id) {
+        _items[i] = _items[i].copyWith(clearAnchor: true, updatedAt: now);
+      }
+    }
     notifyListeners();
+  }
+
+  /// Превращает якорь в коробку с тем же идентификатором и NFC-кодом.
+  ///
+  /// Коробка получается пустой: фотографии удаляются, наполнять её нужно заново.
+  /// Что происходит со связями:
+  /// - соседство якоря исчезает: у коробки соседей нет, другие якоря
+  ///   убирают его из своих списков;
+  /// - коробки, которые ссылались на этот якорь, остаются без якоря;
+  /// - вещи, привязанные прямо к якорю, остаются без привязки.
+  Box convertAnchorToBox(String anchorId) {
+    final Anchor? anchor = anchorById(anchorId);
+    if (anchor == null) {
+      throw StateError('Якорь $anchorId не найден');
+    }
+    final DateTime now = DateTime.now();
+    final Box box = Box(
+      id: anchor.id,
+      name: anchor.name,
+      description: anchor.description,
+      nfcUid: anchor.nfcUid,
+      createdAt: anchor.createdAt,
+      updatedAt: now,
+    );
+    _anchors.removeWhere((Anchor a) => a.id == anchorId);
+    for (int i = 0; i < _anchors.length; i++) {
+      final Anchor other = _anchors[i];
+      if (other.neighborIds.contains(anchorId)) {
+        _anchors[i] = other.copyWith(
+          neighborIds: other.neighborIds
+              .where((String n) => n != anchorId)
+              .toList(growable: false),
+          updatedAt: now,
+        );
+      }
+    }
+    for (int i = 0; i < _boxes.length; i++) {
+      if (_boxes[i].anchorId == anchorId) {
+        _boxes[i] = _boxes[i].copyWith(clearAnchor: true, updatedAt: now);
+      }
+    }
+    for (int i = 0; i < _items.length; i++) {
+      if (_items[i].anchorId == anchorId) {
+        _items[i] = _items[i].copyWith(clearAnchor: true, updatedAt: now);
+      }
+    }
+    _boxes.add(box);
+    notifyListeners();
+    return box;
+  }
+
+  /// Превращает коробку в якорь с тем же идентификатором и NFC-кодом.
+  ///
+  /// Якорь получается пустым: фотографии удаляются, соседей нет.
+  /// Вещи, лежавшие в коробке, остаются без привязки — коробки больше нет.
+  Anchor convertBoxToAnchor(String boxId) {
+    final Box? box = boxById(boxId);
+    if (box == null) {
+      throw StateError('Коробка $boxId не найдена');
+    }
+    final DateTime now = DateTime.now();
+    final Anchor anchor = Anchor(
+      id: box.id,
+      name: box.name,
+      description: box.description,
+      nfcUid: box.nfcUid,
+      createdAt: box.createdAt,
+      updatedAt: now,
+    );
+    _boxes.removeWhere((Box b) => b.id == boxId);
+    for (int i = 0; i < _items.length; i++) {
+      if (_items[i].boxId == boxId) {
+        _items[i] = _items[i].copyWith(clearBox: true, updatedAt: now);
+      }
+    }
+    _anchors.add(anchor);
+    notifyListeners();
+    return anchor;
   }
 
   /// Полностью заменяет соседей якоря. Связи симметричны.
@@ -280,16 +367,19 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Удаляет коробку. Коробку с вещами удалить нельзя.
+  /// Удаляет коробку. Вещи остаются, но без коробки.
   void removeBox(String id) {
     final Box? box = boxById(id);
     if (box == null) {
       return;
     }
-    if (_items.any((Item item) => item.boxId == id)) {
-      throw StateError('В коробке есть вещи');
-    }
     _boxes.removeWhere((Box b) => b.id == id);
+    final DateTime now = DateTime.now();
+    for (int i = 0; i < _items.length; i++) {
+      if (_items[i].boxId == id) {
+        _items[i] = _items[i].copyWith(clearBox: true, updatedAt: now);
+      }
+    }
     notifyListeners();
   }
 

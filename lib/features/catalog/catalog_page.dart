@@ -6,11 +6,14 @@ import '../../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
 import 'catalog_view.dart';
 import 'entity_page.dart';
-import 'item_card_page.dart';
 
-/// Главный экран: виджет каталога в режиме «Показать всё» и меню приложения.
+/// Экран каталога. Главный экран открывает его без фильтра, карточки коробки
+/// и якоря — с фильтром по этой сущности.
 class CatalogPage extends StatefulWidget {
-  const CatalogPage({super.key});
+  const CatalogPage({super.key, this.initialScope = const CatalogScope.all()});
+
+  /// Что показать при открытии: всё, один якорь или одна коробка.
+  final CatalogScope initialScope;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -19,7 +22,9 @@ class CatalogPage extends StatefulWidget {
 enum _MenuAction { settings, about }
 
 class _CatalogPageState extends State<CatalogPage> {
-  final CatalogController _controller = CatalogController();
+  late final CatalogController _controller = CatalogController(
+    scope: widget.initialScope,
+  );
 
   @override
   void dispose() {
@@ -28,19 +33,13 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   Future<void> _openItem(Item item) async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ItemCardPage(itemId: item.id),
-      ),
-    );
+    await _openEntity(item);
   }
 
   Future<void> _openEntity(Entity entity) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => entity.kind == EntityKind.item
-            ? ItemCardPage(itemId: entity.id)
-            : EntityPage(entityId: entity.id),
+        builder: (_) => EntityPage(entityId: entity.id),
       ),
     );
   }
@@ -48,7 +47,7 @@ class _CatalogPageState extends State<CatalogPage> {
   Future<void> _createItem(CatalogPreset preset) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => ItemCardPage(preset: preset),
+        builder: (_) => EntityPage(preset: preset),
       ),
     );
   }

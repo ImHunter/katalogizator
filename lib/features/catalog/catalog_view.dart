@@ -9,6 +9,7 @@ import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
 import '../../data/models/tag.dart';
 import '../../l10n/app_localizations.dart';
+import 'confirm.dart';
 
 /// Что показывает виджет каталога.
 @immutable
@@ -41,7 +42,12 @@ class CatalogPreset {
 /// Хозяин экрана может держать контроллер у себя и командовать виджетом:
 /// `showAll()`, `showAnchor(id)`, `showBox(id)`.
 class CatalogController extends ChangeNotifier {
-  CatalogScope _scope = const CatalogScope.all();
+  factory CatalogController({CatalogScope scope = const CatalogScope.all()}) =>
+      CatalogController._(scope);
+
+  CatalogController._(this._scope);
+
+  CatalogScope _scope;
   String _query = '';
   final Set<String> _tagIds = <String>{};
 
@@ -354,23 +360,18 @@ class _TreeList extends StatelessWidget {
         }
         break;
       case _EntityAction.delete:
-        _delete(context, entity);
+        await _delete(context, entity);
         break;
     }
   }
 
-  void _delete(BuildContext context, Entity entity) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    try {
-      store.removeEntity(entity.id);
-    } on StateError {
-      final String message = entity.kind == EntityKind.anchor
-          ? l10n.deleteBlockedAnchor
-          : l10n.deleteBlockedBox;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _delete(BuildContext context, Entity entity) async {
+    final bool confirmed = await confirmEntityDeletion(context, entity);
+    if (!confirmed || !context.mounted) {
       return;
     }
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    store.removeEntity(entity.id);
     if (controller.scope.anchorId == entity.id ||
         controller.scope.boxId == entity.id) {
       controller.showAll();

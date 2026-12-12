@@ -106,6 +106,27 @@ void main() {
     expect(store.anchorById(anchor.id)!.defaultPhoto?.path, 'photos/a.jpg');
   });
 
+  testWidgets('удаление фото спрашивает подтверждение',
+      (WidgetTester tester) async {
+    store.addPhoto(anchor.id, photoPath: 'photos/a.jpg');
+
+    await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.byType(Image).first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Delete photo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete photo?'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(store.anchorById(anchor.id)!.photos, isEmpty);
+  });
+
   testWidgets('у главного фото «Сделать главным» недоступно',
       (WidgetTester tester) async {
     store.addPhoto(anchor.id, photoPath: 'photos/a.jpg');

@@ -108,13 +108,40 @@
   "photoReplace": "Replace",
   "photoComingSoon": "Photo editing is coming later",
   "photoDelete": "Delete photo",
+  "photoDeleteTitle": "Delete photo?",
+  "photoDeleteMessage": "The photo will be deleted permanently.",
   "entityOpenCard": "Open card",
   "entityOpenCatalog": "Open catalog",
   "entityDeleted": "Deleted",
-  "deleteBlockedAnchor": "Can't delete the anchor: it still has boxes",
-  "deleteBlockedBox": "Can't delete the box: it still has items",
   "entityNoAnchor": "No anchor",
   "anchorNeighbors": "Neighbors: {count}",
+  "entityToBox": "Make box",
+  "entityToBoxTitle": "Make it a box?",
+  "entityToBoxMessage": "The anchor stops being an anchor: photos are deleted, neighbors lose the link, boxes stay without an anchor, and items on the anchor lose their binding.",
+  "entityToBoxDone": "Now it is a box",
+  "entityToAnchor": "Make anchor",
+  "entityToAnchorTitle": "Make it an anchor?",
+  "entityToAnchorMessage": "The box stops being a box: photos are deleted, there are no neighbors, and its items lose their binding.",
+  "entityToAnchorDone": "Now it is an anchor",
+  "entityNeighbors": "Neighbors",
+  "neighborsEmpty": "No neighbors yet",
+  "newBoxTitle": "New box",
+  "newAnchorTitle": "New anchor",
+  "tagIsBox": "This is a box",
+  "tagIsAnchor": "This is an anchor",
+  "tagSkip": "Skip",
+  "deleteTitle": "Delete?",
+  "deleteMessage": "\"{name}\" will be deleted permanently.",
+  "@deleteMessage": {
+    "description": "Entity deletion confirmation.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Winter shoes"
+      }
+    }
+  },
+  "deleteConfirm": "Delete",
   "@anchorNeighbors": {
     "description": "How many neighbors the anchor has.",
     "placeholders": {

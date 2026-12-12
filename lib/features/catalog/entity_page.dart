@@ -5,104 +5,381 @@ import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
+import '../../data/models/item.dart';
 import '../../l10n/app_localizations.dart';
+import 'catalog_page.dart';
+import 'catalog_view.dart';
+import 'confirm.dart';
 import 'entity_card.dart';
+import 'neighbors_page.dart';
 
-/// Карточка коробки или якоря на общем базовом виджете сущности.
+/// Единый экран карточки сущности: вещи, коробки или якоря.
 ///
-/// Вещь сюда не попадает: у неё своя карточка с привязкой и тегами.
-class EntityPage extends StatelessWidget {
-  const EntityPage({super.key, required this.entityId});
+/// Сверху — базовый виджет сущности, ниже — кнопки, все на виду:
+/// «Каталог» (если доступен), «Сделать коробкой» (только у якоря), «Удалить».
+/// Меню в карточке нет.
+class EntityPage extends StatefulWidget {
+  const EntityPage({
+    super.key,
+    this.entityId,
+    this.preset = const CatalogPreset(),
+    this.newKind = EntityKind.item,
+    this.nfcUid,
+  });
 
-  final String entityId;
+  /// Сущность для правки. `null` — заводим новую.
+  final String? entityId;
 
-  void _delete(BuildContext context, Entity entity) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final CatalogStore store = context.read<CatalogStore>();
-    try {
-      store.removeEntity(entity.id);
-    } on StateError {
-      final String message = entity.kind == EntityKind.anchor
-          ? l10n.deleteBlockedAnchor
-          : l10n.deleteBlockedBox;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+  /// Что подставить новой вещи: якорь и коробку из режима виджета.
+  final CatalogPreset preset;
+
+  /// Вид новой сущности. Якорь и коробка заводятся только сканом метки,
+  /// поэтому для них обязателен [nfcUid].
+  final EntityKind newKind;
+
+  /// NFC-код незнакомой метки, с которой начали новую сущность.
+  final String? nfcUid;
+
+  @override
+  State<EntityPage> createState() => _EntityPageState();
+}
+
+class _EntityPageState extends State<EntityPage> {
+  late final CatalogStore _store = context.read<CatalogStore>();
+  final TextEditingController _draftName = TextEditingController();
+  String? _id;
+  bool _justCreated = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _id = widget.entityId;
+  }
+
+  @override
+  void dispose() {
+    _draftName.dispose();
+    super.dispose();
+  }
+
+  void _createOnFirstLetter(String value) {
+    if (_id != null) {
+      return;
+    }
+    final String name = value.trim();
+    if (name.isEmpty) {
+      return;
+    }
+    final String? id = switch (widget.newKind) {
+      EntityKind.item => _store
+          .addItem(
+            name: name,
+            boxId: widget.preset.boxId,
+            anchorId: widget.preset.anchorId,
+          )
+          .id,
+      EntityKind.box => _newWithTag(
+          (String uid) => _store.addBox(
+            name: name,
+            nfcUid: uid,
+            anchorId: widget.preset.anchorId,
+          ).id,
+        ),
+      EntityKind.anchor => _newWithTag(
+          (String uid) => _store.addAnchor(name: name, nfcUid: uid).id,
+        ),
+    };
+    if (id == null) {
+      return;
+    }
+    setState(() {
+      _id = id;
+      _justCreated = true;
+    });
+  }
+
+  /// Якорь и коробка без NFC-кода не создаются: код приходит со скана.
+  String? _newWithTag(String Function(String uid) create) {
+    final String? uid = widget.nfcUid?.trim();
+    if (uid == null || uid.isEmpty) {
+      return null;
+    }
+    return create(uid);
+  }
+
+  String _newTitle(AppLocalizations l10n) {
+    return switch (widget.newKind) {
+      EntityKind.item => l10n.itemNewTitle,
+      EntityKind.box => l10n.newBoxTitle,
+      EntityKind.anchor => l10n.newAnchorTitle,
+    };
+  }
+
+  Future<void> _delete(Entity entity) async {
+    final bool confirmed = await confirmEntityDeletion(context, entity);
+    if (!confirmed || !mounted) {
+      return;
+    }
+    _store.removeEntity(entity.id);
+    if (!mounted) {
       return;
     }
     Navigator.of(context).pop();
+  }
+
+  Future<void> _makeBox(Entity entity) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool confirmed = await _confirm(
+      title: l10n.entityToBoxTitle,
+      message: l10n.entityToBoxMessage,
+      confirm: l10n.entityToBox,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    _store.convertAnchorToBox(entity.id);
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.entityToBoxDone)));
+  }
+
+  Future<void> _makeAnchor(Entity entity) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool confirmed = await _confirm(
+      title: l10n.entityToAnchorTitle,
+      message: l10n.entityToAnchorMessage,
+      confirm: l10n.entityToAnchor,
+    );
+    if (!confirmed || !mounted) {
+      return;
+    }
+    _store.convertBoxToAnchor(entity.id);
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.entityToAnchorDone)));
+  }
+
+  Future<bool> _confirm({
+    required String title,
+    required String message,
+    required String confirm,
+  }) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool? result = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(confirm),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  void _openNeighbors(Entity entity) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => NeighborsPage(anchorId: entity.id),
+      ),
+    );
+  }
+
+  void _openCatalog(Entity entity) {
+    final CatalogScope scope = entity.kind == EntityKind.anchor
+        ? CatalogScope.anchor(entity.id)
+        : CatalogScope.box(entity.id);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => CatalogPage(initialScope: scope)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
-    final Entity? entity = store.entityById(entityId);
-    if (entity == null) {
-      return const Scaffold(body: SizedBox.shrink());
-    }
+    final Entity? entity = _id == null ? null : store.entityById(_id!);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(entity.name),
-        actions: <Widget>[
-          IconButton(
-            onPressed: () => _delete(context, entity),
-            tooltip: l10n.delete,
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          EntityCard(
-            entityId: entity.id,
-            footer: _Details(entity: entity, store: store),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(entity?.name ?? _newTitle(l10n))),
+      body: entity == null
+          ? (_id == null ? _draft(context, l10n) : const SizedBox.shrink())
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                EntityCard(
+                  entityId: entity.id,
+                  autoEditName: _justCreated,
+                  footer: _footer(entity, store),
+                ),
+                const SizedBox(height: 24),
+                if (entity.hasCatalog) ...<Widget>[
+                  FilledButton.tonalIcon(
+                    onPressed: () => _openCatalog(entity),
+                    icon: const Icon(Icons.account_tree_outlined),
+                    label: Text(l10n.entityOpenCatalog),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (entity.canHaveNeighbors) ...<Widget>[
+                  OutlinedButton.icon(
+                    onPressed: () => _openNeighbors(entity),
+                    icon: const Icon(Icons.hub_outlined),
+                    label: Text(l10n.entityNeighbors),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (entity.canBecomeBox) ...<Widget>[
+                  OutlinedButton.icon(
+                    onPressed: () => _makeBox(entity),
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    label: Text(l10n.entityToBox),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (entity.canBecomeAnchor) ...<Widget>[
+                  OutlinedButton.icon(
+                    onPressed: () => _makeAnchor(entity),
+                    icon: const Icon(Icons.anchor_outlined),
+                    label: Text(l10n.entityToAnchor),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                FilledButton.icon(
+                  onPressed: () => _delete(entity),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  ),
+                  icon: const Icon(Icons.delete_outline),
+                  label: Text(l10n.delete),
+                ),
+              ],
+            ),
     );
+  }
+
+  Widget _draft(BuildContext context, AppLocalizations l10n) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        TextField(
+          controller: _draftName,
+          autofocus: true,
+          onChanged: _createOnFirstLetter,
+          decoration: InputDecoration(
+            labelText: l10n.nameLabel,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Подвал карточки зависит от вида сущности: полноту проверяет компилятор.
+  Widget _footer(Entity entity, CatalogStore store) {
+    switch (entity.kind) {
+      case EntityKind.item:
+        return _ItemBinding(item: entity as Item, store: store);
+      case EntityKind.box:
+        return _BoxAnchor(box: entity as Box, store: store);
+      case EntityKind.anchor:
+        return _AnchorNeighbors(anchor: entity as Anchor, store: store);
+    }
   }
 }
 
-/// Что показать под фото: у коробки — её якорь, у якоря — соседи.
-class _Details extends StatelessWidget {
-  const _Details({required this.entity, required this.store});
+/// Вещь: коробка, якорь или «Без коробки».
+class _ItemBinding extends StatelessWidget {
+  const _ItemBinding({required this.item, required this.store});
 
-  final Entity entity;
+  final Item item;
   final CatalogStore store;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final Box? box = item.boxId == null ? null : store.boxById(item.boxId!);
+    final Anchor? anchor =
+        item.anchorId == null ? null : store.anchorById(item.anchorId!);
 
-    if (entity is Box) {
-      final Box box = entity as Box;
-      final Anchor? anchor =
-          box.anchorId == null ? null : store.anchorById(box.anchorId!);
-      return ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.anchor_outlined),
-        title: Text(anchor?.name ?? l10n.entityNoAnchor),
-        subtitle: anchor == null ? null : Text(anchor.nfcUid),
-      );
+    final String title;
+    final String? subtitle;
+    final IconData icon;
+    if (box != null) {
+      title = box.name;
+      subtitle = box.nfcUid;
+      icon = Icons.inventory_2_outlined;
+    } else if (anchor != null) {
+      title = anchor.name;
+      subtitle = anchor.nfcUid;
+      icon = Icons.anchor_outlined;
+    } else {
+      title = l10n.itemNoBox;
+      subtitle = null;
+      icon = Icons.link_off;
     }
 
-    if (entity is Anchor) {
-      final Anchor anchor = entity as Anchor;
-      final List<Anchor> neighbors =
-          store.neighborsOf(anchor.id);
-      return ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.hub_outlined),
-        title: Text(l10n.anchorNeighbors(neighbors.length)),
-        subtitle: neighbors.isEmpty
-            ? null
-            : Text(neighbors.map((Anchor a) => a.name).join(' · ')),
-      );
-    }
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+    );
+  }
+}
 
-    // Вещь сюда не открывается, но тип должен быть покрыт.
-    return const SizedBox.shrink();
+/// Коробка: её якорь или «Без якоря».
+class _BoxAnchor extends StatelessWidget {
+  const _BoxAnchor({required this.box, required this.store});
+
+  final Box box;
+  final CatalogStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final Anchor? anchor =
+        box.anchorId == null ? null : store.anchorById(box.anchorId!);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.anchor_outlined),
+      title: Text(anchor?.name ?? l10n.entityNoAnchor),
+      subtitle: anchor == null ? null : Text(anchor.nfcUid),
+    );
+  }
+}
+
+/// Якорь: сколько у него соседей и какие.
+class _AnchorNeighbors extends StatelessWidget {
+  const _AnchorNeighbors({required this.anchor, required this.store});
+
+  final Anchor anchor;
+  final CatalogStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final List<Anchor> neighbors = store.neighborsOf(anchor.id);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.hub_outlined),
+      title: Text(l10n.anchorNeighbors(neighbors.length)),
+      subtitle: neighbors.isEmpty
+          ? null
+          : Text(neighbors.map((Anchor a) => a.name).join(' · ')),
+    );
   }
 }

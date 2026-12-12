@@ -19,6 +19,7 @@ class EntityCard extends StatefulWidget {
     required this.entityId,
     this.addPhoto,
     this.footer,
+    this.autoEditName = false,
   });
 
   final String entityId;
@@ -28,6 +29,9 @@ class EntityCard extends StatefulWidget {
 
   /// Дополнительные блоки под каруселью.
   final Widget? footer;
+
+  /// Сразу открыть поле наименования — для только что созданной вещи.
+  final bool autoEditName;
 
   @override
   State<EntityCard> createState() => _EntityCardState();
@@ -57,6 +61,7 @@ class _EntityCardState extends State<EntityCard> {
         _EditableText(
           value: entity.name,
           style: Theme.of(context).textTheme.headlineSmall,
+          startEditing: widget.autoEditName,
           onChanged: (String value) => _rename(store, entity, value),
         ),
         const SizedBox(height: 8),
@@ -218,6 +223,26 @@ class _EntityCardState extends State<EntityCard> {
         _notifyComingSoon();
         break;
       case _PhotoAction.delete:
+        final bool? confirmed = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext context) => AlertDialog(
+            title: Text(l10n.photoDeleteTitle),
+            content: Text(l10n.photoDeleteMessage),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.deleteConfirm),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) {
+          break;
+        }
         store.removePhoto(entity.id, photo.path);
         setState(() => _selected = 0);
         break;
@@ -297,18 +322,22 @@ class _EditableText extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.style,
+    this.startEditing = false,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
   final TextStyle? style;
 
+  /// Открыть поле ввода сразу, не дожидаясь тапа.
+  final bool startEditing;
+
   @override
   State<_EditableText> createState() => _EditableTextState();
 }
 
 class _EditableTextState extends State<_EditableText> {
-  bool _editing = false;
+  late bool _editing = widget.startEditing;
   late final TextEditingController _controller = TextEditingController(
     text: widget.value,
   );
