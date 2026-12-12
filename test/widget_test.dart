@@ -4,56 +4,54 @@ import 'package:provider/provider.dart';
 
 import 'package:katalogizator/app.dart';
 import 'package:katalogizator/core/app_settings.dart';
-import 'package:katalogizator/features/items/items_store.dart';
+import 'package:katalogizator/data/catalog_store.dart';
 
-Widget _buildApp(ItemsStore store) {
+Widget _buildApp(CatalogStore store) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
-      ChangeNotifierProvider<ItemsStore>.value(value: store),
+      ChangeNotifierProvider<CatalogStore>.value(value: store),
     ],
     child: const KatalogizatorApp(),
   );
 }
 
 void main() {
-  testWidgets('пустой каталог показывает приглашение добавить запись',
+  testWidgets('пустой каталог показывает приглашение добавить вещь',
       (WidgetTester tester) async {
-    await tester.pumpWidget(_buildApp(ItemsStore()));
+    await tester.pumpWidget(_buildApp(CatalogStore()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nothing here yet'), findsOneWidget);
+    expect(find.text('Catalog is empty'), findsOneWidget);
   });
 
-  testWidgets('форма добавления создаёт запись', (WidgetTester tester) async {
-    final ItemsStore store = ItemsStore();
+  testWidgets('кнопка (+) создаёт вещь и открывает карточку',
+      (WidgetTester tester) async {
+    final CatalogStore store = CatalogStore();
     await tester.pumpWidget(_buildApp(store));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextFormField).first, 'Dune');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    expect(find.text('New item'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).first, 'Dune');
     await tester.pumpAndSettle();
 
     expect(store.items, hasLength(1));
     expect(store.items.single.name, 'Dune');
-    expect(find.text('Dune'), findsOneWidget);
   });
 
-  testWidgets('переключение языка меняет подписи', (WidgetTester tester) async {
-    await tester.pumpWidget(_buildApp(ItemsStore()));
+  testWidgets('меню каталога ведёт в настройки и о программе',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_buildApp(CatalogStore()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.tap(find.byIcon(Icons.more_vert));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Russian'));
-    await tester.pumpAndSettle();
-
-    // «Настройки» встречается дважды (заголовок экрана и подпись вкладки),
-    // поэтому проверяем уникальный заголовок раздела.
-    expect(find.text('Язык'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
   });
 }

@@ -114,4 +114,40 @@ class AppLocalizationsRu extends AppLocalizations {
   String versionLabel(String version) {
     return 'Версия $version';
   }
+
+  @override
+  String get catalogSearchHint => 'Поиск по слогам';
+
+  @override
+  String get catalogFilterTags => 'Теги';
+
+  @override
+  String get catalogWithoutAnchor => 'Без якоря';
+
+  @override
+  String get catalogWithoutBox => 'Без коробки';
+
+  @override
+  String get catalogEmpty => 'Каталог пуст';
+
+  @override
+  String get catalogEmptyHint => 'Добавьте вещь — она появится здесь.';
+
+  @override
+  String get catalogNoResults => 'Ничего не найдено';
+
+  @override
+  String get catalogTitle => 'Каталог';
+
+  @override
+  String get itemNewTitle => 'Новая вещь';
+
+  @override
+  String get itemDescriptionLabel => 'Описание';
+
+  @override
+  String get itemDescriptionHint => 'Необязательно';
+
+  @override
+  String get itemNoBox => 'Без коробки';
 }

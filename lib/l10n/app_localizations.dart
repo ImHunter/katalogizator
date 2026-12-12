@@ -274,6 +274,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Version {version}'**
   String versionLabel(String version);
+
+  /// No description provided for @catalogSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by syllables'**
+  String get catalogSearchHint;
+
+  /// No description provided for @catalogFilterTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get catalogFilterTags;
+
+  /// No description provided for @catalogWithoutAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'No anchor'**
+  String get catalogWithoutAnchor;
+
+  /// No description provided for @catalogWithoutBox.
+  ///
+  /// In en, this message translates to:
+  /// **'No box'**
+  String get catalogWithoutBox;
+
+  /// No description provided for @catalogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog is empty'**
+  String get catalogEmpty;
+
+  /// No description provided for @catalogEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an item — it will appear here.'**
+  String get catalogEmptyHint;
+
+  /// No description provided for @catalogNoResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get catalogNoResults;
+
+  /// No description provided for @catalogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get catalogTitle;
+
+  /// No description provided for @itemNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New item'**
+  String get itemNewTitle;
+
+  /// No description provided for @itemDescriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get itemDescriptionLabel;
+
+  /// No description provided for @itemDescriptionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get itemDescriptionHint;
+
+  /// No description provided for @itemNoBox.
+  ///
+  /// In en, this message translates to:
+  /// **'No box'**
+  String get itemNoBox;
 }
 
 class _AppLocalizationsDelegate

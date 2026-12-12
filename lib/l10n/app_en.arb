@@ -88,5 +88,17 @@
         "example": "1.0.0"
       }
     }
-  }
+  },
+  "catalogSearchHint": "Search by syllables",
+  "catalogFilterTags": "Tags",
+  "catalogWithoutAnchor": "No anchor",
+  "catalogWithoutBox": "No box",
+  "catalogEmpty": "Catalog is empty",
+  "catalogEmptyHint": "Add an item — it will appear here.",
+  "catalogNoResults": "Nothing found",
+  "catalogTitle": "Catalog",
+  "itemNewTitle": "New item",
+  "itemDescriptionLabel": "Description",
+  "itemDescriptionHint": "Optional",
+  "itemNoBox": "No box"
 }

@@ -29,5 +29,17 @@
   "themeLight": "Светлое",
   "themeDark": "Тёмное",
   "aboutSection": "О программе",
-  "versionLabel": "Версия {version}"
+  "versionLabel": "Версия {version}",
+  "catalogSearchHint": "Поиск по слогам",
+  "catalogFilterTags": "Теги",
+  "catalogWithoutAnchor": "Без якоря",
+  "catalogWithoutBox": "Без коробки",
+  "catalogEmpty": "Каталог пуст",
+  "catalogEmptyHint": "Добавьте вещь — она появится здесь.",
+  "catalogNoResults": "Ничего не найдено",
+  "catalogTitle": "Каталог",
+  "itemNewTitle": "Новая вещь",
+  "itemDescriptionLabel": "Описание",
+  "itemDescriptionHint": "Необязательно",
+  "itemNoBox": "Без коробки"
 }

@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'core/app_settings.dart';
 import 'core/theme.dart';
-import 'features/home/home_shell.dart';
+import 'features/catalog/catalog_page.dart';
 import 'l10n/app_localizations.dart';
 
 /// Корневой виджет приложения.
@@ -26,7 +26,7 @@ class KatalogizatorApp extends StatelessWidget {
       locale: settings.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const HomeShell(),
+      home: const CatalogPage(),
     );
   }
 }

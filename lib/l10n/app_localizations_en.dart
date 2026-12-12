@@ -111,4 +111,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String versionLabel(String version) {
     return 'Version $version';
   }
+
+  @override
+  String get catalogSearchHint => 'Search by syllables';
+
+  @override
+  String get catalogFilterTags => 'Tags';
+
+  @override
+  String get catalogWithoutAnchor => 'No anchor';
+
+  @override
+  String get catalogWithoutBox => 'No box';
+
+  @override
+  String get catalogEmpty => 'Catalog is empty';
+
+  @override
+  String get catalogEmptyHint => 'Add an item — it will appear here.';
+
+  @override
+  String get catalogNoResults => 'Nothing found';
+
+  @override
+  String get catalogTitle => 'Catalog';
+
+  @override
+  String get itemNewTitle => 'New item';
+
+  @override
+  String get itemDescriptionLabel => 'Description';
+
+  @override
+  String get itemDescriptionHint => 'Optional';
+
+  @override
+  String get itemNoBox => 'No box';
 }
