@@ -46,4 +46,11 @@ class Anchor extends Entity {
       updatedAt: updatedAt ?? DateTime.now(),
     );
   }
+
+  @override
+  Anchor withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);
+
+  @override
+  Anchor withText({String? name, String? description}) =>
+      copyWith(name: name, description: description);
 }

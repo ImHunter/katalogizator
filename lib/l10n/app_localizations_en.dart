@@ -147,4 +147,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get itemNoBox => 'No box';
+
+  @override
+  String get entityAddDescription => 'add description';
+
+  @override
+  String get entityNoPhoto => 'No photo';
+
+  @override
+  String get photoAdd => 'Add photo';
+
+  @override
+  String get photoMakeDefault => 'Make main';
+
+  @override
+  String get photoReplace => 'Replace';
+
+  @override
+  String get photoComingSoon => 'Photo editing is coming later';
+
+  @override
+  String get photoDelete => 'Delete photo';
 }

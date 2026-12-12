@@ -460,78 +460,109 @@ class CatalogStore extends ChangeNotifier {
     }
   }
 
-  // --- Фотографии вещи -----------------------------------------------------
+  // --- Фотографии сущностей -------------------------------------------------
+
+  /// Ищет сущность любого типа по идентификатору.
+  Entity? entityById(String id) =>
+      anchorById(id) ?? boxById(id) ?? itemById(id);
+
+  /// Обновляет сущность любого типа: наименование, описание, фотографии.
+  void updateEntity(Entity entity) {
+    if (entity is Anchor) {
+      updateAnchor(entity);
+      return;
+    }
+    if (entity is Box) {
+      updateBox(entity);
+      return;
+    }
+    if (entity is Item) {
+      updateItem(entity);
+      return;
+    }
+    throw StateError('Неизвестный тип сущности ${entity.runtimeType}');
+  }
+
+  Entity _requireEntity(String id) {
+    final Entity? found = entityById(id);
+    if (found == null) {
+      throw StateError('Сущность $id не найдена');
+    }
+    return found;
+  }
+
+  /// Заменяет сущность в её списке — фото меняются у всех типов одинаково.
+  void _replaceEntity(Entity updated) {
+    final int anchorIndex =
+        _anchors.indexWhere((Anchor a) => a.id == updated.id);
+    if (anchorIndex != -1) {
+      _anchors[anchorIndex] = updated as Anchor;
+      return;
+    }
+    final int boxIndex = _boxes.indexWhere((Box b) => b.id == updated.id);
+    if (boxIndex != -1) {
+      _boxes[boxIndex] = updated as Box;
+      return;
+    }
+    final int itemIndex = _items.indexWhere((Item i) => i.id == updated.id);
+    if (itemIndex != -1) {
+      _items[itemIndex] = updated as Item;
+      return;
+    }
+    throw StateError('Сущность ${updated.id} не найдена');
+  }
+
+  bool _isPhotoPathTaken(String path) {
+    bool taken(Iterable<Entity> entities) =>
+        entities.any((Entity e) => e.photos.any((ItemPhoto p) => p.path == path));
+    return taken(_anchors) || taken(_boxes) || taken(_items);
+  }
 
   /// Добавляет фотографию в конец. Первое фото становится основным.
-  void addItemPhoto({
-    required String itemId,
+  void addPhoto(
+    String entityId, {
     required String photoPath,
     String caption = '',
   }) {
-    final int index = _items.indexWhere((Item i) => i.id == itemId);
-    if (index == -1) {
-      throw StateError('Вещь $itemId не найдена');
-    }
-    final Item item = _items[index];
+    final Entity entity = _requireEntity(entityId);
     final String path = _requireText(photoPath, 'путь фотографии');
-    // Один файл принадлежит ровно одной вещи.
-    final bool taken = _items.any(
-      (Item other) => other.photos.any((ItemPhoto p) => p.path == path),
-    );
-    if (taken) {
-      throw StateError('Этот файл уже используется другой вещью');
+    if (_isPhotoPathTaken(path)) {
+      throw StateError('Этот файл уже используется другой сущностью');
     }
     final List<ItemPhoto> photos = <ItemPhoto>[
-      ...item.photos,
+      ...entity.photos,
       ItemPhoto(path: path, caption: caption.trim()),
     ];
-    _items[index] = item.copyWith(
-      photos: List<ItemPhoto>.unmodifiable(photos),
-    );
+    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
   }
 
   /// Меняет текстовое описание фотографии.
-  void updateItemPhotoCaption(String itemId, String photoPath, String caption) {
-    final int index = _items.indexWhere((Item i) => i.id == itemId);
-    if (index == -1) {
-      throw StateError('Вещь $itemId не найдена');
-    }
-    final Item item = _items[index];
-    final List<ItemPhoto> photos = item.photos
+  void updatePhotoCaption(String entityId, String photoPath, String caption) {
+    final Entity entity = _requireEntity(entityId);
+    final List<ItemPhoto> photos = entity.photos
         .map((ItemPhoto p) =>
             p.path == photoPath ? p.copyWith(caption: caption.trim()) : p)
         .toList(growable: false);
-    _items[index] =
-        item.copyWith(photos: List<ItemPhoto>.unmodifiable(photos));
+    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
   }
 
   /// Удаляет фотографию. Основной становится первая оставшаяся.
-  void removeItemPhoto(String itemId, String photoPath) {
-    final int index = _items.indexWhere((Item i) => i.id == itemId);
-    if (index == -1) {
-      throw StateError('Вещь $itemId не найдена');
-    }
-    final Item item = _items[index];
-    final List<ItemPhoto> photos = item.photos
+  void removePhoto(String entityId, String photoPath) {
+    final Entity entity = _requireEntity(entityId);
+    final List<ItemPhoto> photos = entity.photos
         .where((ItemPhoto p) => p.path != photoPath)
         .toList(growable: false);
-    _items[index] = item.copyWith(
-      photos: List<ItemPhoto>.unmodifiable(photos),
-    );
+    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
   }
 
   /// Делает фотографию основной: перемещает её в начало массива.
-  void setDefaultPhoto(String itemId, String photoPath) {
-    final int index = _items.indexWhere((Item i) => i.id == itemId);
-    if (index == -1) {
-      throw StateError('Вещь $itemId не найдена');
-    }
-    final Item item = _items[index];
+  void setDefaultPhoto(String entityId, String photoPath) {
+    final Entity entity = _requireEntity(entityId);
     final int photoIndex =
-        item.photos.indexWhere((ItemPhoto p) => p.path == photoPath);
+        entity.photos.indexWhere((ItemPhoto p) => p.path == photoPath);
     if (photoIndex == -1) {
       throw StateError('Фотография не найдена');
     }
@@ -539,12 +570,10 @@ class CatalogStore extends ChangeNotifier {
       return;
     }
     final List<ItemPhoto> reordered = <ItemPhoto>[
-      item.photos[photoIndex],
-      ...item.photos.where((ItemPhoto p) => p.path != photoPath),
+      entity.photos[photoIndex],
+      ...entity.photos.where((ItemPhoto p) => p.path != photoPath),
     ];
-    _items[index] = item.copyWith(
-      photos: List<ItemPhoto>.unmodifiable(reordered),
-    );
+    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(reordered)));
     notifyListeners();
   }
 

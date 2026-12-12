@@ -346,6 +346,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No box'**
   String get itemNoBox;
+
+  /// No description provided for @entityAddDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'add description'**
+  String get entityAddDescription;
+
+  /// No description provided for @entityNoPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'No photo'**
+  String get entityNoPhoto;
+
+  /// No description provided for @photoAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get photoAdd;
+
+  /// No description provided for @photoMakeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Make main'**
+  String get photoMakeDefault;
+
+  /// No description provided for @photoReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get photoReplace;
+
+  /// No description provided for @photoComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo editing is coming later'**
+  String get photoComingSoon;
+
+  /// No description provided for @photoDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete photo'**
+  String get photoDelete;
 }
 
 class _AppLocalizationsDelegate

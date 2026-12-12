@@ -214,8 +214,8 @@ void main() {
         store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
     final Item item = store.addItem(name: 'Туфли', boxId: box.id);
 
-    store.addItemPhoto(itemId: item.id, photoPath: 'a.jpg', caption: 'вид сбоку');
-    store.addItemPhoto(itemId: item.id, photoPath: 'b.jpg', caption: 'чек');
+    store.addPhoto(item.id, photoPath: 'a.jpg', caption: 'вид сбоку');
+    store.addPhoto(item.id, photoPath: 'b.jpg', caption: 'чек');
 
     expect(store.itemById(item.id)!.defaultPhoto?.path, 'a.jpg');
 
@@ -224,7 +224,7 @@ void main() {
 
     final Item other = store.addItem(name: 'Кеды', boxId: box.id);
     expect(
-      () => store.addItemPhoto(itemId: other.id, photoPath: 'b.jpg'),
+      () => store.addPhoto(other.id, photoPath: 'b.jpg'),
       throwsStateError,
     );
   });

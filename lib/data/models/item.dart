@@ -53,4 +53,11 @@ class Item extends Entity {
       updatedAt: updatedAt ?? DateTime.now(),
     );
   }
+
+  @override
+  Item withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);
+
+  @override
+  Item withText({String? name, String? description}) =>
+      copyWith(name: name, description: description);
 }

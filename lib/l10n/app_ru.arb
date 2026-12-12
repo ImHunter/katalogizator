@@ -41,5 +41,12 @@
   "itemNewTitle": "Новая вещь",
   "itemDescriptionLabel": "Описание",
   "itemDescriptionHint": "Необязательно",
-  "itemNoBox": "Без коробки"
+  "itemNoBox": "Без коробки",
+  "entityAddDescription": "ввести описание",
+  "entityNoPhoto": "Нет фото",
+  "photoAdd": "Добавить фото",
+  "photoMakeDefault": "Сделать главным",
+  "photoReplace": "Заменить",
+  "photoComingSoon": "Работа с фото появится позже",
+  "photoDelete": "Удалить фото"
 }

@@ -528,14 +528,40 @@ void main() {
     });
 
     test('первое добавленное фото становится основным', () {
-      store.addItemPhoto(itemId: item.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
 
       expect(store.itemById(item.id)!.defaultPhoto?.path, 'photos/a.jpg');
     });
 
+    test('фото есть не только у вещи: якорь и коробка', () {
+      final Anchor anchor = store.anchors.first;
+      final Box box = store.boxes.first;
+
+      store.addPhoto(anchor.id, photoPath: 'photos/anchor.jpg');
+      store.addPhoto(box.id, photoPath: 'photos/box.jpg');
+
+      expect(store.anchorById(anchor.id)!.defaultPhoto?.path, 'photos/anchor.jpg');
+      expect(store.boxById(box.id)!.defaultPhoto?.path, 'photos/box.jpg');
+    });
+
+    test('главное фото — первое, нумерация у каждой сущности своя', () {
+      final Anchor anchor = store.anchors.first;
+      store.addPhoto(anchor.id, photoPath: 'photos/a1.jpg');
+      store.addPhoto(anchor.id, photoPath: 'photos/a2.jpg');
+      store.addPhoto(item.id, photoPath: 'photos/i1.jpg');
+
+      expect(store.anchorById(anchor.id)!.defaultPhoto?.path, 'photos/a1.jpg');
+      expect(store.itemById(item.id)!.defaultPhoto?.path, 'photos/i1.jpg');
+
+      // Смена главного переносит фото в начало — главным становится оно.
+      store.setDefaultPhoto(anchor.id, 'photos/a2.jpg');
+      expect(store.anchorById(anchor.id)!.photos.first.path, 'photos/a2.jpg');
+      expect(store.itemById(item.id)!.photos.first.path, 'photos/i1.jpg');
+    });
+
     test('смена основного перемещает фото в начало массива', () {
-      store.addItemPhoto(itemId: item.id, photoPath: 'photos/a.jpg');
-      store.addItemPhoto(itemId: item.id, photoPath: 'photos/b.jpg');
+      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(item.id, photoPath: 'photos/b.jpg');
 
       store.setDefaultPhoto(item.id, 'photos/b.jpg');
 
@@ -546,43 +572,46 @@ void main() {
     });
 
     test('удаление основного делает основным первое оставшееся', () {
-      store.addItemPhoto(itemId: item.id, photoPath: 'photos/a.jpg');
-      store.addItemPhoto(itemId: item.id, photoPath: 'photos/b.jpg');
+      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(item.id, photoPath: 'photos/b.jpg');
 
-      store.removeItemPhoto(item.id, 'photos/a.jpg');
+      store.removePhoto(item.id, 'photos/a.jpg');
 
       expect(store.itemById(item.id)!.defaultPhoto?.path, 'photos/b.jpg');
     });
 
     test('описание фото меняется', () {
-      store.addItemPhoto(
-        itemId: item.id,
-        photoPath: 'photos/a.jpg',
-        caption: 'вид сбоку',
-      );
-      store.updateItemPhotoCaption(item.id, 'photos/a.jpg', 'чек');
+      store.addPhoto(item.id, photoPath: 'photos/a.jpg', caption: 'вид сбоку');
+      store.updatePhotoCaption(item.id, 'photos/a.jpg', 'чек');
 
       expect(store.itemById(item.id)!.photos.single.caption, 'чек');
     });
 
     test('повторный путь не добавляется', () {
-      store.addItemPhoto(itemId: item.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
 
       expect(
-        () => store.addItemPhoto(itemId: item.id, photoPath: 'photos/a.jpg'),
+        () => store.addPhoto(item.id, photoPath: 'photos/a.jpg'),
         throwsStateError,
       );
     });
 
-    test('файл фото не может принадлежать двум вещам', () {
+    test('файл фото не может принадлежать двум сущностям', () {
       final Item second = store.addItem(name: 'Ботинки');
-      store.addItemPhoto(itemId: item.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
 
       expect(
-        () => store.addItemPhoto(
-          itemId: second.id,
-          photoPath: 'photos/a.jpg',
-        ),
+        () => store.addPhoto(second.id, photoPath: 'photos/a.jpg'),
+        throwsStateError,
+      );
+    });
+
+    test('файл якоря не может повториться у вещи', () {
+      final Anchor anchor = store.anchors.first;
+      store.addPhoto(anchor.id, photoPath: 'photos/a.jpg');
+
+      expect(
+        () => store.addPhoto(item.id, photoPath: 'photos/a.jpg'),
         throwsStateError,
       );
     });

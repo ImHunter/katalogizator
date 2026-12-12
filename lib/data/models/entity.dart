@@ -36,6 +36,14 @@ abstract class Entity {
   /// Фотография по умолчанию — первая в массиве; `null`, если фото нет.
   ItemPhoto? get defaultPhoto => photos.isEmpty ? null : photos.first;
 
+  /// Возвращает копию сущности с другим набором фотографий.
+  ///
+  /// Нужно хранилищу: фото есть у всех трёх типов, а списки у каждого свои.
+  Entity withPhotos(List<ItemPhoto> photos);
+
+  /// Возвращает копию с другими наименованием и описанием.
+  Entity withText({String? name, String? description});
+
   /// Сущности равны, если совпали идентификатор и дата изменения.
   @override
   bool operator ==(Object other) =>

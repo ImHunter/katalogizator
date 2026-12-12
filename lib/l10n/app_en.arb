@@ -100,5 +100,12 @@
   "itemNewTitle": "New item",
   "itemDescriptionLabel": "Description",
   "itemDescriptionHint": "Optional",
-  "itemNoBox": "No box"
+  "itemNoBox": "No box",
+  "entityAddDescription": "add description",
+  "entityNoPhoto": "No photo",
+  "photoAdd": "Add photo",
+  "photoMakeDefault": "Make main",
+  "photoReplace": "Replace",
+  "photoComingSoon": "Photo editing is coming later",
+  "photoDelete": "Delete photo"
 }

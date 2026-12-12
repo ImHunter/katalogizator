@@ -45,4 +45,11 @@ class Box extends Entity {
       updatedAt: updatedAt ?? DateTime.now(),
     );
   }
+
+  @override
+  Box withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);
+
+  @override
+  Box withText({String? name, String? description}) =>
+      copyWith(name: name, description: description);
 }

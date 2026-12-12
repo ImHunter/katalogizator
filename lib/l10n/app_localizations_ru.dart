@@ -150,4 +150,25 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get itemNoBox => 'Без коробки';
+
+  @override
+  String get entityAddDescription => 'ввести описание';
+
+  @override
+  String get entityNoPhoto => 'Нет фото';
+
+  @override
+  String get photoAdd => 'Добавить фото';
+
+  @override
+  String get photoMakeDefault => 'Сделать главным';
+
+  @override
+  String get photoReplace => 'Заменить';
+
+  @override
+  String get photoComingSoon => 'Работа с фото появится позже';
+
+  @override
+  String get photoDelete => 'Удалить фото';
 }
