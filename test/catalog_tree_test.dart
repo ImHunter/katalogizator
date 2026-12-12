@@ -2,69 +2,78 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/catalog_tree.dart';
+import 'package:katalogizator/data/models/anchor.dart';
+import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/item.dart';
-import 'package:katalogizator/data/models/nfc_tag.dart';
 
 DateTime _moment() => DateTime(2026, 1, 1);
 
-NfcTag _geo(String id, {String uid = '', String description = ''}) {
-  return NfcTag(
-    id: id,
-    uid: uid.isEmpty ? 'G-$id' : uid,
-    kind: NfcTagKind.geo,
-    description: description,
-    createdAt: _moment(),
-    updatedAt: _moment(),
-  );
-}
-
-NfcTag _box(
+Anchor _anchor(
   String id, {
-  String uid = '',
-  String label = '',
+  String nfcUid = '',
+  String name = '',
   String description = '',
-  String? geoTagId,
 }) {
-  return NfcTag(
+  return Anchor(
     id: id,
-    uid: uid.isEmpty ? 'B-$id' : uid,
-    kind: NfcTagKind.box,
-    label: label,
+    name: name,
+    nfcUid: nfcUid.isEmpty ? 'G-$id' : nfcUid,
     description: description,
-    geoTagId: geoTagId,
     createdAt: _moment(),
     updatedAt: _moment(),
   );
 }
 
-Item _item(String id, {String? boxTagId, String name = ''}) {
+Box _box(
+  String id, {
+  String nfcUid = '',
+  String name = '',
+  String description = '',
+  String? anchorId,
+}) {
+  return Box(
+    id: id,
+    name: name,
+    nfcUid: nfcUid.isEmpty ? 'B-$id' : nfcUid,
+    description: description,
+    anchorId: anchorId,
+    createdAt: _moment(),
+    updatedAt: _moment(),
+  );
+}
+
+Item _item(
+  String id, {
+  String? boxId,
+  String? anchorId,
+  String name = '',
+}) {
   return Item(
     id: id,
     name: name.isEmpty ? 'Вещь $id' : name,
-    boxTagId: boxTagId,
+    boxId: boxId,
+    anchorId: anchorId,
     createdAt: _moment(),
     updatedAt: _moment(),
   );
 }
 
-CatalogStore _store(List<NfcTag> tags, List<Item> items) =>
-    CatalogStore(nfcTags: tags, items: items);
+CatalogStore _store(List<Anchor> anchors, List<Box> boxes, List<Item> items) =>
+    CatalogStore(anchors: anchors, boxes: boxes, items: items);
 
 void main() {
   test('C29: иерархия якорь → коробки → вещи', () {
-    final CatalogStore store = _store(
-      <NfcTag>[
-        _geo('g1'),
-        _box('b1', geoTagId: 'g1'),
-        _box('b2', geoTagId: 'g1'),
+    final CatalogTree tree = buildCatalogTree(
+      anchors: <Anchor>[_anchor('g1')],
+      boxes: <Box>[
+        _box('b1', anchorId: 'g1'),
+        _box('b2', anchorId: 'g1'),
       ],
-      <Item>[
-        _item('i1', boxTagId: 'b1', name: 'Кроссовки'),
-        _item('i2', boxTagId: 'b2', name: 'Сапоги'),
+      items: <Item>[
+        _item('i1', boxId: 'b1', name: 'Кроссовки'),
+        _item('i2', boxId: 'b2', name: 'Сапоги'),
       ],
     );
-
-    final CatalogTree tree = store.catalogTree();
 
     expect(tree.anchors, hasLength(1));
     expect(tree.anchors.single.anchor!.id, 'g1');
@@ -75,21 +84,19 @@ void main() {
     expect(tree.anchors.single.boxes.first.items.single.name, 'Кроссовки');
   });
 
-  test('C30: коробка без якоря и вещь без коробки', () {
-    final CatalogStore store = _store(
-      <NfcTag>[
-        _geo('g1'),
-        _box('b1', geoTagId: 'g1'),
-        _box('b-orphan', geoTagId: 'нет-такого'),
+  test('C30: коробка без якоря и вещь без привязки', () {
+    final CatalogTree tree = buildCatalogTree(
+      anchors: <Anchor>[_anchor('g1')],
+      boxes: <Box>[
+        _box('b1', anchorId: 'g1'),
+        _box('b-orphan', anchorId: 'нет-такого'),
       ],
-      <Item>[
-        _item('i1', boxTagId: 'b1'),
-        _item('i2', boxTagId: 'b-orphan'),
+      items: <Item>[
+        _item('i1', boxId: 'b1'),
+        _item('i2', boxId: 'b-orphan'),
         _item('i3'),
       ],
     );
-
-    final CatalogTree tree = store.catalogTree();
 
     expect(tree.anchors, hasLength(2));
     expect(tree.anchors.first.anchor!.id, 'g1');
@@ -103,31 +110,32 @@ void main() {
     expect(orphans.boxes.last.items.single.id, 'i3');
   });
 
-  test('C31: сортировка по названию, затем по UID', () {
-    final CatalogStore store = _store(
-      <NfcTag>[
-        _geo('g3', uid: 'C-3'),
-        _geo('g1', uid: 'A-1', description: 'Яблочный'),
-        _geo('g2', uid: 'B-2', description: 'Банановый'),
-        _box('b1', geoTagId: 'g1', description: 'Зимняя'),
-        _box('b2', geoTagId: 'g1', label: 'Летняя'),
-        _box('b3', geoTagId: 'g1', uid: 'D-4'),
-        _box('b4', geoTagId: 'g2'),
-        _box('b5', geoTagId: 'g3'),
+  test('C31: сортировка по названию, затем по NFC-коду', () {
+    final CatalogTree tree = buildCatalogTree(
+      anchors: <Anchor>[
+        _anchor('g3', nfcUid: 'C-3'),
+        _anchor('g1', nfcUid: 'A-1', description: 'Яблочный'),
+        _anchor('g2', nfcUid: 'B-2', description: 'Банановый'),
       ],
-      <Item>[
-        _item('i1', boxTagId: 'b1'),
-        _item('i2', boxTagId: 'b2'),
-        _item('i3', boxTagId: 'b3'),
-        _item('i4', boxTagId: 'b4'),
-        _item('i5', boxTagId: 'b5'),
+      boxes: <Box>[
+        _box('b1', anchorId: 'g1', description: 'Зимняя'),
+        _box('b2', anchorId: 'g1', name: 'Летняя'),
+        _box('b3', anchorId: 'g1', nfcUid: 'D-4'),
+        _box('b4', anchorId: 'g2'),
+        _box('b5', anchorId: 'g3'),
+      ],
+      items: <Item>[
+        _item('i1', boxId: 'b1'),
+        _item('i2', boxId: 'b2'),
+        _item('i3', boxId: 'b3'),
+        _item('i4', boxId: 'b4'),
+        _item('i5', boxId: 'b5'),
       ],
     );
 
-    final CatalogTree tree = store.catalogTree();
     final List<String> uids = tree.anchors
         .where((AnchorNode node) => node.anchor != null)
-        .map((AnchorNode node) => node.anchor!.uid)
+        .map((AnchorNode node) => node.anchor!.nfcUid)
         .toList();
 
     // Названные раньше безымянных, внутри названных — по алфавиту.
@@ -136,7 +144,7 @@ void main() {
     final List<String?> boxUids = tree.anchors
         .firstWhere((AnchorNode node) => node.anchor?.id == 'g1')
         .boxes
-        .map((BoxNode node) => node.box?.uid)
+        .map((BoxNode node) => node.box?.nfcUid)
         .toList();
 
     // «Зимняя» и «Летняя» — по алфавиту, безымянная D-4 после них.
@@ -145,19 +153,18 @@ void main() {
 
   test('C32: «Показать по якорю» оставляет только его ветку', () {
     final CatalogStore store = _store(
-      <NfcTag>[
-        _geo('g1'),
-        _geo('g2'),
-        _box('b1', geoTagId: 'g1'),
-        _box('b2', geoTagId: 'g2'),
+      <Anchor>[_anchor('g1'), _anchor('g2')],
+      <Box>[
+        _box('b1', anchorId: 'g1'),
+        _box('b2', anchorId: 'g2'),
       ],
       <Item>[
-        _item('i1', boxTagId: 'b1'),
-        _item('i2', boxTagId: 'b2'),
+        _item('i1', boxId: 'b1'),
+        _item('i2', boxId: 'b2'),
       ],
     );
 
-    final CatalogTree tree = store.catalogTree(onlyGeoTagId: 'g1');
+    final CatalogTree tree = store.catalogTree(onlyAnchorId: 'g1');
 
     expect(tree.anchors, hasLength(1));
     expect(tree.anchors.single.anchor!.id, 'g1');
@@ -167,18 +174,18 @@ void main() {
 
   test('C33: «Показать по коробке» оставляет якорь и эту коробку', () {
     final CatalogStore store = _store(
-      <NfcTag>[
-        _geo('g1'),
-        _box('b1', geoTagId: 'g1'),
-        _box('b2', geoTagId: 'g1'),
+      <Anchor>[_anchor('g1')],
+      <Box>[
+        _box('b1', anchorId: 'g1'),
+        _box('b2', anchorId: 'g1'),
       ],
       <Item>[
-        _item('i1', boxTagId: 'b1'),
-        _item('i2', boxTagId: 'b2'),
+        _item('i1', boxId: 'b1'),
+        _item('i2', boxId: 'b2'),
       ],
     );
 
-    final CatalogTree tree = store.catalogTree(onlyBoxTagId: 'b2');
+    final CatalogTree tree = store.catalogTree(onlyBoxId: 'b2');
 
     expect(tree.anchors, hasLength(1));
     expect(tree.anchors.single.anchor!.id, 'g1');
@@ -188,17 +195,38 @@ void main() {
 
   test('C34: пустые уровни скрыты', () {
     final CatalogStore store = _store(
-      <NfcTag>[
-        _geo('g-empty'),
-        _geo('g-full'),
-        _box('b1', geoTagId: 'g-full'),
-      ],
-      <Item>[_item('i1', boxTagId: 'b1')],
+      <Anchor>[_anchor('g-empty'), _anchor('g-full')],
+      <Box>[_box('b1', anchorId: 'g-full')],
+      <Item>[_item('i1', boxId: 'b1')],
     );
 
     final CatalogTree tree = store.catalogTree();
 
     expect(tree.anchors, hasLength(1));
     expect(tree.anchors.single.anchor!.id, 'g-full');
+  });
+
+  test('вещь, привязанная к якорю, лежит в группе «Без коробки»', () {
+    final CatalogStore store = _store(
+      <Anchor>[_anchor('g1', name: 'Левый отсек')],
+      <Box>[_box('b1', anchorId: 'g1')],
+      <Item>[
+        _item('i1', boxId: 'b1', name: 'Кроссовки'),
+        _item('i2', anchorId: 'g1', name: 'Ботинки'),
+      ],
+    );
+
+    final CatalogTree tree = store.catalogTree();
+    final AnchorNode node = tree.anchors.single;
+
+    expect(node.boxes, hasLength(2));
+    expect(node.boxes.first.box!.id, 'b1');
+    expect(node.boxes.last.box, isNull);
+    expect(node.boxes.last.items.single.id, 'i2');
+
+    // В режиме «по якорю» группа тоже остаётся.
+    final CatalogTree byAnchor = store.catalogTree(onlyAnchorId: 'g1');
+    expect(byAnchor.anchors.single.boxes.last.box, isNull);
+    expect(byAnchor.anchors.single.boxes.last.items.single.id, 'i2');
   });
 }

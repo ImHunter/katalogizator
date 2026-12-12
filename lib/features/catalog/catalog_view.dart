@@ -3,35 +3,36 @@ import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
 import '../../data/catalog_tree.dart';
+import '../../data/models/anchor.dart';
+import '../../data/models/box.dart';
 import '../../data/models/item.dart';
-import '../../data/models/nfc_tag.dart';
 import '../../data/models/tag.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Что показывает виджет каталога.
 @immutable
 class CatalogScope {
-  const CatalogScope.all() : geoTagId = null, boxTagId = null;
+  const CatalogScope.all() : anchorId = null, boxId = null;
 
-  const CatalogScope.anchor(String this.geoTagId) : boxTagId = null;
+  const CatalogScope.anchor(String this.anchorId) : boxId = null;
 
-  const CatalogScope.box(String this.boxTagId) : geoTagId = null;
+  const CatalogScope.box(String this.boxId) : anchorId = null;
 
-  final String? geoTagId;
-  final String? boxTagId;
+  final String? anchorId;
+  final String? boxId;
 
-  bool get isAll => geoTagId == null && boxTagId == null;
+  bool get isAll => anchorId == null && boxId == null;
 }
 
 /// Что подставить новой вещи, если виджет открыт не «Показать всё».
 @immutable
 class CatalogPreset {
-  const CatalogPreset({this.geoTagId, this.boxTagId});
+  const CatalogPreset({this.anchorId, this.boxId});
 
-  final String? geoTagId;
-  final String? boxTagId;
+  final String? anchorId;
+  final String? boxId;
 
-  bool get isEmpty => geoTagId == null && boxTagId == null;
+  bool get isEmpty => anchorId == null && boxId == null;
 }
 
 /// Состояние виджета каталога: что показать и какие фильтры включены.
@@ -49,20 +50,20 @@ class CatalogController extends ChangeNotifier {
 
   /// Что предустановить новой вещи: якорь, коробку или ничего.
   CatalogPreset get preset =>
-      CatalogPreset(geoTagId: _scope.geoTagId, boxTagId: _scope.boxTagId);
+      CatalogPreset(anchorId: _scope.anchorId, boxId: _scope.boxId);
 
   void showAll() {
     _scope = const CatalogScope.all();
     notifyListeners();
   }
 
-  void showAnchor(String geoTagId) {
-    _scope = CatalogScope.anchor(geoTagId);
+  void showAnchor(String anchorId) {
+    _scope = CatalogScope.anchor(anchorId);
     notifyListeners();
   }
 
-  void showBox(String boxTagId) {
-    _scope = CatalogScope.box(boxTagId);
+  void showBox(String boxId) {
+    _scope = CatalogScope.box(boxId);
     notifyListeners();
   }
 
@@ -142,8 +143,8 @@ class _CatalogViewState extends State<CatalogView> {
         final CatalogTree tree = store.catalogTree(
           query: _controller.query,
           tagIds: _controller.tagIds.toList(),
-          onlyGeoTagId: _controller.scope.geoTagId,
-          onlyBoxTagId: _controller.scope.boxTagId,
+          onlyAnchorId: _controller.scope.anchorId,
+          onlyBoxId: _controller.scope.boxId,
         );
 
         return Stack(
@@ -309,11 +310,11 @@ class _TreeList extends StatelessWidget {
           title: Text(
             anchor.anchor == null
                 ? l10n.catalogWithoutAnchor
-                : _tagTitle(anchor.anchor!),
+                : _anchorLabel(anchor.anchor!),
           ),
           subtitle: anchor.anchor == null
               ? null
-              : _subtitleOrNull(_tagSubtitle(anchor.anchor!)),
+              : _subtitleOrNull(_anchorSubtitle(anchor.anchor!)),
           children: <Widget>[
             for (final BoxNode box in anchor.boxes)
               ExpansionTile(
@@ -323,11 +324,11 @@ class _TreeList extends StatelessWidget {
                 title: Text(
                   box.box == null
                       ? l10n.catalogWithoutBox
-                      : _tagTitle(box.box!),
+                      : _boxLabel(box.box!),
                 ),
                 subtitle: box.box == null
                     ? null
-                    : _subtitleOrNull(_tagSubtitle(box.box!)),
+                    : _subtitleOrNull(_boxSubtitle(box.box!)),
                 children: <Widget>[
                   for (final Item item in box.items)
                     _ItemTile(
@@ -400,13 +401,20 @@ class _EmptyCatalog extends StatelessWidget {
   }
 }
 
-String _tagTitle(NfcTag tag) => tagTitle(tag) ?? tag.uid;
+/// Заголовок уровня: наименование, описание, а если их нет — NFC-код.
+String _anchorLabel(Anchor anchor) => anchorTitle(anchor) ?? anchor.nfcUid;
 
-/// Подпись показывается заголовком, описание — второй строкой.
-String? _tagSubtitle(NfcTag tag) {
-  final bool hasLabel = tag.label.trim().isNotEmpty;
-  final bool hasDescription = tag.description.trim().isNotEmpty;
-  return hasLabel && hasDescription ? tag.description : null;
+String _boxLabel(Box box) => boxTitle(box) ?? box.nfcUid;
+
+/// Описание показывается второй строкой, только если есть наименование.
+String? _anchorSubtitle(Anchor anchor) =>
+    _subtitleOf(anchor.name, anchor.description);
+
+String? _boxSubtitle(Box box) => _subtitleOf(box.name, box.description);
+
+String? _subtitleOf(String name, String description) {
+  final String text = description.trim();
+  return name.trim().isNotEmpty && text.isNotEmpty ? text : null;
 }
 
 Widget? _subtitleOrNull(String? text) => text == null ? null : Text(text);

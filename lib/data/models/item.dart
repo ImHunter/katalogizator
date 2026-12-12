@@ -1,54 +1,42 @@
 import 'package:flutter/foundation.dart';
 
+import 'entity.dart';
 import 'item_photo.dart';
 
-/// Вещь — единица каталога (пара обуви или другой предмет).
+/// Вещь — сущность каталога (пара обуви или другой предмет).
 ///
-/// Хранит название, описание, фотографии и набор тегов. Ссылается на метку
-/// коробки; ссылку можно сменить или снять — коробки как отдельной сущности нет.
-///
-/// Фотография по умолчанию — **первая в списке** [photos].
+/// Ссылается на коробку **или** на якорь: поля взаимоисключающие. Если коробка
+/// неизвестна, вещь привязывается к якорю — району. Теги есть только у вещи.
 @immutable
-class Item {
+class Item extends Entity {
   const Item({
-    required this.id,
-    required this.name,
-    required this.createdAt,
-    required this.updatedAt,
-    this.boxTagId,
-    this.description = '',
-    this.photos = const <ItemPhoto>[],
+    required super.id,
+    required super.name,
+    required super.createdAt,
+    required super.updatedAt,
+    super.description = '',
+    super.photos = const <ItemPhoto>[],
+    this.boxId,
+    this.anchorId,
     this.tagIds = const <String>[],
   });
 
-  final String id;
+  /// Коробка, в которой лежит вещь. Взаимоисключающе с [anchorId].
+  final String? boxId;
 
-  /// Название: «Кроссовки белые».
-  final String name;
-
-  /// Опциональное описание.
-  final String description;
-
-  /// Метка коробки, в которой лежит вещь. `null` — метка не назначена.
-  final String? boxTagId;
-
-  /// Фотографии вещи. Первая — основная.
-  final List<ItemPhoto> photos;
+  /// Якорь, если вещь привязана только к району. Взаимоисключающе с [boxId].
+  final String? anchorId;
 
   /// Теги вещи: не более одного значения каждого вида.
   final List<String> tagIds;
 
-  final DateTime createdAt;
-  final DateTime updatedAt;
-
-  /// Фотография по умолчанию — первая в массиве; `null`, если фото нет.
-  ItemPhoto? get defaultPhoto => photos.isEmpty ? null : photos.first;
-
   Item copyWith({
     String? name,
     String? description,
-    String? boxTagId,
-    bool clearBoxTag = false,
+    String? boxId,
+    bool clearBox = false,
+    String? anchorId,
+    bool clearAnchor = false,
     List<ItemPhoto>? photos,
     List<String>? tagIds,
     DateTime? updatedAt,
@@ -57,18 +45,12 @@ class Item {
       id: id,
       name: name ?? this.name,
       description: description ?? this.description,
-      boxTagId: clearBoxTag ? null : (boxTagId ?? this.boxTagId),
+      boxId: clearBox ? null : (boxId ?? this.boxId),
+      anchorId: clearAnchor ? null : (anchorId ?? this.anchorId),
       photos: photos ?? this.photos,
       tagIds: tagIds ?? this.tagIds,
       createdAt: createdAt,
       updatedAt: updatedAt ?? DateTime.now(),
     );
   }
-
-  @override
-  bool operator ==(Object other) =>
-      other is Item && other.id == id && other.updatedAt == updatedAt;
-
-  @override
-  int get hashCode => Object.hash(id, updatedAt);
 }

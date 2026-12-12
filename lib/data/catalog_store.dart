@@ -1,24 +1,30 @@
 import 'package:flutter/foundation.dart';
 
+import 'models/anchor.dart';
+import 'models/box.dart';
+import 'models/entity.dart';
 import 'models/item.dart';
 import 'models/item_photo.dart';
-import 'models/nfc_tag.dart';
 import 'models/tag.dart';
 import 'models/tag_type.dart';
 
-/// Хранилище каталога: реестр NFC-меток, вещи, виды тегов и теги.
+/// Хранилище каталога: якоря, коробки, вещи, виды тегов и теги.
 ///
-/// Отдельной сущности «коробка» нет: коробка — это NFC-метка с признаком
-/// [NfcTagKind.box], вещь ссылается на неё. Держит данные в памяти.
+/// Якорь, коробка и вещь — наследники [Entity]. NFC-код есть только у якоря
+/// и коробки, и он уникален среди них. Держит данные в памяти.
 class CatalogStore extends ChangeNotifier {
   CatalogStore({
-    List<NfcTag>? nfcTags,
+    List<Anchor>? anchors,
+    List<Box>? boxes,
     List<Item>? items,
     List<TagType>? tagTypes,
     List<Tag>? tags,
   }) {
-    if (nfcTags != null) {
-      _nfcTags.addAll(nfcTags);
+    if (anchors != null) {
+      _anchors.addAll(anchors);
+    }
+    if (boxes != null) {
+      _boxes.addAll(boxes);
     }
     if (items != null) {
       _items.addAll(items);
@@ -31,202 +37,94 @@ class CatalogStore extends ChangeNotifier {
     }
   }
 
-  final List<NfcTag> _nfcTags = <NfcTag>[];
+  final List<Anchor> _anchors = <Anchor>[];
+  final List<Box> _boxes = <Box>[];
   final List<Item> _items = <Item>[];
   final List<TagType> _tagTypes = <TagType>[];
   final List<Tag> _tags = <Tag>[];
   int _idCounter = 0;
 
-  // --- Реестр меток --------------------------------------------------------
+  // --- Якоря ---------------------------------------------------------------
 
-  /// Все метки по UID.
-  List<NfcTag> get nfcTags {
-    final List<NfcTag> sorted = List<NfcTag>.of(_nfcTags)
-      ..sort((NfcTag a, NfcTag b) => a.uid.compareTo(b.uid));
-    return List<NfcTag>.unmodifiable(sorted);
+  /// Все якоря по NFC-коду.
+  List<Anchor> get anchors {
+    final List<Anchor> sorted = List<Anchor>.of(_anchors)
+      ..sort((Anchor a, Anchor b) => a.nfcUid.compareTo(b.nfcUid));
+    return List<Anchor>.unmodifiable(sorted);
   }
 
-  /// Географические точки по UID.
-  List<NfcTag> get geoTags {
-    final List<NfcTag> sorted = _nfcTags.where((NfcTag t) => t.isGeo).toList()
-      ..sort((NfcTag a, NfcTag b) => a.uid.compareTo(b.uid));
-    return List<NfcTag>.unmodifiable(sorted);
-  }
-
-  /// Коробки (метки с признаком box) по подписи.
-  List<NfcTag> get boxTags {
-    final List<NfcTag> sorted =
-        _nfcTags.where((NfcTag t) => t.isBox).toList()
-          ..sort((NfcTag a, NfcTag b) => a.displayName.compareTo(b.displayName));
-    return List<NfcTag>.unmodifiable(sorted);
-  }
-
-  NfcTag? tagById(String id) {
-    for (final NfcTag tag in _nfcTags) {
-      if (tag.id == id) {
-        return tag;
+  Anchor? anchorById(String id) {
+    for (final Anchor anchor in _anchors) {
+      if (anchor.id == id) {
+        return anchor;
       }
     }
     return null;
   }
 
-  NfcTag? tagByUid(String uid) {
-    for (final NfcTag tag in _nfcTags) {
-      if (tag.uid == uid) {
-        return tag;
+  Anchor? anchorByNfcUid(String uid) {
+    final String cleanUid = uid.trim();
+    for (final Anchor anchor in _anchors) {
+      if (anchor.nfcUid == cleanUid) {
+        return anchor;
       }
     }
     return null;
   }
 
-  // --- Географические точки ------------------------------------------------
-
-  /// Создаёт географическую точку по одному NFC-коду.
-  NfcTag addGeoTag(
-    String uid, {
-    List<String> neighborIds = const <String>[],
-  }) {
-    final String cleanUid = _requireText(uid, 'NFC-метка точки');
-    if (tagByUid(cleanUid) != null) {
-      throw StateError('Метка $cleanUid уже есть в реестре');
-    }
-    final DateTime now = DateTime.now();
-    final NfcTag tag = NfcTag(
-      id: _newId('geo'),
-      uid: cleanUid,
-      kind: NfcTagKind.geo,
-      createdAt: now,
-      updatedAt: now,
-    );
-    _nfcTags.add(tag);
-    if (neighborIds.isEmpty) {
-      notifyListeners();
-    } else {
-      setNeighbors(tag.id, neighborIds);
-    }
-    return tag;
-  }
-
-  /// Создаёт метку коробки. Район обязателен.
-  NfcTag addBoxTag({
-    required String uid,
-    required String geoTagId,
-    String label = '',
+  /// Создаёт якорь с NFC-кодом. Код уникален среди якорей и коробок.
+  Anchor addAnchor({
+    required String name,
+    required String nfcUid,
     String description = '',
   }) {
-    final String cleanUid = _requireText(uid, 'NFC-метка коробки');
-    _requireGeo(geoTagId);
-    if (tagByUid(cleanUid) != null) {
-      throw StateError('Метка $cleanUid уже есть в реестре');
-    }
+    final String cleanName = _requireText(name, 'наименование якоря');
+    final String cleanUid = _requireText(nfcUid, 'NFC-код якоря');
+    _requireUniqueUid(cleanUid);
     final DateTime now = DateTime.now();
-    final NfcTag tag = NfcTag(
-      id: _newId('box'),
-      uid: cleanUid,
-      kind: NfcTagKind.box,
-      label: label.trim(),
+    final Anchor anchor = Anchor(
+      id: _newId('anchor'),
+      name: cleanName,
       description: description.trim(),
-      geoTagId: geoTagId,
+      nfcUid: cleanUid,
       createdAt: now,
       updatedAt: now,
     );
-    _nfcTags.add(tag);
+    _anchors.add(anchor);
     notifyListeners();
-    return tag;
+    return anchor;
   }
 
-  /// Меняет признак метки: точка `geo` ↔ коробка `box`.
+  /// Обновляет якорь. Наименование не пустое, NFC-код уникален.
+  void updateAnchor(Anchor anchor) {
+    final int index = _anchors.indexWhere((Anchor a) => a.id == anchor.id);
+    if (index == -1) {
+      throw StateError('Якорь ${anchor.id} не найден');
+    }
+    final String cleanName = _requireText(anchor.name, 'наименование якоря');
+    final String cleanUid = _requireText(anchor.nfcUid, 'NFC-код якоря');
+    _requireUniqueUid(cleanUid, exceptId: anchor.id);
+    _anchors[index] = anchor.copyWith(name: cleanName, nfcUid: cleanUid);
+    notifyListeners();
+  }
+
+  /// Удаляет якорь.
   ///
-  /// Коробку с вещами в точку не превратить. Обратное превращение требует
-  /// района. Ограничения и предупреждения показывает интерфейс, хранилище
-  /// держит инварианты.
-  void changeKind(
-    String id, {
-    String? geoTagId,
-    String? label,
-    String? description,
-  }) {
-    final NfcTag? tag = tagById(id);
-    if (tag == null) {
-      throw StateError('Метка $id не найдена');
-    }
-
-    if (tag.isGeo) {
-      if (geoTagId == null) {
-        throw StateError('Для коробки нужен район');
-      }
-      if (geoTagId == id) {
-        throw StateError('Район не может указывать на саму метку');
-      }
-      _requireGeo(geoTagId);
-      // Метка перестаёт быть точкой — убираем её из чужих соседей.
-      for (int i = 0; i < _nfcTags.length; i++) {
-        final NfcTag other = _nfcTags[i];
-        if (other.neighborIds.contains(id)) {
-          _nfcTags[i] = other.copyWith(
-            neighborIds: other.neighborIds
-                .where((String n) => n != id)
-                .toList(growable: false),
-          );
-        }
-      }
-      _replaceTag(tag.copyWith(
-        kind: NfcTagKind.box,
-        label: (label ?? '').trim(),
-        description: (description ?? '').trim(),
-        geoTagId: geoTagId,
-        neighborIds: const <String>[],
-      ));
-    } else {
-      if (_items.any((Item item) => item.boxTagId == id)) {
-        throw StateError('В коробке есть вещи');
-      }
-      _replaceTag(tag.copyWith(
-        kind: NfcTagKind.geo,
-        label: '',
-        description: '',
-        clearGeoTag: true,
-        neighborIds: const <String>[],
-      ));
-    }
-    notifyListeners();
-  }
-
-  /// Обновляет подпись, описание и район метки коробки.
-  void updateBoxTag(NfcTag tag) {
-    final NfcTag? current = tagById(tag.id);
-    if (current == null || !current.isBox) {
-      throw StateError('Метка коробки ${tag.id} не найдена');
-    }
-    final NfcTag? byUid = tagByUid(tag.uid);
-    if (byUid != null && byUid.id != tag.id) {
-      throw StateError('Метка ${tag.uid} уже есть в реестре');
-    }
-    _requireGeo(tag.geoTagId ?? '');
-    _replaceTag(tag);
-    notifyListeners();
-  }
-
-  /// Удаляет метку из реестра.
-  ///
-  /// Коробку с вещами удалить нельзя: сначала вещи нужно переложить.
-  void removeNfcTag(String id) {
-    final NfcTag? tag = tagById(id);
-    if (tag == null) {
+  /// Якорь с коробками удалить нельзя: сначала коробки нужно перенести.
+  /// Из соседей других якорей он убирается.
+  void removeAnchor(String id) {
+    final Anchor? anchor = anchorById(id);
+    if (anchor == null) {
       return;
     }
-    if (tag.isBox && _items.any((Item item) => item.boxTagId == id)) {
-      throw StateError('В коробке есть вещи');
+    if (_boxes.any((Box box) => box.anchorId == id)) {
+      throw StateError('На якорь ссылаются коробки');
     }
-    if (tag.isGeo &&
-        _nfcTags.any((NfcTag t) => t.isBox && t.geoTagId == id)) {
-      throw StateError('На точку ссылаются коробки');
-    }
-    _nfcTags.removeWhere((NfcTag t) => t.id == id);
-    for (int i = 0; i < _nfcTags.length; i++) {
-      final NfcTag other = _nfcTags[i];
+    _anchors.removeWhere((Anchor a) => a.id == id);
+    for (int i = 0; i < _anchors.length; i++) {
+      final Anchor other = _anchors[i];
       if (other.neighborIds.contains(id)) {
-        _nfcTags[i] = other.copyWith(
+        _anchors[i] = other.copyWith(
           neighborIds: other.neighborIds
               .where((String n) => n != id)
               .toList(growable: false),
@@ -236,101 +134,221 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Полностью заменяет соседей точки. Связи симметричны.
-  void setNeighbors(String geoTagId, List<String> neighborIds) {
-    final NfcTag? tag = tagById(geoTagId);
-    if (tag == null || !tag.isGeo) {
-      throw StateError('Географическая метка $geoTagId не найдена');
+  /// Полностью заменяет соседей якоря. Связи симметричны.
+  void setNeighbors(String anchorId, List<String> neighborIds) {
+    final Anchor? anchor = anchorById(anchorId);
+    if (anchor == null) {
+      throw StateError('Якорь $anchorId не найден');
     }
-    final Set<String> next = neighborIds.toSet()..remove(geoTagId);
+    final Set<String> next = neighborIds.toSet()..remove(anchorId);
     for (final String neighborId in next) {
-      final NfcTag? neighbor = tagById(neighborId);
-      if (neighbor == null || !neighbor.isGeo) {
-        throw StateError('Метка $neighborId не найдена');
+      if (anchorById(neighborId) == null) {
+        throw StateError('Якорь $neighborId не найден');
       }
     }
-    final Set<String> current = tag.neighborIds.toSet();
+    final Set<String> current = anchor.neighborIds.toSet();
     final DateTime now = DateTime.now();
 
     for (final String removed in current.difference(next)) {
-      final NfcTag? other = tagById(removed);
+      final Anchor? other = anchorById(removed);
       if (other != null) {
-        _replaceTag(other.copyWith(
+        _replaceAnchor(other.copyWith(
           neighborIds: other.neighborIds
-              .where((String n) => n != geoTagId)
+              .where((String n) => n != anchorId)
               .toList(growable: false),
           updatedAt: now,
         ));
       }
     }
     for (final String added in next.difference(current)) {
-      final NfcTag other = tagById(added)!;
-      if (!other.neighborIds.contains(geoTagId)) {
-        _replaceTag(other.copyWith(
-          neighborIds: <String>[...other.neighborIds, geoTagId],
+      final Anchor other = anchorById(added)!;
+      if (!other.neighborIds.contains(anchorId)) {
+        _replaceAnchor(other.copyWith(
+          neighborIds: <String>[...other.neighborIds, anchorId],
           updatedAt: now,
         ));
       }
     }
-    _replaceTag(tag.copyWith(
+    _replaceAnchor(anchor.copyWith(
       neighborIds: next.toList(growable: false),
       updatedAt: now,
     ));
     notifyListeners();
   }
 
-  /// Соседи точки.
-  List<NfcTag> neighborsOf(String geoTagId) {
-    final NfcTag? tag = tagById(geoTagId);
-    if (tag == null) {
-      return const <NfcTag>[];
+  /// Соседи якоря.
+  List<Anchor> neighborsOf(String anchorId) {
+    final Anchor? anchor = anchorById(anchorId);
+    if (anchor == null) {
+      return const <Anchor>[];
     }
-    final List<NfcTag> result = <NfcTag>[];
-    for (final String neighborId in tag.neighborIds) {
-      final NfcTag? neighbor = tagById(neighborId);
+    final List<Anchor> result = <Anchor>[];
+    for (final String neighborId in anchor.neighborIds) {
+      final Anchor? neighbor = anchorById(neighborId);
       if (neighbor != null) {
         result.add(neighbor);
       }
     }
-    return List<NfcTag>.unmodifiable(result);
+    return List<Anchor>.unmodifiable(result);
   }
 
-  /// Отношение точки к цели поиска: цель, сосед или чужая.
-  GeoTagRelation relationTo(String geoTagId, String targetGeoTagId) {
-    if (geoTagId == targetGeoTagId) {
+  /// Отношение якоря к цели поиска: цель, сосед или чужой.
+  GeoTagRelation relationTo(String anchorId, String targetAnchorId) {
+    if (anchorId == targetAnchorId) {
       return GeoTagRelation.target;
     }
-    final NfcTag? target = tagById(targetGeoTagId);
-    if (target != null && target.neighborIds.contains(geoTagId)) {
+    final Anchor? target = anchorById(targetAnchorId);
+    if (target != null && target.neighborIds.contains(anchorId)) {
       return GeoTagRelation.neighbor;
     }
     return GeoTagRelation.other;
   }
 
-  void _replaceTag(NfcTag tag) {
-    final int index = _nfcTags.indexWhere((NfcTag t) => t.id == tag.id);
+  void _replaceAnchor(Anchor anchor) {
+    final int index = _anchors.indexWhere((Anchor a) => a.id == anchor.id);
     if (index != -1) {
-      _nfcTags[index] = tag;
+      _anchors[index] = anchor;
+    }
+  }
+
+  // --- Коробки -------------------------------------------------------------
+
+  /// Все коробки по NFC-коду.
+  List<Box> get boxes {
+    final List<Box> sorted = List<Box>.of(_boxes)
+      ..sort((Box a, Box b) => a.nfcUid.compareTo(b.nfcUid));
+    return List<Box>.unmodifiable(sorted);
+  }
+
+  Box? boxById(String id) {
+    for (final Box box in _boxes) {
+      if (box.id == id) {
+        return box;
+      }
+    }
+    return null;
+  }
+
+  Box? boxByNfcUid(String uid) {
+    final String cleanUid = uid.trim();
+    for (final Box box in _boxes) {
+      if (box.nfcUid == cleanUid) {
+        return box;
+      }
+    }
+    return null;
+  }
+
+  /// Создаёт коробку. Якорь необязателен: коробка без якоря допустима.
+  Box addBox({
+    required String name,
+    required String nfcUid,
+    String? anchorId,
+    String description = '',
+  }) {
+    final String cleanName = _requireText(name, 'наименование коробки');
+    final String cleanUid = _requireText(nfcUid, 'NFC-код коробки');
+    _requireAnchor(anchorId);
+    _requireUniqueUid(cleanUid);
+    final DateTime now = DateTime.now();
+    final Box box = Box(
+      id: _newId('box'),
+      name: cleanName,
+      description: description.trim(),
+      nfcUid: cleanUid,
+      anchorId: anchorId,
+      createdAt: now,
+      updatedAt: now,
+    );
+    _boxes.add(box);
+    notifyListeners();
+    return box;
+  }
+
+  /// Обновляет коробку. Наименование не пустое, NFC-код уникален,
+  /// якорь существует.
+  void updateBox(Box box) {
+    final int index = _boxes.indexWhere((Box b) => b.id == box.id);
+    if (index == -1) {
+      throw StateError('Коробка ${box.id} не найдена');
+    }
+    final String cleanName = _requireText(box.name, 'наименование коробки');
+    final String cleanUid = _requireText(box.nfcUid, 'NFC-код коробки');
+    _requireUniqueUid(cleanUid, exceptId: box.id);
+    _requireAnchor(box.anchorId);
+    _boxes[index] = box.copyWith(name: cleanName, nfcUid: cleanUid);
+    notifyListeners();
+  }
+
+  /// Удаляет коробку. Коробку с вещами удалить нельзя.
+  void removeBox(String id) {
+    final Box? box = boxById(id);
+    if (box == null) {
+      return;
+    }
+    if (_items.any((Item item) => item.boxId == id)) {
+      throw StateError('В коробке есть вещи');
+    }
+    _boxes.removeWhere((Box b) => b.id == id);
+    notifyListeners();
+  }
+
+  /// Коробки якоря по NFC-коду.
+  List<Box> boxesInAnchor(String anchorId) {
+    final List<Box> sorted = _boxes
+        .where((Box box) => box.anchorId == anchorId)
+        .toList()
+      ..sort((Box a, Box b) => a.nfcUid.compareTo(b.nfcUid));
+    return List<Box>.unmodifiable(sorted);
+  }
+
+  /// Общий NFC-код уникален среди якорей и коробок.
+  void _requireUniqueUid(String uid, {String? exceptId}) {
+    final bool taken = _anchors.any(
+          (Anchor anchor) => anchor.id != exceptId && anchor.nfcUid == uid,
+        ) ||
+        _boxes.any((Box box) => box.id != exceptId && box.nfcUid == uid);
+    if (taken) {
+      throw StateError('Метка $uid уже есть в реестре');
     }
   }
 
   // --- Вещи ----------------------------------------------------------------
 
+  /// Все вещи по алфавиту.
+  List<Item> get items {
+    final List<Item> sorted = List<Item>.of(_items)
+      ..sort((Item a, Item b) => a.name.compareTo(b.name));
+    return List<Item>.unmodifiable(sorted);
+  }
+
+  Item? itemById(String id) {
+    for (final Item item in _items) {
+      if (item.id == id) {
+        return item;
+      }
+    }
+    return null;
+  }
+
+  /// Создаёт вещь. Коробка и якорь взаимоисключающие.
   Item addItem({
     required String name,
-    String? boxTagId,
+    String? boxId,
+    String? anchorId,
     String description = '',
     List<ItemPhoto> photos = const <ItemPhoto>[],
     List<String> tagIds = const <String>[],
   }) {
-    _requireBoxTag(boxTagId);
+    _requireSingleBinding(boxId, anchorId);
     _requireTags(tagIds);
     final DateTime now = DateTime.now();
     final Item item = Item(
       id: _newId('item'),
       name: _requireText(name, 'название вещи'),
       description: description.trim(),
-      boxTagId: boxTagId,
+      boxId: boxId,
+      anchorId: anchorId,
       photos: List<ItemPhoto>.unmodifiable(photos),
       tagIds: _normalizeTagIds(tagIds),
       createdAt: now,
@@ -346,7 +364,7 @@ class CatalogStore extends ChangeNotifier {
     if (index == -1) {
       throw StateError('Вещь ${item.id} не найдена');
     }
-    _requireBoxTag(item.boxTagId);
+    _requireSingleBinding(item.boxId, item.anchorId);
     _requireTags(item.tagIds);
     _items[index] = item.copyWith(
       photos: List<ItemPhoto>.unmodifiable(item.photos),
@@ -355,33 +373,49 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Меняет метку коробки у вещи. `null` — снять метку.
-  void moveItem(String itemId, String? boxTagId) {
-    _requireBoxTag(boxTagId);
+  /// Меняет коробку у вещи. `null` — снять привязку. Якорь затирается.
+  void setItemBox(String itemId, String? boxId) {
+    _requireBox(boxId);
     final int index = _items.indexWhere((Item i) => i.id == itemId);
     if (index == -1) {
       throw StateError('Вещь $itemId не найдена');
     }
-    _items[index] = boxTagId == null
-        ? _items[index].copyWith(clearBoxTag: true)
-        : _items[index].copyWith(boxTagId: boxTagId);
+    _items[index] = boxId == null
+        ? _items[index].copyWith(clearBox: true, clearAnchor: true)
+        : _items[index].copyWith(boxId: boxId, clearAnchor: true);
     notifyListeners();
   }
 
-  /// Привязывает вещь к коробке по UID отсканированной метки.
+  /// Меняет якорь у вещи. `null` — снять привязку. Коробка затирается.
+  void setItemAnchor(String itemId, String? anchorId) {
+    _requireAnchor(anchorId);
+    final int index = _items.indexWhere((Item i) => i.id == itemId);
+    if (index == -1) {
+      throw StateError('Вещь $itemId не найдена');
+    }
+    _items[index] = anchorId == null
+        ? _items[index].copyWith(clearBox: true, clearAnchor: true)
+        : _items[index].copyWith(anchorId: anchorId, clearBox: true);
+    notifyListeners();
+  }
+
+  /// Привязывает вещь по UID отсканированной метки.
   ///
-  /// Работает без подтверждений: выбранная вещь молча переезжает в коробку,
-  /// чья метка только что считана.
-  NfcTag bindItemByTagUid(String itemId, String uid) {
-    final NfcTag? tag = tagByUid(uid.trim());
-    if (tag == null) {
-      throw StateError('Метка ${uid.trim()} не найдена в реестре');
+  /// Работает без подтверждений. Метка коробки привязывает вещь к коробке,
+  /// метка якоря — к якорю; привязка, которая была, затирается.
+  void bindItemByNfcUid(String itemId, String uid) {
+    final String cleanUid = uid.trim();
+    final Box? box = boxByNfcUid(cleanUid);
+    if (box != null) {
+      setItemBox(itemId, box.id);
+      return;
     }
-    if (!tag.isBox) {
-      throw StateError('Это географическая точка, а не метка коробки');
+    final Anchor? anchor = anchorByNfcUid(cleanUid);
+    if (anchor != null) {
+      setItemAnchor(itemId, anchor.id);
+      return;
     }
-    moveItem(itemId, tag.id);
-    return tag;
+    throw StateError('Метка $cleanUid не найдена');
   }
 
   void removeItem(String id) {
@@ -389,10 +423,49 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Вещи в коробке. `null` — вещи без коробки.
+  List<Item> itemsInBox(String? boxId) {
+    return List<Item>.unmodifiable(
+      _items.where((Item item) => item.boxId == boxId).toList()
+        ..sort((Item a, Item b) => a.name.compareTo(b.name)),
+    );
+  }
+
+  int itemCount(String boxId) => itemsInBox(boxId).length;
+
+  /// Коробка и якорь взаимоисключающие; ссылки должны существовать.
+  void _requireSingleBinding(String? boxId, String? anchorId) {
+    if (boxId != null && anchorId != null) {
+      throw StateError('Вещь привязывается либо к коробке, либо к якорю');
+    }
+    _requireBox(boxId);
+    _requireAnchor(anchorId);
+  }
+
+  void _requireBox(String? boxId) {
+    if (boxId == null) {
+      return;
+    }
+    if (boxById(boxId) == null) {
+      throw StateError('Коробка $boxId не найдена');
+    }
+  }
+
+  void _requireAnchor(String? anchorId) {
+    if (anchorId == null) {
+      return;
+    }
+    if (anchorById(anchorId) == null) {
+      throw StateError('Якорь $anchorId не найден');
+    }
+  }
+
+  // --- Фотографии вещи -----------------------------------------------------
+
   /// Добавляет фотографию в конец. Первое фото становится основным.
-  void addItemPhoto(
-    String itemId, {
-    required String path,
+  void addItemPhoto({
+    required String itemId,
+    required String photoPath,
     String caption = '',
   }) {
     final int index = _items.indexWhere((Item i) => i.id == itemId);
@@ -400,16 +473,17 @@ class CatalogStore extends ChangeNotifier {
       throw StateError('Вещь $itemId не найдена');
     }
     final Item item = _items[index];
-    final String photoPath = _requireText(path, 'путь фотографии');
+    final String path = _requireText(photoPath, 'путь фотографии');
     // Один файл принадлежит ровно одной вещи.
-    final bool taken = _items.any((Item other) => other.photos
-        .any((ItemPhoto p) => p.path == photoPath));
+    final bool taken = _items.any(
+      (Item other) => other.photos.any((ItemPhoto p) => p.path == path),
+    );
     if (taken) {
       throw StateError('Этот файл уже используется другой вещью');
     }
     final List<ItemPhoto> photos = <ItemPhoto>[
       ...item.photos,
-      ItemPhoto(path: photoPath, caption: caption.trim()),
+      ItemPhoto(path: path, caption: caption.trim()),
     ];
     _items[index] = item.copyWith(
       photos: List<ItemPhoto>.unmodifiable(photos),
@@ -418,7 +492,7 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Меняет текстовое описание фотографии.
-  void updateItemPhotoCaption(String itemId, String path, String caption) {
+  void updateItemPhotoCaption(String itemId, String photoPath, String caption) {
     final int index = _items.indexWhere((Item i) => i.id == itemId);
     if (index == -1) {
       throw StateError('Вещь $itemId не найдена');
@@ -426,7 +500,7 @@ class CatalogStore extends ChangeNotifier {
     final Item item = _items[index];
     final List<ItemPhoto> photos = item.photos
         .map((ItemPhoto p) =>
-            p.path == path ? p.copyWith(caption: caption.trim()) : p)
+            p.path == photoPath ? p.copyWith(caption: caption.trim()) : p)
         .toList(growable: false);
     _items[index] =
         item.copyWith(photos: List<ItemPhoto>.unmodifiable(photos));
@@ -434,14 +508,14 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Удаляет фотографию. Основной становится первая оставшаяся.
-  void removeItemPhoto(String itemId, String path) {
+  void removeItemPhoto(String itemId, String photoPath) {
     final int index = _items.indexWhere((Item i) => i.id == itemId);
     if (index == -1) {
       throw StateError('Вещь $itemId не найдена');
     }
     final Item item = _items[index];
     final List<ItemPhoto> photos = item.photos
-        .where((ItemPhoto p) => p.path != path)
+        .where((ItemPhoto p) => p.path != photoPath)
         .toList(growable: false);
     _items[index] = item.copyWith(
       photos: List<ItemPhoto>.unmodifiable(photos),
@@ -450,14 +524,14 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Делает фотографию основной: перемещает её в начало массива.
-  void setDefaultPhoto(String itemId, String path) {
+  void setDefaultPhoto(String itemId, String photoPath) {
     final int index = _items.indexWhere((Item i) => i.id == itemId);
     if (index == -1) {
       throw StateError('Вещь $itemId не найдена');
     }
     final Item item = _items[index];
     final int photoIndex =
-        item.photos.indexWhere((ItemPhoto p) => p.path == path);
+        item.photos.indexWhere((ItemPhoto p) => p.path == photoPath);
     if (photoIndex == -1) {
       throw StateError('Фотография не найдена');
     }
@@ -466,7 +540,7 @@ class CatalogStore extends ChangeNotifier {
     }
     final List<ItemPhoto> reordered = <ItemPhoto>[
       item.photos[photoIndex],
-      ...item.photos.where((ItemPhoto p) => p.path != path),
+      ...item.photos.where((ItemPhoto p) => p.path != photoPath),
     ];
     _items[index] = item.copyWith(
       photos: List<ItemPhoto>.unmodifiable(reordered),
@@ -474,46 +548,7 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  Item? itemById(String id) {
-    for (final Item item in _items) {
-      if (item.id == id) {
-        return item;
-      }
-    }
-    return null;
-  }
-
-  /// Вещи в коробке (по метке коробки).
-  List<Item> itemsInBox(String? boxTagId) {
-    if (boxTagId == null) {
-      return List<Item>.unmodifiable(
-        _items.where((Item item) => item.boxTagId == null).toList()
-          ..sort((Item a, Item b) => a.name.compareTo(b.name)),
-      );
-    }
-    return List<Item>.unmodifiable(
-      _items.where((Item item) => item.boxTagId == boxTagId).toList()
-        ..sort((Item a, Item b) => a.name.compareTo(b.name)),
-    );
-  }
-
-  int itemCount(String boxTagId) => itemsInBox(boxTagId).length;
-
-  /// Коробки, привязанные к точке.
-  List<NfcTag> boxesInGeo(String geoTagId) {
-    final List<NfcTag> sorted = _nfcTags
-        .where((NfcTag t) => t.isBox && t.geoTagId == geoTagId)
-        .toList()
-      ..sort((NfcTag a, NfcTag b) => a.displayName.compareTo(b.displayName));
-    return List<NfcTag>.unmodifiable(sorted);
-  }
-
-  /// Все вещи по алфавиту.
-  List<Item> get items {
-    final List<Item> sorted = List<Item>.of(_items)
-      ..sort((Item a, Item b) => a.name.compareTo(b.name));
-    return List<Item>.unmodifiable(sorted);
-  }
+  // --- Поиск ---------------------------------------------------------------
 
   /// Ключ для поиска: нижний регистр, «ё» приравнена к «е».
   static String _searchKey(String value) =>
@@ -761,125 +796,104 @@ class CatalogStore extends ChangeNotifier {
   ///
   /// Нужна, когда данные приходят извне: из будущего хранилища или правок руками.
   /// Возвращает список исправлений; пустой список — данные корректны.
+  ///
+  /// Коробка без якоря — допустимое состояние: битый `anchorId` обнуляется,
+  /// сама коробка остаётся.
   List<String> repairIntegrity() {
     final List<String> issues = <String>[];
 
-    // 1. UID уникален и не пуст.
+    // 1. NFC-код уникален и не пуст — и у якорей, и у коробок.
     final Set<String> seenUids = <String>{};
-    for (int i = 0; i < _nfcTags.length; i++) {
-      final NfcTag tag = _nfcTags[i];
-      if (tag.uid.trim().isEmpty || !seenUids.add(tag.uid)) {
-        issues.add('Удалена метка с пустым или повторным UID');
-        _nfcTags.removeAt(i);
+    for (int i = 0; i < _anchors.length; i++) {
+      final Anchor anchor = _anchors[i];
+      if (anchor.nfcUid.trim().isEmpty || !seenUids.add(anchor.nfcUid)) {
+        issues.add('Удалён якорь с пустым или повторным NFC-кодом');
+        _anchors.removeAt(i);
         i--;
       }
     }
-    final Map<String, NfcTag> byId = <String, NfcTag>{
-      for (final NfcTag tag in _nfcTags) tag.id: tag,
-    };
-
-    // 2. Роли меток: geo — только соседи, box — только район.
-    for (int i = 0; i < _nfcTags.length; i++) {
-      final NfcTag tag = _nfcTags[i];
-      String? geoTagId = tag.geoTagId;
-      List<String> neighbors = tag.neighborIds;
-
-      if (tag.isGeo) {
-        if (geoTagId != null) {
-          issues.add('У гео-метки ${tag.uid} снят район');
-          geoTagId = null;
-        }
-        final List<String> cleaned = <String>[];
-        for (final String neighborId in neighbors) {
-          final NfcTag? target = byId[neighborId];
-          if (target == null || !target.isGeo || neighborId == tag.id) {
-            issues.add('У метки ${tag.uid} убрана битая соседняя ссылка');
-            continue;
-          }
-          if (!cleaned.contains(neighborId)) {
-            cleaned.add(neighborId);
-          }
-        }
-        neighbors = cleaned;
-      } else {
-        if (geoTagId != null) {
-          final NfcTag? target = byId[geoTagId];
-          if (target == null || !target.isGeo) {
-            issues.add('У метки коробки ${tag.uid} снят некорректный район');
-            geoTagId = null;
-          }
-        }
-        if (neighbors.isNotEmpty) {
-          issues.add('У метки коробки ${tag.uid} очищены соседи');
-          neighbors = const <String>[];
-        }
+    for (int i = 0; i < _boxes.length; i++) {
+      final Box box = _boxes[i];
+      if (box.nfcUid.trim().isEmpty || !seenUids.add(box.nfcUid)) {
+        issues.add('Удалена коробка с пустым или повторным NFC-кодом');
+        _boxes.removeAt(i);
+        i--;
       }
+    }
+    final Map<String, Anchor> anchorsById = <String, Anchor>{
+      for (final Anchor anchor in _anchors) anchor.id: anchor,
+    };
+    final Set<String> boxIds = _boxes.map((Box box) => box.id).toSet();
 
-      if (geoTagId != tag.geoTagId ||
-          !listEquals(neighbors, tag.neighborIds)) {
-        _nfcTags[i] = tag.copyWith(
-          geoTagId: geoTagId,
-          clearGeoTag: geoTagId == null,
-          neighborIds: List<String>.unmodifiable(neighbors),
-        );
+    // 2. Битый якорь коробки обнуляется: коробка остаётся без якоря.
+    for (int i = 0; i < _boxes.length; i++) {
+      final Box box = _boxes[i];
+      final String? anchorId = box.anchorId;
+      if (anchorId != null && !anchorsById.containsKey(anchorId)) {
+        issues.add('У коробки ${box.nfcUid} снят несуществующий якорь');
+        _boxes[i] = box.copyWith(clearAnchor: true);
       }
     }
 
-    // 3. Соседство симметрично: при импорте перезаписываем обе стороны.
-    final Map<String, Set<String>> links = <String, Set<String>>{
-      for (final NfcTag tag in _nfcTags)
-        if (tag.isGeo) tag.id: tag.neighborIds.toSet(),
-    };
+    // 3. Соседство: битые ссылки убираем, симметрию восстанавливаем.
+    final Map<String, Set<String>> links = <String, Set<String>>{};
+    for (int i = 0; i < _anchors.length; i++) {
+      final Anchor anchor = _anchors[i];
+      final Set<String> cleaned = <String>{};
+      for (final String neighborId in anchor.neighborIds) {
+        if (neighborId == anchor.id || !anchorsById.containsKey(neighborId)) {
+          issues.add('У якоря ${anchor.nfcUid} убрана битая соседняя ссылка');
+          continue;
+        }
+        cleaned.add(neighborId);
+      }
+      links[anchor.id] = cleaned;
+      if (!setEquals(cleaned, anchor.neighborIds.toSet())) {
+        _anchors[i] = anchor.copyWith(
+          neighborIds: List<String>.unmodifiable(cleaned),
+        );
+      }
+    }
     final Map<String, Set<String>> symmetric = <String, Set<String>>{
-      for (final String id in links.keys) id: <String>{...links[id]!},
+      for (final MapEntry<String, Set<String>> entry in links.entries)
+        entry.key: <String>{...entry.value},
     };
     for (final MapEntry<String, Set<String>> entry in links.entries) {
       for (final String neighborId in entry.value) {
         symmetric[neighborId]?.add(entry.key);
       }
     }
-    for (int i = 0; i < _nfcTags.length; i++) {
-      final NfcTag tag = _nfcTags[i];
-      if (!tag.isGeo) {
-        continue;
-      }
-      final Set<String> next = symmetric[tag.id] ?? <String>{};
-      if (!setEquals(next, tag.neighborIds.toSet())) {
-        issues.add('Восстановлена симметрия соседства у ${tag.uid}');
-        _nfcTags[i] = tag.copyWith(
+    for (int i = 0; i < _anchors.length; i++) {
+      final Anchor anchor = _anchors[i];
+      final Set<String> next = symmetric[anchor.id] ?? <String>{};
+      if (!setEquals(next, anchor.neighborIds.toSet())) {
+        issues.add('Восстановлена симметрия соседства у ${anchor.nfcUid}');
+        _anchors[i] = anchor.copyWith(
           neighborIds: List<String>.unmodifiable(next),
         );
       }
     }
 
-    // 4. Метка коробки без района удаляется, вещи отвязываются.
-    final Set<String> brokenBoxTags = <String>{
-      for (final NfcTag tag in _nfcTags)
-        if (tag.isBox && tag.geoTagId == null) tag.id,
-    };
-    if (brokenBoxTags.isNotEmpty) {
-      issues.add('Удалено меток коробок без района: ${brokenBoxTags.length}');
-      _nfcTags.removeWhere((NfcTag t) => brokenBoxTags.contains(t.id));
-      for (int i = 0; i < _items.length; i++) {
-        if (brokenBoxTags.contains(_items[i].boxTagId)) {
-          issues.add('У вещи «${_items[i].name}» снята метка удалённой коробки');
-          _items[i] = _items[i].copyWith(clearBoxTag: true);
-        }
-      }
-    }
-
-    // 5. Вещи: метка коробки существует, теги валидны, фото без дублей.
+    // 4. Вещи: коробка и якорь существуют и не заданы одновременно.
     final Set<String> usedPaths = <String>{};
     for (int i = 0; i < _items.length; i++) {
       final Item item = _items[i];
-      String? boxTagId = item.boxTagId;
-      if (boxTagId != null) {
-        final NfcTag? tag = byId[boxTagId];
-        if (tag == null || !tag.isBox) {
-          issues.add('У вещи «${item.name}» снята некорректная метка коробки');
-          boxTagId = null;
-        }
+      String? boxId = item.boxId;
+      String? anchorId = item.anchorId;
+
+      if (boxId != null && !boxIds.contains(boxId)) {
+        issues.add('У вещи «${item.name}» снята несуществующая коробка');
+        boxId = null;
       }
+      if (anchorId != null && !anchorsById.containsKey(anchorId)) {
+        issues.add('У вещи «${item.name}» снят несуществующий якорь');
+        anchorId = null;
+      }
+      if (boxId != null && anchorId != null) {
+        issues.add('У вещи «${item.name}» снят якорь: вещь лежит в коробке');
+        anchorId = null;
+      }
+
       final Set<String> usedTypes = <String>{};
       final List<String> cleanedTags = <String>[];
       for (final String tagId in item.tagIds) {
@@ -890,6 +904,7 @@ class CatalogStore extends ChangeNotifier {
         }
         cleanedTags.add(tagId);
       }
+
       final List<ItemPhoto> cleanedPhotos = <ItemPhoto>[];
       for (final ItemPhoto photo in item.photos) {
         if (photo.path.trim().isEmpty || !usedPaths.add(photo.path)) {
@@ -898,19 +913,23 @@ class CatalogStore extends ChangeNotifier {
         }
         cleanedPhotos.add(photo);
       }
-      if (boxTagId != item.boxTagId ||
+
+      if (boxId != item.boxId ||
+          anchorId != item.anchorId ||
           !listEquals(cleanedTags, item.tagIds) ||
           !listEquals(cleanedPhotos, item.photos)) {
         _items[i] = item.copyWith(
-          boxTagId: boxTagId,
-          clearBoxTag: boxTagId == null,
+          boxId: boxId,
+          clearBox: boxId == null,
+          anchorId: anchorId,
+          clearAnchor: anchorId == null,
           tagIds: List<String>.unmodifiable(cleanedTags),
           photos: List<ItemPhoto>.unmodifiable(cleanedPhotos),
         );
       }
     }
 
-    // 4. Теги: вид существует.
+    // 5. Теги: вид существует.
     for (int i = 0; i < _tags.length; i++) {
       if (tagTypeById(_tags[i].tagTypeId) == null) {
         issues.add('Удалён тег «${_tags[i].name}»: вид не найден');
@@ -926,23 +945,6 @@ class CatalogStore extends ChangeNotifier {
   }
 
   // --- Внутреннее ----------------------------------------------------------
-
-  void _requireGeo(String geoTagId) {
-    final NfcTag? tag = tagById(geoTagId);
-    if (tag == null || !tag.isGeo) {
-      throw StateError('Географическая метка $geoTagId не найдена');
-    }
-  }
-
-  void _requireBoxTag(String? boxTagId) {
-    if (boxTagId == null) {
-      return;
-    }
-    final NfcTag? tag = tagById(boxTagId);
-    if (tag == null || !tag.isBox) {
-      throw StateError('Метка коробки $boxTagId не найдена');
-    }
-  }
 
   void _requireTagType(String tagTypeId) {
     if (tagTypeById(tagTypeId) == null) {
@@ -1005,12 +1007,12 @@ class CatalogStore extends ChangeNotifier {
   }
 }
 
-/// Отношение метки к цели поиска.
+/// Отношение якоря к цели поиска.
 enum GeoTagRelation {
-  /// Метка самой коробки — «горячо».
+  /// Якорь самой вещи — «горячо».
   target,
 
-  /// Соседняя метка — «тепло».
+  /// Соседний якорь — «тепло».
   neighbor,
 
   /// Всё остальное — «холодно».
