@@ -105,5 +105,16 @@
     "photoSourceGallery":  "Gallery",
     "photoPickFailed":  "Couldn\u0027t add the photo",
     "catalogOfBox":  "Box catalog",
-    "catalogOfAnchor":  "Anchor catalog"
+    "catalogOfAnchor":  "Anchor catalog",
+    "tagsTitle":  "Tags",
+    "tagsEmpty":  "No tag types yet",
+    "addTagType":  "New tag type",
+    "addTag":  "New tag",
+    "tagsSection":  "Tags",
+    "editTags":  "Choose tags",
+    "noTags":  "No tags",
+    "deleteTagTypeTitle":  "Delete tag type?",
+    "deleteTagTypeMessage":  "Its tags will be removed from all items.",
+    "deleteTagTitle":  "Delete tag?",
+    "deleteTagMessage":  "The tag will be removed from all items."
 }

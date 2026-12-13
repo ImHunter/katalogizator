@@ -10,11 +10,11 @@ import 'package:katalogizator/features/catalog/catalog_view.dart';
 import 'package:katalogizator/features/catalog/confirm.dart';
 import 'package:katalogizator/features/catalog/entity_card.dart';
 import 'package:katalogizator/features/catalog/entity_icons.dart';
+import 'package:katalogizator/features/catalog/item_tags.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/proto_localizations.dart';
-import '../widgets/item_tags.dart';
 import 'catalog_screen.dart';
 
 /// Карточка сущности в прототипе.

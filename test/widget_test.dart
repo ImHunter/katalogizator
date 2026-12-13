@@ -54,4 +54,16 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
     expect(find.text('About'), findsOneWidget);
   });
+
+  testWidgets('меню каталога открывает теги', (WidgetTester tester) async {
+    await tester.pumpWidget(_buildApp(CatalogStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tags'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No tag types yet'), findsOneWidget);
+  });
 }

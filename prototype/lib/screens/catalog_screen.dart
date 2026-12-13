@@ -6,12 +6,11 @@ import 'package:katalogizator/data/models/entity.dart';
 import 'package:katalogizator/data/photo_service.dart';
 import 'package:katalogizator/features/catalog/catalog_view.dart';
 import 'package:katalogizator/features/catalog/entity_icons.dart';
+import 'package:katalogizator/features/catalog/tags_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/proto_localizations.dart';
 import 'entity_page.dart';
-import 'tags_page.dart';
 
 /// Главный экран прототипа: каталог и меню с тегами.
 class CatalogScreen extends StatefulWidget {
@@ -83,7 +82,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ProtoLocalizations proto = ProtoLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
 
     return AnimatedBuilder(
@@ -136,7 +134,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 itemBuilder: (BuildContext context) => <PopupMenuEntry<void>>[
                   PopupMenuItem<void>(
                     onTap: _openTags,
-                    child: Text(proto.tagMenu),
+                    child: Text(l10n.tagsTitle),
                   ),
                 ],
               ),

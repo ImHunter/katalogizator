@@ -1,12 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:katalogizator/data/catalog_store.dart';
-import 'package:katalogizator/data/models/item.dart';
-import 'package:katalogizator/data/models/tag.dart';
-import 'package:katalogizator/data/models/tag_type.dart';
-import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
-import '../l10n/proto_localizations.dart';
+import '../../data/catalog_store.dart';
+import '../../data/models/item.dart';
+import '../../data/models/tag.dart';
+import '../../data/models/tag_type.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Блок тегов в карточке вещи: чипсы и кнопка выбора.
 class ItemTags extends StatelessWidget {
@@ -27,7 +26,7 @@ class ItemTags extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ProtoLocalizations proto = ProtoLocalizations.of(context);
+    final AppLocalizations l10n = AppLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
     final List<Tag> tags = store.tagsOfItem(item.id);
 
@@ -37,18 +36,18 @@ class ItemTags extends StatelessWidget {
         Row(
           children: <Widget>[
             Text(
-              proto.tagsSection,
+              l10n.tagsSection,
               style: Theme.of(context).textTheme.titleSmall,
             ),
             const Spacer(),
             TextButton(
               onPressed: () => _edit(context),
-              child: Text(proto.editTags),
+              child: Text(l10n.editTags),
             ),
           ],
         ),
         if (tags.isEmpty)
-          Text(proto.noTags)
+          Text(l10n.noTags)
         else
           Wrap(
             spacing: 6,
@@ -99,15 +98,14 @@ class _TagSelectorState extends State<_TagSelector> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final ProtoLocalizations proto = ProtoLocalizations.of(context);
     final List<TagType> types = _store.tagTypes;
 
     return AlertDialog(
-      title: Text(proto.editTags),
+      title: Text(l10n.editTags),
       content: SizedBox(
         width: double.maxFinite,
         child: types.isEmpty
-            ? Text(proto.tagsEmpty)
+            ? Text(l10n.tagsEmpty)
             : ListView(
                 shrinkWrap: true,
                 children: <Widget>[

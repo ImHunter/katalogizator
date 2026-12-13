@@ -1,35 +1,21 @@
 {
-  "protoTitle": "Katalogizator — prototype",
-  "@protoTitle": {
-    "description": "Application title in the prototype."
-  },
-  "tagMenu": "Tags",
-  "tagsTitle": "Tags",
-  "addTagType": "New tag type",
-  "addTag": "New tag",
-  "tagTypeName": "Tag type name",
-  "tagName": "Tag name",
-  "tagsEmpty": "No tag types yet",
-  "noTags": "No tags",
-  "tagsSection": "Tags",
-  "editTags": "Choose tags",
-  "deleteTagTypeTitle": "Delete tag type?",
-  "deleteTagTypeMessage": "Its tags will be removed from all items.",
-  "deleteTagTitle": "Delete tag?",
-  "deleteTagMessage": "The tag will be removed from all items.",
-  "stubDone": "Did action: {action}",
-  "@stubDone": {
-    "description": "Toast for stubbed actions.",
-    "placeholders": {
-      "action": {
-        "type": "String",
-        "example": "Neighbors"
-      }
-    }
-  },
-  "stubNeighbors": "Neighbors",
-  "stubToBox": "Make box",
-  "stubToAnchor": "Make anchor",
-  "stubFind": "Find",
-  "stubBind": "Bind"
+    "protoTitle":  "Katalogizator — prototype",
+    "@protoTitle":  {
+                        "description":  "Application title in the prototype."
+                    },
+    "stubDone":  "Did action: {action}",
+    "@stubDone":  {
+                      "description":  "Toast for stubbed actions.",
+                      "placeholders":  {
+                                           "action":  {
+                                                          "type":  "String",
+                                                          "example":  "Neighbors"
+                                                      }
+                                       }
+                  },
+    "stubNeighbors":  "Neighbors",
+    "stubToBox":  "Make box",
+    "stubToAnchor":  "Make anchor",
+    "stubFind":  "Find",
+    "stubBind":  "Bind"
 }

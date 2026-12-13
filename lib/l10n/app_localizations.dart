@@ -502,6 +502,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Anchor catalog'**
   String get catalogOfAnchor;
+
+  /// No description provided for @tagsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tagsTitle;
+
+  /// No description provided for @tagsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag types yet'**
+  String get tagsEmpty;
+
+  /// No description provided for @addTagType.
+  ///
+  /// In en, this message translates to:
+  /// **'New tag type'**
+  String get addTagType;
+
+  /// No description provided for @addTag.
+  ///
+  /// In en, this message translates to:
+  /// **'New tag'**
+  String get addTag;
+
+  /// No description provided for @tagsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tagsSection;
+
+  /// No description provided for @editTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose tags'**
+  String get editTags;
+
+  /// No description provided for @noTags.
+  ///
+  /// In en, this message translates to:
+  /// **'No tags'**
+  String get noTags;
+
+  /// No description provided for @deleteTagTypeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete tag type?'**
+  String get deleteTagTypeTitle;
+
+  /// No description provided for @deleteTagTypeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Its tags will be removed from all items.'**
+  String get deleteTagTypeMessage;
+
+  /// No description provided for @deleteTagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete tag?'**
+  String get deleteTagTitle;
+
+  /// No description provided for @deleteTagMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The tag will be removed from all items.'**
+  String get deleteTagMessage;
 }
 
 class _AppLocalizationsDelegate

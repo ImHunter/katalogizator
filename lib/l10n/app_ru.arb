@@ -84,5 +84,16 @@
     "photoSourceGallery":  "Галерея",
     "photoPickFailed":  "Не удалось добавить фото",
     "catalogOfBox":  "Каталог коробки",
-    "catalogOfAnchor":  "Каталог якоря"
+    "catalogOfAnchor":  "Каталог якоря",
+    "tagsTitle":  "Теги",
+    "tagsEmpty":  "Видов тегов пока нет",
+    "addTagType":  "Новый вид тегов",
+    "addTag":  "Новый тег",
+    "tagsSection":  "Теги",
+    "editTags":  "Выбрать теги",
+    "noTags":  "Без тегов",
+    "deleteTagTypeTitle":  "Удалить вид тегов?",
+    "deleteTagTypeMessage":  "Его теги будут сняты со всех вещей.",
+    "deleteTagTitle":  "Удалить тег?",
+    "deleteTagMessage":  "Тег будет снят со всех вещей."
 }

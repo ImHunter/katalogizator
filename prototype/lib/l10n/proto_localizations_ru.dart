@@ -13,48 +13,6 @@ class ProtoLocalizationsRu extends ProtoLocalizations {
   String get protoTitle => 'Каталогизатор — прототип';
 
   @override
-  String get tagMenu => 'Теги';
-
-  @override
-  String get tagsTitle => 'Теги';
-
-  @override
-  String get addTagType => 'Новый вид тегов';
-
-  @override
-  String get addTag => 'Новый тег';
-
-  @override
-  String get tagTypeName => 'Название вида';
-
-  @override
-  String get tagName => 'Название тега';
-
-  @override
-  String get tagsEmpty => 'Видов тегов пока нет';
-
-  @override
-  String get noTags => 'Без тегов';
-
-  @override
-  String get tagsSection => 'Теги';
-
-  @override
-  String get editTags => 'Выбрать теги';
-
-  @override
-  String get deleteTagTypeTitle => 'Удалить вид тегов?';
-
-  @override
-  String get deleteTagTypeMessage => 'Его теги будут сняты со всех вещей.';
-
-  @override
-  String get deleteTagTitle => 'Удалить тег?';
-
-  @override
-  String get deleteTagMessage => 'Тег будет снят со всех вещей.';
-
-  @override
   String stubDone(String action) {
     return 'Выполнили действие: $action';
   }

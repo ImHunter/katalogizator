@@ -14,6 +14,7 @@ import '../settings/settings_page.dart';
 import 'catalog_view.dart';
 import 'entity_icons.dart';
 import 'entity_page.dart';
+import 'tags_page.dart';
 
 /// Экран каталога. Главный экран открывает его без фильтра, карточки коробки
 /// и якоря — с фильтром по этой сущности.
@@ -27,7 +28,7 @@ class CatalogPage extends StatefulWidget {
   State<CatalogPage> createState() => _CatalogPageState();
 }
 
-enum _MenuAction { settings, about }
+enum _MenuAction { tags, settings, about }
 
 class _CatalogPageState extends State<CatalogPage> {
   late final CatalogController _controller = CatalogController(
@@ -81,6 +82,12 @@ class _CatalogPageState extends State<CatalogPage> {
           storageMode: _storageMode,
         ),
       ),
+    );
+  }
+
+  void _openTags() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const TagsPage()),
     );
   }
 
@@ -153,6 +160,8 @@ class _CatalogPageState extends State<CatalogPage> {
               PopupMenuButton<_MenuAction>(
                 onSelected: (_MenuAction action) {
                   switch (action) {
+                    case _MenuAction.tags:
+                      _openTags();
                     case _MenuAction.settings:
                       _openSettings();
                     case _MenuAction.about:
@@ -161,6 +170,10 @@ class _CatalogPageState extends State<CatalogPage> {
                 },
                 itemBuilder: (BuildContext context) =>
                     <PopupMenuEntry<_MenuAction>>[
+                  PopupMenuItem<_MenuAction>(
+                    value: _MenuAction.tags,
+                    child: Text(l10n.tagsTitle),
+                  ),
                   PopupMenuItem<_MenuAction>(
                     value: _MenuAction.settings,
                     child: Text(l10n.settingsTitle),

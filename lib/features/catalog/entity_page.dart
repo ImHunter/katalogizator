@@ -14,6 +14,7 @@ import 'catalog_view.dart';
 import 'confirm.dart';
 import 'entity_card.dart';
 import 'entity_icons.dart';
+import 'item_tags.dart';
 import 'neighbors_page.dart';
 
 /// Единый экран карточки сущности: вещи, коробки или якоря.
@@ -353,7 +354,14 @@ class _EntityPageState extends State<EntityPage> {
   Widget _footer(Entity entity, CatalogStore store) {
     switch (entity.kind) {
       case EntityKind.item:
-        return _ItemBinding(item: entity as Item, store: store);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _ItemBinding(item: entity as Item, store: store),
+            const SizedBox(height: 8),
+            ItemTags(item: entity),
+          ],
+        );
       case EntityKind.box:
         return _BoxAnchor(box: entity as Box, store: store);
       case EntityKind.anchor:
