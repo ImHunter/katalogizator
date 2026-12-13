@@ -207,17 +207,19 @@ void main() {
         store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
     final Item item = store.addItem(name: 'Туфли', boxId: box.id);
 
-    store.addPhoto(item.id, photoPath: 'a.jpg', caption: 'вид сбоку');
-    store.addPhoto(item.id, photoPath: 'b.jpg', caption: 'чек');
+    store.addPhoto(item.id, path: 'a.jpg', caption: 'вид сбоку');
+    final String bId = store
+        .addPhoto(item.id, path: 'b.jpg', caption: 'чек')
+        .id;
 
     expect(store.itemById(item.id)!.defaultPhoto?.path, 'a.jpg');
 
-    store.setDefaultPhoto(item.id, 'b.jpg');
+    store.setDefaultPhoto(item.id, bId);
     expect(store.itemById(item.id)!.photos.first.path, 'b.jpg');
 
     final Item other = store.addItem(name: 'Кеды', boxId: box.id);
     expect(
-      () => store.addPhoto(other.id, photoPath: 'b.jpg'),
+      () => store.addPhoto(other.id, path: 'b.jpg'),
       throwsStateError,
     );
   });

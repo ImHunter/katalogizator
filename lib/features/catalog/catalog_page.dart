@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import '../../core/app_settings.dart';
+import '../../core/settings/settings_storage.dart';
 import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
+import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
 import 'catalog_view.dart';
@@ -25,6 +29,11 @@ class _CatalogPageState extends State<CatalogPage> {
   late final CatalogController _controller = CatalogController(
     scope: widget.initialScope,
   );
+  final PhotoService _photoService = PhotoService();
+
+  /// Текущий режим хранения фото — из настроек.
+  PhotoStorageMode get _storageMode =>
+      context.read<AppSettings>().photoStorage;
 
   @override
   void dispose() {
@@ -39,7 +48,11 @@ class _CatalogPageState extends State<CatalogPage> {
   Future<void> _openEntity(Entity entity) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => EntityPage(entityId: entity.id),
+        builder: (_) => EntityPage(
+          entityId: entity.id,
+          photoService: _photoService,
+          storageMode: _storageMode,
+        ),
       ),
     );
   }
@@ -47,7 +60,11 @@ class _CatalogPageState extends State<CatalogPage> {
   Future<void> _createItem(CatalogPreset preset) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => EntityPage(preset: preset),
+        builder: (_) => EntityPage(
+          preset: preset,
+          photoService: _photoService,
+          storageMode: _storageMode,
+        ),
       ),
     );
   }

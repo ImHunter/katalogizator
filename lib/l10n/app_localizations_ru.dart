@@ -13,20 +13,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get appTitle => 'Каталогизатор';
 
   @override
-  String get itemsTitle => 'Записи';
-
-  @override
-  String get itemsEmpty => 'Пока ничего нет';
-
-  @override
-  String get itemsEmptyHint =>
-      'Нажмите кнопку ниже, чтобы добавить первую запись.';
-
-  @override
   String get addItem => 'Добавить запись';
-
-  @override
-  String get editItem => 'Изменить запись';
 
   @override
   String get save => 'Сохранить';
@@ -38,47 +25,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get delete => 'Удалить';
 
   @override
-  String get deleteItemTitle => 'Удалить запись?';
-
-  @override
-  String deleteItemMessage(String name) {
-    return '«$name» будет удалена безвозвратно.';
-  }
-
-  @override
   String get nameLabel => 'Название';
-
-  @override
-  String get nameHint => 'Например: Хоббит';
-
-  @override
-  String get noteLabel => 'Заметка';
-
-  @override
-  String get noteHint => 'Необязательные подробности';
-
-  @override
-  String get requiredField => 'Поле обязательно для заполнения';
-
-  @override
-  String get searchHint => 'Поиск';
-
-  @override
-  String get noResults => 'Ничего не найдено';
-
-  @override
-  String itemCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count записи',
-      many: '$count записей',
-      few: '$count записи',
-      one: '1 запись',
-      zero: 'Нет записей',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get settingsTitle => 'Настройки';
@@ -119,9 +66,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get catalogSearchHint => 'Поиск по слогам';
 
   @override
-  String get catalogFilterTags => 'Теги';
-
-  @override
   String get catalogWithoutAnchor => 'Без якоря';
 
   @override
@@ -146,9 +90,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get itemDescriptionLabel => 'Описание';
 
   @override
-  String get itemDescriptionHint => 'Необязательно';
-
-  @override
   String get itemNoBox => 'Без коробки';
 
   @override
@@ -156,9 +97,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get entityNoPhoto => 'Нет фото';
-
-  @override
-  String get photoAdd => 'Добавить фото';
 
   @override
   String get photoMakeDefault => 'Сделать главным';
@@ -247,9 +185,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String deleteMessage(String name) {
-    return '«$name» будет удалена безвозвратно.';
+    return 'Удалить «$name»? Отменить это будет нельзя.';
   }
 
   @override
   String get deleteConfirm => 'Удалить';
+
+  @override
+  String get photoCaption => 'Описание картинки';
+
+  @override
+  String get photoStorageSection => 'Фотографии';
+
+  @override
+  String get photoStorageDatabase => 'В базе';
+
+  @override
+  String get photoStorageFileSystem => 'В файлах';
+
+  @override
+  String get photoStorageNote =>
+      'Старые фото не конвертируются: режим меняется только для новых.';
+
+  @override
+  String get photoSourceCamera => 'Камера';
+
+  @override
+  String get photoSourceGallery => 'Галерея';
+
+  @override
+  String get photoPickFailed => 'Не удалось добавить фото';
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/settings/settings_storage.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Версия показывается в разделе «О программе».
@@ -52,6 +53,29 @@ class SettingsPage extends StatelessWidget {
             title: l10n.themeDark,
             selected: settings.themeMode == ThemeMode.dark,
             onTap: () => settings.selectThemeMode(ThemeMode.dark),
+          ),
+          const Divider(height: 32),
+          _SectionHeader(title: l10n.photoStorageSection),
+          _ChoiceTile(
+            title: l10n.photoStorageDatabase,
+            selected:
+                settings.photoStorage == PhotoStorageMode.database,
+            onTap: () =>
+                settings.selectPhotoStorage(PhotoStorageMode.database),
+          ),
+          _ChoiceTile(
+            title: l10n.photoStorageFileSystem,
+            selected:
+                settings.photoStorage == PhotoStorageMode.fileSystem,
+            onTap: () =>
+                settings.selectPhotoStorage(PhotoStorageMode.fileSystem),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(
+              l10n.photoStorageNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ),
           const Divider(height: 32),
           _SectionHeader(title: l10n.aboutSection),

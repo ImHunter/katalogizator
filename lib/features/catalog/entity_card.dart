@@ -1,11 +1,14 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/settings/settings_storage.dart';
 import '../../data/catalog_store.dart';
 import '../../data/models/entity.dart';
 import '../../data/models/item_photo.dart';
+import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Базовая карточка сущности: наименование, описание, главное фото
@@ -17,21 +20,29 @@ class EntityCard extends StatefulWidget {
   const EntityCard({
     super.key,
     required this.entityId,
-    this.addPhoto,
+    this.photoService,
+    this.storageMode = PhotoStorageMode.database,
     this.footer,
     this.autoEditName = false,
+    this.onEmptyName,
   });
 
   final String entityId;
 
-  /// Откуда взять путь нового фото. `null` — пока не реализовано.
-  final Future<String?> Function()? addPhoto;
+  /// Конвейер фото. `null` — добавление пока недоступно.
+  final PhotoService? photoService;
+
+  /// Куда сохранять новые фото.
+  final PhotoStorageMode storageMode;
 
   /// Дополнительные блоки под каруселью.
   final Widget? footer;
 
   /// Сразу открыть поле наименования — для только что созданной вещи.
   final bool autoEditName;
+
+  /// Вызывается, когда пользователь стёр наименование до пустого.
+  final VoidCallback? onEmptyName;
 
   @override
   State<EntityCard> createState() => _EntityCardState();
@@ -85,7 +96,11 @@ class _EntityCardState extends State<EntityCard> {
             onLongPress: () => _photoMenu(store, entity, photos, selected),
             child: AspectRatio(
               aspectRatio: 4 / 3,
-              child: _Photo(path: largePhoto.path, fit: BoxFit.cover),
+              child: _Photo(
+                path: largePhoto.path,
+                bytes: largePhoto.bytes,
+                fit: BoxFit.cover,
+              ),
             ),
           ),
         const SizedBox(height: 12),
@@ -115,7 +130,11 @@ class _EntityCardState extends State<EntityCard> {
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: _Photo(path: photos[index].path, fit: BoxFit.cover),
+                  child: _Photo(
+                    path: photos[index].path,
+                    bytes: photos[index].bytes,
+                    fit: BoxFit.cover,
+                  ),
                 ),
               );
             },
@@ -137,6 +156,7 @@ class _EntityCardState extends State<EntityCard> {
   }) {
     final String? trimmedName = name?.trim();
     if (trimmedName != null && trimmedName.isEmpty) {
+      widget.onEmptyName?.call();
       return;
     }
     store.updateEntity(
@@ -156,22 +176,95 @@ class _EntityCardState extends State<EntityCard> {
     if (value == null) {
       return;
     }
-    _rename(store, entity, null, description: value);
+    // Пока диалог был открыт, наименование могли изменить: берём свежую копию,
+    // иначе старый снимок затрёт новое название.
+    final Entity? current = store.entityById(entity.id);
+    if (current == null) {
+      return;
+    }
+    _rename(store, current, null, description: value);
   }
 
   Future<void> _addPhoto(CatalogStore store, Entity entity) async {
-    final Future<String?> Function()? picker = widget.addPhoto;
-    if (picker == null) {
-      _notifyComingSoon();
-      return;
-    }
-    final String? path = await picker();
-    if (path == null || path.trim().isEmpty) {
+    final PhotoDraft? draft = await _pickDraft();
+    if (draft == null) {
       return;
     }
     final int newIndex = entity.photos.length;
-    store.addPhoto(entity.id, photoPath: path.trim());
+    store.addPhoto(
+      entity.id,
+      path: draft.path,
+      bytes: draft.bytes,
+      origin: draft.origin,
+      sourcePath: draft.sourcePath,
+      createdAt: draft.createdAt,
+      modifiedAt: draft.modifiedAt,
+    );
     setState(() => _selected = newIndex);
+  }
+
+  Future<void> _replacePhoto(
+    CatalogStore store,
+    Entity entity,
+    ItemPhoto photo,
+  ) async {
+    final PhotoDraft? draft = await _pickDraft();
+    if (draft == null) {
+      return;
+    }
+    store.replacePhoto(
+      entity.id,
+      photo.id,
+      path: draft.path,
+      bytes: draft.bytes,
+      origin: draft.origin,
+      sourcePath: draft.sourcePath,
+      createdAt: draft.createdAt,
+      modifiedAt: draft.modifiedAt,
+    );
+  }
+
+  /// Выбор источника и подготовка файла. `null` — отменили или не вышло.
+  Future<PhotoDraft?> _pickDraft() async {
+    final PhotoService? service = widget.photoService;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    if (service == null) {
+      _notifyComingSoon();
+      return null;
+    }
+    final PhotoSource? source = await showModalBottomSheet<PhotoSource>(
+      context: context,
+      builder: (BuildContext context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(l10n.photoSourceCamera),
+              onTap: () => Navigator.pop(context, PhotoSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(l10n.photoSourceGallery),
+              onTap: () => Navigator.pop(context, PhotoSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) {
+      return null;
+    }
+    try {
+      return await service.pick(source, mode: widget.storageMode);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.photoPickFailed)),
+        );
+      }
+      return null;
+    }
   }
 
   Future<void> _photoMenu(
@@ -203,6 +296,11 @@ class _EntityCardState extends State<EntityCard> {
               onTap: () => Navigator.pop(context, _PhotoAction.replace),
             ),
             ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l10n.photoCaption),
+              onTap: () => Navigator.pop(context, _PhotoAction.caption),
+            ),
+            ListTile(
               leading: const Icon(Icons.delete_outline),
               title: Text(l10n.photoDelete),
               onTap: () => Navigator.pop(context, _PhotoAction.delete),
@@ -216,11 +314,20 @@ class _EntityCardState extends State<EntityCard> {
     }
     switch (action) {
       case _PhotoAction.makeDefault:
-        store.setDefaultPhoto(entity.id, photo.path);
+        store.setDefaultPhoto(entity.id, photo.id);
         setState(() => _selected = 0);
         break;
       case _PhotoAction.replace:
-        _notifyComingSoon();
+        await _replacePhoto(store, entity, photo);
+        break;
+      case _PhotoAction.caption:
+        final String? caption = await _askText(
+          title: l10n.photoCaption,
+          initial: photo.caption,
+        );
+        if (caption != null && mounted) {
+          store.updatePhotoCaption(entity.id, photo.id, caption);
+        }
         break;
       case _PhotoAction.delete:
         final bool? confirmed = await showDialog<bool>(
@@ -243,7 +350,7 @@ class _EntityCardState extends State<EntityCard> {
         if (confirmed != true || !mounted) {
           break;
         }
-        store.removePhoto(entity.id, photo.path);
+        store.removePhoto(entity.id, photo.id);
         setState(() => _selected = 0);
         break;
     }
@@ -267,7 +374,7 @@ class _EntityCardState extends State<EntityCard> {
   }
 }
 
-enum _PhotoAction { makeDefault, replace, delete }
+enum _PhotoAction { makeDefault, replace, caption, delete }
 
 /// Диалог ввода строки. Контроллер живёт в состоянии диалога и освобождается
 /// вместе с ним — иначе поле обращается к уже освобождённому контроллеру.
@@ -383,6 +490,7 @@ class _EditableTextState extends State<_EditableText> {
       style: widget.style,
       autofocus: true,
       maxLines: null,
+      onChanged: widget.onChanged,
       onSubmitted: (_) => _commit(),
       decoration: const InputDecoration(isDense: true),
     );
@@ -390,15 +498,37 @@ class _EditableTextState extends State<_EditableText> {
 }
 
 class _Photo extends StatelessWidget {
-  const _Photo({required this.path, required this.fit});
+  const _Photo({required this.path, required this.bytes, required this.fit});
 
-  final String path;
+  /// Файл на диске; может отсутствовать, если фото в базе.
+  final String? path;
+
+  /// Байты изображения из базы.
+  final Uint8List? bytes;
+
   final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
+    final Uint8List? data = bytes;
+    if (data != null) {
+      return Image.memory(
+        data,
+        fit: fit,
+        errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+            _NoPhotoPlaceholder(
+          text: AppLocalizations.of(context).entityNoPhoto,
+        ),
+      );
+    }
+    final String? filePath = path;
+    if (filePath == null || filePath.isEmpty) {
+      return _NoPhotoPlaceholder(
+        text: AppLocalizations.of(context).entityNoPhoto,
+      );
+    }
     return Image.file(
-      File(path),
+      File(filePath),
       fit: fit,
       errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
           _NoPhotoPlaceholder(
@@ -424,12 +554,23 @@ class _NoPhotoPlaceholder extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       alignment: Alignment.center,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Icon(Icons.image_outlined, color: colors.onSurfaceVariant),
-          Text(text, style: TextStyle(color: colors.onSurfaceVariant)),
-        ],
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          // В узкой миниатюре текст не помещается — остаётся только иконка.
+          final bool compact = constraints.maxHeight < 90;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                Icons.image_outlined,
+                size: compact ? 20 : 24,
+                color: colors.onSurfaceVariant,
+              ),
+              if (!compact)
+                Text(text, style: TextStyle(color: colors.onSurfaceVariant)),
+            ],
+          );
+        },
       ),
     );
   }

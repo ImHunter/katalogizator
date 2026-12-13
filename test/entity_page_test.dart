@@ -122,6 +122,25 @@ void main() {
     expect(find.text('No neighbors yet'), findsOneWidget);
   });
 
+  testWidgets('стёртое название новой вещи удаляет вещь',
+      (WidgetTester tester) async {
+    final CatalogStore empty = CatalogStore();
+    await tester.pumpWidget(
+      _wrap(empty, const EntityPage()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'К');
+    await tester.pumpAndSettle();
+    expect(empty.items, hasLength(1));
+
+    await tester.enterText(find.byType(TextField).first, '');
+    await tester.pumpAndSettle();
+
+    expect(empty.items, isEmpty);
+    expect(find.text('New item'), findsOneWidget);
+  });
+
   testWidgets('удаление спрашивает подтверждение и удаляет сущность',
       (WidgetTester tester) async {
     final String itemId = store.items.single.id;

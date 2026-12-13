@@ -41,6 +41,10 @@ class CatalogPersistence {
     final boxRows = await _db.select(_db.boxes).get();
     final itemRows = await _db.select(_db.items).get();
     final photoRows = await _db.select(_db.photos).get();
+    final blobRows = await _db.select(_db.photoBlobs).get();
+    final Map<String, Uint8List> blobByPhoto = <String, Uint8List>{
+      for (final row in blobRows) row.photoId: row.bytes,
+    };
     final neighborRows = await _db.select(_db.anchorNeighbors).get();
     final tagTypeRows = await _db.select(_db.tagTypes).get();
     final tagRows = await _db.select(_db.tags).get();
@@ -56,7 +60,16 @@ class CatalogPersistence {
         ..sort((a, b) => a.position.compareTo(b.position));
       return <models.ItemPhoto>[
         for (final row in rows)
-          models.ItemPhoto(path: row.path, caption: row.caption),
+          models.ItemPhoto(
+            id: row.id,
+            path: row.path,
+            bytes: blobByPhoto[row.id],
+            caption: row.caption,
+            origin: models.PhotoOrigin.values[row.origin],
+            sourcePath: row.sourcePath,
+            createdAt: row.createdAt,
+            modifiedAt: row.modifiedAt,
+          ),
       ];
     }
 
@@ -245,14 +258,24 @@ class CatalogPersistence {
       final models.ItemPhoto photo = photos[position];
       await _db.into(_db.photos).insert(
             PhotosCompanion.insert(
-              id: '${kind.name}:$ownerId:$position',
+              id: photo.id,
               ownerKind: kind.index,
               ownerId: ownerId,
               position: position,
               caption: Value(photo.caption),
-              path: photo.path,
+              path: Value(photo.path),
+              origin: Value(photo.origin.index),
+              sourcePath: Value(photo.sourcePath),
+              createdAt: Value(photo.createdAt),
+              modifiedAt: Value(photo.modifiedAt),
             ),
           );
+      final Uint8List? bytes = photo.bytes;
+      if (bytes != null) {
+        await _db.into(_db.photoBlobs).insert(
+              PhotoBlobsCompanion.insert(photoId: photo.id, bytes: bytes),
+            );
+      }
     }
   }
 }

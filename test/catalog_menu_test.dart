@@ -111,6 +111,23 @@ void main() {
     expect(opened?.id, anchor.id);
   });
 
+  testWidgets('поиск раскрывает якоря с совпадениями',
+      (WidgetTester tester) async {
+    final Anchor second = store.addAnchor(name: 'Правый отсек', nfcUid: 'A-2');
+    final Box secondBox =
+        store.addBox(name: 'Летнее', nfcUid: 'B-2', anchorId: second.id);
+    store.addItem(name: 'Кроссовки синие', boxId: secondBox.id);
+
+    await tester.pumpWidget(_wrap(store, controller));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'кросс');
+    await tester.pumpAndSettle();
+
+    // Второй якорь должен быть раскрыт, иначе совпадение спрятано.
+    expect(find.text('Кроссовки синие'), findsOneWidget);
+  });
+
   testWidgets('коробку из меню можно удалить после подтверждения',
       (WidgetTester tester) async {
     await tester.pumpWidget(_wrap(store, controller));

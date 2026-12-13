@@ -5,6 +5,8 @@ import 'package:katalogizator/data/catalog_tree.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/item.dart';
+import 'package:katalogizator/data/models/tag.dart';
+import 'package:katalogizator/data/models/tag_type.dart';
 
 DateTime _moment() => DateTime(2026, 1, 1);
 
@@ -228,5 +230,53 @@ void main() {
     final CatalogTree byAnchor = store.catalogTree(onlyAnchorId: 'g1');
     expect(byAnchor.anchors.single.boxes.last.box, isNull);
     expect(byAnchor.anchors.single.boxes.last.items.single.id, 'i2');
+  });
+
+  test('фильтр по тегу работает без текста и не меняет иерархию', () {
+    final CatalogStore store = _store(
+      <Anchor>[_anchor('g1', name: 'Левый отсек')],
+      <Box>[_box('b1', anchorId: 'g1', name: 'Лето')],
+      <Item>[
+        _item('i1', boxId: 'b1', name: 'Сандалии'),
+        _item('i2', boxId: 'b1', name: 'Кроссовки'),
+      ],
+    );
+    final TagType type = store.addTagType('Сезон');
+    final Tag summer = store.addTag(tagTypeId: type.id, name: 'Летняя');
+    store.setItemTags('i1', <String>[summer.id]);
+
+    final CatalogTree tree = store.catalogTree(tagIds: <String>[summer.id]);
+
+    // Якорь и коробка на месте, но вещь только с тегом.
+    expect(tree.anchors.single.anchor!.id, 'g1');
+    expect(
+      tree.anchors.single.boxes.single.items.map((Item item) => item.name),
+      <String>['Сандалии'],
+    );
+  });
+
+  test('удалённая область показа не оставляет пустой экран', () {
+    final CatalogStore store = _store(
+      <Anchor>[_anchor('g1', name: 'Левый отсек')],
+      <Box>[_box('b1', anchorId: 'g1')],
+      <Item>[
+        _item('i1', boxId: 'b1', name: 'Кроссовки'),
+        _item('i2', anchorId: 'g1', name: 'Ботинки'),
+      ],
+    );
+
+    store.removeBox('b1');
+
+    final CatalogTree tree = store.catalogTree(onlyBoxId: 'b1');
+
+    // Коробки больше нет — фильтр игнорируется, показываем всё, что осталось.
+    expect(tree.anchors.map((AnchorNode node) => node.anchor?.id), <String?>[
+      'g1',
+      null,
+    ]);
+    expect(tree.anchors.first.boxes.single.box, isNull);
+    expect(tree.anchors.first.boxes.single.items.single.id, 'i2');
+    // Бывшая вещь коробки осталась без привязки и попала в «Без якоря».
+    expect(tree.anchors.last.boxes.single.items.single.id, 'i1');
   });
 }

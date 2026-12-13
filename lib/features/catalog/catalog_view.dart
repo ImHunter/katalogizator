@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
 import '../../data/catalog_tree.dart';
+import '../../data/item_sorter.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
@@ -109,6 +110,7 @@ class CatalogView extends StatefulWidget {
     this.onOpenEntity,
     this.onCreate,
     this.showCreateButton = true,
+    this.sorter = const AsIsItemSorter(),
   });
 
   /// Если не передан, виджет создаст свой контроллер и будет им владеть.
@@ -125,6 +127,9 @@ class CatalogView extends StatefulWidget {
 
   /// «+» можно спрятать там, где создание не нужно.
   final bool showCreateButton;
+
+  /// Как сортировать вещи внутри коробки. По умолчанию — порядок поиска.
+  final ItemSorter sorter;
 
   @override
   State<CatalogView> createState() => _CatalogViewState();
@@ -151,11 +156,15 @@ class _CatalogViewState extends State<CatalogView> {
     return AnimatedBuilder(
       animation: _controller,
       builder: (BuildContext context, Widget? _) {
+        final String query = _controller.query.trim();
         final CatalogTree tree = store.catalogTree(
           query: _controller.query,
           tagIds: _controller.tagIds.toList(),
           onlyAnchorId: _controller.scope.anchorId,
           onlyBoxId: _controller.scope.boxId,
+          // Без строки ранжировать нечего: порядок всегда алфавитный.
+          // Со строкой порядок задаёт сортировщик (по умолчанию — FR-14).
+          sorter: query.isEmpty ? const NameItemSorter() : widget.sorter,
         );
 
         return Stack(
@@ -179,6 +188,8 @@ class _CatalogViewState extends State<CatalogView> {
                           tree: tree,
                           store: store,
                           controller: _controller,
+                          expandAll: _controller.query.trim().isNotEmpty ||
+                              _controller.tagIds.isNotEmpty,
                           onItemTap: widget.onItemTap,
                           onOpenEntity: widget.onOpenEntity,
                         ),
@@ -303,6 +314,7 @@ class _TreeList extends StatelessWidget {
     required this.tree,
     required this.store,
     required this.controller,
+    required this.expandAll,
     required this.onItemTap,
     required this.onOpenEntity,
   });
@@ -310,6 +322,9 @@ class _TreeList extends StatelessWidget {
   final CatalogTree tree;
   final CatalogStore store;
   final CatalogController controller;
+
+  /// При поиске раскрываем все якоря, иначе совпадения спрятаны.
+  final bool expandAll;
   final ValueChanged<Item>? onItemTap;
   final ValueChanged<Entity>? onOpenEntity;
 
@@ -390,8 +405,10 @@ class _TreeList extends StatelessWidget {
         final AnchorNode anchor = tree.anchors[index];
         final Anchor? anchorEntity = anchor.anchor;
         return ExpansionTile(
-          key: PageStorageKey<String>('anchor-${anchorEntity?.id ?? 'none'}'),
-          initiallyExpanded: index == 0,
+          key: PageStorageKey<String>(
+            'anchor-${anchorEntity?.id ?? 'none'}-${expandAll ? 'search' : ''}',
+          ),
+          initiallyExpanded: expandAll || index == 0,
           title: anchorEntity == null
               ? Text(l10n.catalogWithoutAnchor)
               : GestureDetector(

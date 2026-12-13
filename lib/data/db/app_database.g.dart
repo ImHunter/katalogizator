@@ -1632,9 +1632,52 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, Photo> {
   late final GeneratedColumn<String> path = GeneratedColumn<String>(
     'path',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originMeta = const VerificationMeta('origin');
+  @override
+  late final GeneratedColumn<int> origin = GeneratedColumn<int>(
+    'origin',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modifiedAtMeta = const VerificationMeta(
+    'modifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> modifiedAt = GeneratedColumn<DateTime>(
+    'modified_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1644,6 +1687,10 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, Photo> {
     position,
     caption,
     path,
+    origin,
+    sourcePath,
+    createdAt,
+    modifiedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1697,8 +1744,30 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, Photo> {
         _pathMeta,
         path.isAcceptableOrUnknown(data['path']!, _pathMeta),
       );
-    } else if (isInserting) {
-      context.missing(_pathMeta);
+    }
+    if (data.containsKey('origin')) {
+      context.handle(
+        _originMeta,
+        origin.isAcceptableOrUnknown(data['origin']!, _originMeta),
+      );
+    }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('modified_at')) {
+      context.handle(
+        _modifiedAtMeta,
+        modifiedAt.isAcceptableOrUnknown(data['modified_at']!, _modifiedAtMeta),
+      );
     }
     return context;
   }
@@ -1732,7 +1801,23 @@ class $PhotosTable extends Photos with TableInfo<$PhotosTable, Photo> {
       path: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}path'],
+      ),
+      origin: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}origin'],
       )!,
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      ),
+      modifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}modified_at'],
+      ),
     );
   }
 
@@ -1748,14 +1833,22 @@ class Photo extends DataClass implements Insertable<Photo> {
   final String ownerId;
   final int position;
   final String caption;
-  final String path;
+  final String? path;
+  final int origin;
+  final String? sourcePath;
+  final DateTime? createdAt;
+  final DateTime? modifiedAt;
   const Photo({
     required this.id,
     required this.ownerKind,
     required this.ownerId,
     required this.position,
     required this.caption,
-    required this.path,
+    this.path,
+    required this.origin,
+    this.sourcePath,
+    this.createdAt,
+    this.modifiedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1765,7 +1858,19 @@ class Photo extends DataClass implements Insertable<Photo> {
     map['owner_id'] = Variable<String>(ownerId);
     map['position'] = Variable<int>(position);
     map['caption'] = Variable<String>(caption);
-    map['path'] = Variable<String>(path);
+    if (!nullToAbsent || path != null) {
+      map['path'] = Variable<String>(path);
+    }
+    map['origin'] = Variable<int>(origin);
+    if (!nullToAbsent || sourcePath != null) {
+      map['source_path'] = Variable<String>(sourcePath);
+    }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
+    }
+    if (!nullToAbsent || modifiedAt != null) {
+      map['modified_at'] = Variable<DateTime>(modifiedAt);
+    }
     return map;
   }
 
@@ -1776,7 +1881,17 @@ class Photo extends DataClass implements Insertable<Photo> {
       ownerId: Value(ownerId),
       position: Value(position),
       caption: Value(caption),
-      path: Value(path),
+      path: path == null && nullToAbsent ? const Value.absent() : Value(path),
+      origin: Value(origin),
+      sourcePath: sourcePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourcePath),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
+      modifiedAt: modifiedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(modifiedAt),
     );
   }
 
@@ -1791,7 +1906,11 @@ class Photo extends DataClass implements Insertable<Photo> {
       ownerId: serializer.fromJson<String>(json['ownerId']),
       position: serializer.fromJson<int>(json['position']),
       caption: serializer.fromJson<String>(json['caption']),
-      path: serializer.fromJson<String>(json['path']),
+      path: serializer.fromJson<String?>(json['path']),
+      origin: serializer.fromJson<int>(json['origin']),
+      sourcePath: serializer.fromJson<String?>(json['sourcePath']),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
+      modifiedAt: serializer.fromJson<DateTime?>(json['modifiedAt']),
     );
   }
   @override
@@ -1803,7 +1922,11 @@ class Photo extends DataClass implements Insertable<Photo> {
       'ownerId': serializer.toJson<String>(ownerId),
       'position': serializer.toJson<int>(position),
       'caption': serializer.toJson<String>(caption),
-      'path': serializer.toJson<String>(path),
+      'path': serializer.toJson<String?>(path),
+      'origin': serializer.toJson<int>(origin),
+      'sourcePath': serializer.toJson<String?>(sourcePath),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
+      'modifiedAt': serializer.toJson<DateTime?>(modifiedAt),
     };
   }
 
@@ -1813,14 +1936,22 @@ class Photo extends DataClass implements Insertable<Photo> {
     String? ownerId,
     int? position,
     String? caption,
-    String? path,
+    Value<String?> path = const Value.absent(),
+    int? origin,
+    Value<String?> sourcePath = const Value.absent(),
+    Value<DateTime?> createdAt = const Value.absent(),
+    Value<DateTime?> modifiedAt = const Value.absent(),
   }) => Photo(
     id: id ?? this.id,
     ownerKind: ownerKind ?? this.ownerKind,
     ownerId: ownerId ?? this.ownerId,
     position: position ?? this.position,
     caption: caption ?? this.caption,
-    path: path ?? this.path,
+    path: path.present ? path.value : this.path,
+    origin: origin ?? this.origin,
+    sourcePath: sourcePath.present ? sourcePath.value : this.sourcePath,
+    createdAt: createdAt.present ? createdAt.value : this.createdAt,
+    modifiedAt: modifiedAt.present ? modifiedAt.value : this.modifiedAt,
   );
   Photo copyWithCompanion(PhotosCompanion data) {
     return Photo(
@@ -1830,6 +1961,14 @@ class Photo extends DataClass implements Insertable<Photo> {
       position: data.position.present ? data.position.value : this.position,
       caption: data.caption.present ? data.caption.value : this.caption,
       path: data.path.present ? data.path.value : this.path,
+      origin: data.origin.present ? data.origin.value : this.origin,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      modifiedAt: data.modifiedAt.present
+          ? data.modifiedAt.value
+          : this.modifiedAt,
     );
   }
 
@@ -1841,14 +1980,28 @@ class Photo extends DataClass implements Insertable<Photo> {
           ..write('ownerId: $ownerId, ')
           ..write('position: $position, ')
           ..write('caption: $caption, ')
-          ..write('path: $path')
+          ..write('path: $path, ')
+          ..write('origin: $origin, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('modifiedAt: $modifiedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, ownerKind, ownerId, position, caption, path);
+  int get hashCode => Object.hash(
+    id,
+    ownerKind,
+    ownerId,
+    position,
+    caption,
+    path,
+    origin,
+    sourcePath,
+    createdAt,
+    modifiedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1858,7 +2011,11 @@ class Photo extends DataClass implements Insertable<Photo> {
           other.ownerId == this.ownerId &&
           other.position == this.position &&
           other.caption == this.caption &&
-          other.path == this.path);
+          other.path == this.path &&
+          other.origin == this.origin &&
+          other.sourcePath == this.sourcePath &&
+          other.createdAt == this.createdAt &&
+          other.modifiedAt == this.modifiedAt);
 }
 
 class PhotosCompanion extends UpdateCompanion<Photo> {
@@ -1867,7 +2024,11 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
   final Value<String> ownerId;
   final Value<int> position;
   final Value<String> caption;
-  final Value<String> path;
+  final Value<String?> path;
+  final Value<int> origin;
+  final Value<String?> sourcePath;
+  final Value<DateTime?> createdAt;
+  final Value<DateTime?> modifiedAt;
   final Value<int> rowid;
   const PhotosCompanion({
     this.id = const Value.absent(),
@@ -1876,6 +2037,10 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     this.position = const Value.absent(),
     this.caption = const Value.absent(),
     this.path = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.modifiedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PhotosCompanion.insert({
@@ -1884,13 +2049,16 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     required String ownerId,
     required int position,
     this.caption = const Value.absent(),
-    required String path,
+    this.path = const Value.absent(),
+    this.origin = const Value.absent(),
+    this.sourcePath = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.modifiedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        ownerKind = Value(ownerKind),
        ownerId = Value(ownerId),
-       position = Value(position),
-       path = Value(path);
+       position = Value(position);
   static Insertable<Photo> custom({
     Expression<String>? id,
     Expression<int>? ownerKind,
@@ -1898,6 +2066,10 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     Expression<int>? position,
     Expression<String>? caption,
     Expression<String>? path,
+    Expression<int>? origin,
+    Expression<String>? sourcePath,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? modifiedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1907,6 +2079,10 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
       if (position != null) 'position': position,
       if (caption != null) 'caption': caption,
       if (path != null) 'path': path,
+      if (origin != null) 'origin': origin,
+      if (sourcePath != null) 'source_path': sourcePath,
+      if (createdAt != null) 'created_at': createdAt,
+      if (modifiedAt != null) 'modified_at': modifiedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1917,7 +2093,11 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     Value<String>? ownerId,
     Value<int>? position,
     Value<String>? caption,
-    Value<String>? path,
+    Value<String?>? path,
+    Value<int>? origin,
+    Value<String?>? sourcePath,
+    Value<DateTime?>? createdAt,
+    Value<DateTime?>? modifiedAt,
     Value<int>? rowid,
   }) {
     return PhotosCompanion(
@@ -1927,6 +2107,10 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
       position: position ?? this.position,
       caption: caption ?? this.caption,
       path: path ?? this.path,
+      origin: origin ?? this.origin,
+      sourcePath: sourcePath ?? this.sourcePath,
+      createdAt: createdAt ?? this.createdAt,
+      modifiedAt: modifiedAt ?? this.modifiedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1952,6 +2136,18 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
     if (path.present) {
       map['path'] = Variable<String>(path.value);
     }
+    if (origin.present) {
+      map['origin'] = Variable<int>(origin.value);
+    }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (modifiedAt.present) {
+      map['modified_at'] = Variable<DateTime>(modifiedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1967,6 +2163,223 @@ class PhotosCompanion extends UpdateCompanion<Photo> {
           ..write('position: $position, ')
           ..write('caption: $caption, ')
           ..write('path: $path, ')
+          ..write('origin: $origin, ')
+          ..write('sourcePath: $sourcePath, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('modifiedAt: $modifiedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PhotoBlobsTable extends PhotoBlobs
+    with TableInfo<$PhotoBlobsTable, PhotoBlob> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PhotoBlobsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _photoIdMeta = const VerificationMeta(
+    'photoId',
+  );
+  @override
+  late final GeneratedColumn<String> photoId = GeneratedColumn<String>(
+    'photo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES photos (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<Uint8List> bytes = GeneratedColumn<Uint8List>(
+    'bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [photoId, bytes];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'photo_blobs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PhotoBlob> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('photo_id')) {
+      context.handle(
+        _photoIdMeta,
+        photoId.isAcceptableOrUnknown(data['photo_id']!, _photoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_photoIdMeta);
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(
+        _bytesMeta,
+        bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bytesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {photoId};
+  @override
+  PhotoBlob map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PhotoBlob(
+      photoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_id'],
+      )!,
+      bytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}bytes'],
+      )!,
+    );
+  }
+
+  @override
+  $PhotoBlobsTable createAlias(String alias) {
+    return $PhotoBlobsTable(attachedDatabase, alias);
+  }
+}
+
+class PhotoBlob extends DataClass implements Insertable<PhotoBlob> {
+  final String photoId;
+  final Uint8List bytes;
+  const PhotoBlob({required this.photoId, required this.bytes});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['photo_id'] = Variable<String>(photoId);
+    map['bytes'] = Variable<Uint8List>(bytes);
+    return map;
+  }
+
+  PhotoBlobsCompanion toCompanion(bool nullToAbsent) {
+    return PhotoBlobsCompanion(photoId: Value(photoId), bytes: Value(bytes));
+  }
+
+  factory PhotoBlob.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PhotoBlob(
+      photoId: serializer.fromJson<String>(json['photoId']),
+      bytes: serializer.fromJson<Uint8List>(json['bytes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'photoId': serializer.toJson<String>(photoId),
+      'bytes': serializer.toJson<Uint8List>(bytes),
+    };
+  }
+
+  PhotoBlob copyWith({String? photoId, Uint8List? bytes}) =>
+      PhotoBlob(photoId: photoId ?? this.photoId, bytes: bytes ?? this.bytes);
+  PhotoBlob copyWithCompanion(PhotoBlobsCompanion data) {
+    return PhotoBlob(
+      photoId: data.photoId.present ? data.photoId.value : this.photoId,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoBlob(')
+          ..write('photoId: $photoId, ')
+          ..write('bytes: $bytes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(photoId, $driftBlobEquality.hash(bytes));
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PhotoBlob &&
+          other.photoId == this.photoId &&
+          $driftBlobEquality.equals(other.bytes, this.bytes));
+}
+
+class PhotoBlobsCompanion extends UpdateCompanion<PhotoBlob> {
+  final Value<String> photoId;
+  final Value<Uint8List> bytes;
+  final Value<int> rowid;
+  const PhotoBlobsCompanion({
+    this.photoId = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PhotoBlobsCompanion.insert({
+    required String photoId,
+    required Uint8List bytes,
+    this.rowid = const Value.absent(),
+  }) : photoId = Value(photoId),
+       bytes = Value(bytes);
+  static Insertable<PhotoBlob> custom({
+    Expression<String>? photoId,
+    Expression<Uint8List>? bytes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (photoId != null) 'photo_id': photoId,
+      if (bytes != null) 'bytes': bytes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PhotoBlobsCompanion copyWith({
+    Value<String>? photoId,
+    Value<Uint8List>? bytes,
+    Value<int>? rowid,
+  }) {
+    return PhotoBlobsCompanion(
+      photoId: photoId ?? this.photoId,
+      bytes: bytes ?? this.bytes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (photoId.present) {
+      map['photo_id'] = Variable<String>(photoId.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<Uint8List>(bytes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PhotoBlobsCompanion(')
+          ..write('photoId: $photoId, ')
+          ..write('bytes: $bytes, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3075,6 +3488,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BoxesTable boxes = $BoxesTable(this);
   late final $ItemsTable items = $ItemsTable(this);
   late final $PhotosTable photos = $PhotosTable(this);
+  late final $PhotoBlobsTable photoBlobs = $PhotoBlobsTable(this);
   late final $TagTypesTable tagTypes = $TagTypesTable(this);
   late final $TagsTable tags = $TagsTable(this);
   late final $ItemTagsTable itemTags = $ItemTagsTable(this);
@@ -3091,6 +3505,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     boxes,
     items,
     photos,
+    photoBlobs,
     tagTypes,
     tags,
     itemTags,
@@ -3132,6 +3547,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('items', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'photos',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('photo_blobs', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -4888,7 +5310,11 @@ typedef $$PhotosTableCreateCompanionBuilder = PhotosCompanion Function({
   required String ownerId,
   required int position,
   Value<String> caption,
-  required String path,
+  Value<String?> path,
+  Value<int> origin,
+  Value<String?> sourcePath,
+  Value<DateTime?> createdAt,
+  Value<DateTime?> modifiedAt,
   Value<int> rowid,
 });
 typedef $$PhotosTableUpdateCompanionBuilder = PhotosCompanion Function({
@@ -4897,9 +5323,36 @@ typedef $$PhotosTableUpdateCompanionBuilder = PhotosCompanion Function({
   Value<String> ownerId,
   Value<int> position,
   Value<String> caption,
-  Value<String> path,
+  Value<String?> path,
+  Value<int> origin,
+  Value<String?> sourcePath,
+  Value<DateTime?> createdAt,
+  Value<DateTime?> modifiedAt,
   Value<int> rowid,
 });
+
+final class $$PhotosTableReferences
+    extends BaseReferences<_$AppDatabase, $PhotosTable, Photo> {
+  $$PhotosTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$PhotoBlobsTable, List<PhotoBlob>>
+  _photoBlobsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.photoBlobs,
+    aliasName: 'photos__id__photo_blobs__photo_id',
+  );
+
+  $$PhotoBlobsTableProcessedTableManager get photoBlobsRefs {
+    final manager = $$PhotoBlobsTableTableManager(
+      $_db,
+      $_db.photoBlobs,
+    ).filter((f) => f.photoId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_photoBlobsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$PhotosTableFilterComposer
     extends Composer<_$AppDatabase, $PhotosTable> {
@@ -4939,6 +5392,51 @@ class $$PhotosTableFilterComposer
     column: $table.path,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> photoBlobsRefs(
+    Expression<bool> Function($$PhotoBlobsTableFilterComposer f) f,
+  ) {
+    final $$PhotoBlobsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.photoBlobs,
+      getReferencedColumn: (t) => t.photoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PhotoBlobsTableFilterComposer(
+            $db: $db,
+            $table: $db.photoBlobs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PhotosTableOrderingComposer
@@ -4979,6 +5477,26 @@ class $$PhotosTableOrderingComposer
     column: $table.path,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get origin => $composableBuilder(
+    column: $table.origin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$PhotosTableAnnotationComposer
@@ -5007,6 +5525,47 @@ class $$PhotosTableAnnotationComposer
 
   GeneratedColumn<String> get path =>
       $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<int> get origin =>
+      $composableBuilder(column: $table.origin, builder: (column) => column);
+
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get modifiedAt => $composableBuilder(
+    column: $table.modifiedAt,
+    builder: (column) => column,
+  );
+
+  Expression<T> photoBlobsRefs<T extends Object>(
+    Expression<T> Function($$PhotoBlobsTableAnnotationComposer a) f,
+  ) {
+    final $$PhotoBlobsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.photoBlobs,
+      getReferencedColumn: (t) => t.photoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PhotoBlobsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.photoBlobs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PhotosTableTableManager
@@ -5020,9 +5579,9 @@ class $$PhotosTableTableManager
           $$PhotosTableAnnotationComposer,
           $$PhotosTableCreateCompanionBuilder,
           $$PhotosTableUpdateCompanionBuilder,
-          (Photo, BaseReferences<_$AppDatabase, $PhotosTable, Photo>),
+          (Photo, $$PhotosTableReferences),
           Photo,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool photoBlobsRefs})
         > {
   $$PhotosTableTableManager(_$AppDatabase db, $PhotosTable table)
     : super(
@@ -5042,7 +5601,11 @@ class $$PhotosTableTableManager
                 Value<String> ownerId = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<String> caption = const Value.absent(),
-                Value<String> path = const Value.absent(),
+                Value<String?> path = const Value.absent(),
+                Value<int> origin = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
+                Value<DateTime?> modifiedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhotosCompanion(
                 id: id,
@@ -5051,6 +5614,10 @@ class $$PhotosTableTableManager
                 position: position,
                 caption: caption,
                 path: path,
+                origin: origin,
+                sourcePath: sourcePath,
+                createdAt: createdAt,
+                modifiedAt: modifiedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5060,7 +5627,11 @@ class $$PhotosTableTableManager
                 required String ownerId,
                 required int position,
                 Value<String> caption = const Value.absent(),
-                required String path,
+                Value<String?> path = const Value.absent(),
+                Value<int> origin = const Value.absent(),
+                Value<String?> sourcePath = const Value.absent(),
+                Value<DateTime?> createdAt = const Value.absent(),
+                Value<DateTime?> modifiedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PhotosCompanion.insert(
                 id: id,
@@ -5069,21 +5640,47 @@ class $$PhotosTableTableManager
                 position: position,
                 caption: caption,
                 path: path,
+                origin: origin,
+                sourcePath: sourcePath,
+                createdAt: createdAt,
+                modifiedAt: modifiedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
                   e.readTable<$PhotosTable, Photo>(table),
-                  BaseReferences<_$AppDatabase, $PhotosTable, Photo>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$PhotosTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({photoBlobsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (photoBlobsRefs) db.photoBlobs],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (photoBlobsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Photo,
+                      $PhotosTable,
+                      PhotoBlob,
+                      $PhotoBlobsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$PhotosTableReferences
+                          ._photoBlobsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$PhotosTableReferences(db, table, p0).photoBlobsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'photo_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -5098,9 +5695,265 @@ typedef $$PhotosTableProcessedTableManager =
       $$PhotosTableAnnotationComposer,
       $$PhotosTableCreateCompanionBuilder,
       $$PhotosTableUpdateCompanionBuilder,
-      (Photo, BaseReferences<_$AppDatabase, $PhotosTable, Photo>),
+      (Photo, $$PhotosTableReferences),
       Photo,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool photoBlobsRefs})
+    >;
+typedef $$PhotoBlobsTableCreateCompanionBuilder = PhotoBlobsCompanion Function({
+  required String photoId,
+  required Uint8List bytes,
+  Value<int> rowid,
+});
+typedef $$PhotoBlobsTableUpdateCompanionBuilder = PhotoBlobsCompanion Function({
+  Value<String> photoId,
+  Value<Uint8List> bytes,
+  Value<int> rowid,
+});
+
+final class $$PhotoBlobsTableReferences
+    extends BaseReferences<_$AppDatabase, $PhotoBlobsTable, PhotoBlob> {
+  $$PhotoBlobsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $PhotosTable _photoIdTable(_$AppDatabase db) =>
+      db.photos.createAlias('photo_blobs__photo_id__photos__id');
+
+  $$PhotosTableProcessedTableManager get photoId {
+    final $_column = $_itemColumn<String>('photo_id')!;
+
+    final manager = $$PhotosTableTableManager(
+      $_db,
+      $_db.photos,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_photoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PhotoBlobsTableFilterComposer
+    extends Composer<_$AppDatabase, $PhotoBlobsTable> {
+  $$PhotoBlobsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PhotosTableFilterComposer get photoId {
+    final $$PhotosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.photoId,
+      referencedTable: $db.photos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PhotosTableFilterComposer(
+            $db: $db,
+            $table: $db.photos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoBlobsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PhotoBlobsTable> {
+  $$PhotoBlobsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<Uint8List> get bytes => $composableBuilder(
+    column: $table.bytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PhotosTableOrderingComposer get photoId {
+    final $$PhotosTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.photoId,
+      referencedTable: $db.photos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PhotosTableOrderingComposer(
+            $db: $db,
+            $table: $db.photos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoBlobsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PhotoBlobsTable> {
+  $$PhotoBlobsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<Uint8List> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => column);
+
+  $$PhotosTableAnnotationComposer get photoId {
+    final $$PhotosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.photoId,
+      referencedTable: $db.photos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PhotosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.photos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PhotoBlobsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PhotoBlobsTable,
+          PhotoBlob,
+          $$PhotoBlobsTableFilterComposer,
+          $$PhotoBlobsTableOrderingComposer,
+          $$PhotoBlobsTableAnnotationComposer,
+          $$PhotoBlobsTableCreateCompanionBuilder,
+          $$PhotoBlobsTableUpdateCompanionBuilder,
+          (PhotoBlob, $$PhotoBlobsTableReferences),
+          PhotoBlob,
+          PrefetchHooks Function({bool photoId})
+        > {
+  $$PhotoBlobsTableTableManager(_$AppDatabase db, $PhotoBlobsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PhotoBlobsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PhotoBlobsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PhotoBlobsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> photoId = const Value.absent(),
+                Value<Uint8List> bytes = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoBlobsCompanion(
+                photoId: photoId,
+                bytes: bytes,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String photoId,
+                required Uint8List bytes,
+                Value<int> rowid = const Value.absent(),
+              }) => PhotoBlobsCompanion.insert(
+                photoId: photoId,
+                bytes: bytes,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PhotoBlobsTable, PhotoBlob>(table),
+                  $$PhotoBlobsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({photoId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (photoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.photoId,
+                        referencedTable: $$PhotoBlobsTableReferences
+                            ._photoIdTable(db),
+                        referencedColumn: $$PhotoBlobsTableReferences
+                            ._photoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PhotoBlobsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PhotoBlobsTable,
+      PhotoBlob,
+      $$PhotoBlobsTableFilterComposer,
+      $$PhotoBlobsTableOrderingComposer,
+      $$PhotoBlobsTableAnnotationComposer,
+      $$PhotoBlobsTableCreateCompanionBuilder,
+      $$PhotoBlobsTableUpdateCompanionBuilder,
+      (PhotoBlob, $$PhotoBlobsTableReferences),
+      PhotoBlob,
+      PrefetchHooks Function({bool photoId})
     >;
 typedef $$TagTypesTableCreateCompanionBuilder = TagTypesCompanion Function({
   required String id,
@@ -6290,6 +7143,8 @@ class $AppDatabaseManager {
       $$ItemsTableTableManager(_db, _db.items);
   $$PhotosTableTableManager get photos =>
       $$PhotosTableTableManager(_db, _db.photos);
+  $$PhotoBlobsTableTableManager get photoBlobs =>
+      $$PhotoBlobsTableTableManager(_db, _db.photoBlobs);
   $$TagTypesTableTableManager get tagTypes =>
       $$TagTypesTableTableManager(_db, _db.tagTypes);
   $$TagsTableTableManager get tags => $$TagsTableTableManager(_db, _db.tags);

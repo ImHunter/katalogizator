@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:katalogizator/data/catalog_store.dart';
@@ -182,7 +184,7 @@ void main() {
       final Item inBox = store.addItem(name: 'Кроссовки', boxId: child.id);
       // Эта вещь привязана прямо к якорю — привязка теряется.
       final Item onAnchor = store.addItem(name: 'Кеды', anchorId: anchor.id);
-      store.addPhoto(anchor.id, photoPath: 'photos/anchor.jpg');
+      store.addPhoto(anchor.id, path: 'photos/anchor.jpg');
       final String uid = anchor.nfcUid;
 
       final Box box = store.convertAnchorToBox(anchor.id);
@@ -295,7 +297,7 @@ void main() {
     test('коробка превращается в якорь без фото и без вещей', () {
       final Box box =
           store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
-      store.addPhoto(box.id, photoPath: 'photos/box.jpg');
+      store.addPhoto(box.id, path: 'photos/box.jpg');
       final Item item = store.addItem(name: 'Кроссовки', boxId: box.id);
       final String uid = box.nfcUid;
 
@@ -385,8 +387,8 @@ void main() {
     });
 
     test('фотографии и основное фото есть у якоря, коробки и вещи', () {
-      const ItemPhoto first = ItemPhoto(path: 'a.jpg');
-      const ItemPhoto second = ItemPhoto(path: 'b.jpg');
+      const ItemPhoto first = ItemPhoto(id: 'p1', path: 'a.jpg');
+      const ItemPhoto second = ItemPhoto(id: 'p2', path: 'b.jpg');
       final DateTime moment = _moment();
 
       final Anchor anchor = Anchor(
@@ -628,7 +630,7 @@ void main() {
     });
 
     test('первое добавленное фото становится основным', () {
-      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(item.id, path: 'photos/a.jpg');
 
       expect(store.itemById(item.id)!.defaultPhoto?.path, 'photos/a.jpg');
     });
@@ -637,8 +639,8 @@ void main() {
       final Anchor anchor = store.anchors.first;
       final Box box = store.boxes.first;
 
-      store.addPhoto(anchor.id, photoPath: 'photos/anchor.jpg');
-      store.addPhoto(box.id, photoPath: 'photos/box.jpg');
+      store.addPhoto(anchor.id, path: 'photos/anchor.jpg');
+      store.addPhoto(box.id, path: 'photos/box.jpg');
 
       expect(store.anchorById(anchor.id)!.defaultPhoto?.path, 'photos/anchor.jpg');
       expect(store.boxById(box.id)!.defaultPhoto?.path, 'photos/box.jpg');
@@ -646,24 +648,26 @@ void main() {
 
     test('главное фото — первое, нумерация у каждой сущности своя', () {
       final Anchor anchor = store.anchors.first;
-      store.addPhoto(anchor.id, photoPath: 'photos/a1.jpg');
-      store.addPhoto(anchor.id, photoPath: 'photos/a2.jpg');
-      store.addPhoto(item.id, photoPath: 'photos/i1.jpg');
+      store.addPhoto(anchor.id, path: 'photos/a1.jpg');
+      final String a2 =
+          store.addPhoto(anchor.id, path: 'photos/a2.jpg').id;
+      store.addPhoto(item.id, path: 'photos/i1.jpg');
 
       expect(store.anchorById(anchor.id)!.defaultPhoto?.path, 'photos/a1.jpg');
       expect(store.itemById(item.id)!.defaultPhoto?.path, 'photos/i1.jpg');
 
       // Смена главного переносит фото в начало — главным становится оно.
-      store.setDefaultPhoto(anchor.id, 'photos/a2.jpg');
+      store.setDefaultPhoto(anchor.id, a2);
       expect(store.anchorById(anchor.id)!.photos.first.path, 'photos/a2.jpg');
       expect(store.itemById(item.id)!.photos.first.path, 'photos/i1.jpg');
     });
 
     test('смена основного перемещает фото в начало массива', () {
-      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
-      store.addPhoto(item.id, photoPath: 'photos/b.jpg');
+      store.addPhoto(item.id, path: 'photos/a.jpg');
+      final String bId =
+          store.addPhoto(item.id, path: 'photos/b.jpg').id;
 
-      store.setDefaultPhoto(item.id, 'photos/b.jpg');
+      store.setDefaultPhoto(item.id, bId);
 
       expect(
         store.itemById(item.id)!.photos.map((ItemPhoto p) => p.path),
@@ -672,46 +676,100 @@ void main() {
     });
 
     test('удаление основного делает основным первое оставшееся', () {
-      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
-      store.addPhoto(item.id, photoPath: 'photos/b.jpg');
+      final String aId =
+          store.addPhoto(item.id, path: 'photos/a.jpg').id;
+      store.addPhoto(item.id, path: 'photos/b.jpg');
 
-      store.removePhoto(item.id, 'photos/a.jpg');
+      store.removePhoto(item.id, aId);
 
       expect(store.itemById(item.id)!.defaultPhoto?.path, 'photos/b.jpg');
     });
 
     test('описание фото меняется', () {
-      store.addPhoto(item.id, photoPath: 'photos/a.jpg', caption: 'вид сбоку');
-      store.updatePhotoCaption(item.id, 'photos/a.jpg', 'чек');
+      final String aId = store
+          .addPhoto(item.id, path: 'photos/a.jpg', caption: 'вид сбоку')
+          .id;
+      store.updatePhotoCaption(item.id, aId, 'чек');
 
       expect(store.itemById(item.id)!.photos.single.caption, 'чек');
     });
 
+    test('фото можно хранить байтами, а не путём', () {
+      final Uint8List bytes = Uint8List.fromList(<int>[1, 2, 3]);
+      final ItemPhoto photo = store.addPhoto(
+        item.id,
+        bytes: bytes,
+        origin: PhotoOrigin.camera,
+      );
+
+      expect(photo.path, isNull);
+      expect(photo.bytes, bytes);
+      expect(photo.origin, PhotoOrigin.camera);
+      expect(store.itemById(item.id)!.defaultPhoto!.isInDatabase, isTrue);
+    });
+
+    test('замена фото сохраняет позицию и подпись', () {
+      final ItemPhoto first = store.addPhoto(
+        item.id,
+        path: 'photos/a.jpg',
+        caption: 'чек',
+      );
+      store.addPhoto(item.id, path: 'photos/b.jpg');
+
+      store.replacePhoto(
+        item.id,
+        first.id,
+        bytes: Uint8List.fromList(<int>[9, 9]),
+      );
+
+      final List<ItemPhoto> photos = store.itemById(item.id)!.photos;
+      expect(photos, hasLength(2));
+      expect(photos.first.id, first.id);
+      expect(photos.first.bytes, isNotNull);
+      expect(photos.first.caption, 'чек');
+      expect(photos.last.path, 'photos/b.jpg');
+    });
+
+    test('нужен ровно один источник: путь или байты', () {
+      expect(
+        () => store.addPhoto(item.id),
+        throwsStateError,
+      );
+      expect(
+        () => store.addPhoto(
+          item.id,
+          path: 'photos/a.jpg',
+          bytes: Uint8List.fromList(<int>[1]),
+        ),
+        throwsStateError,
+      );
+    });
+
     test('повторный путь не добавляется', () {
-      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(item.id, path: 'photos/a.jpg');
 
       expect(
-        () => store.addPhoto(item.id, photoPath: 'photos/a.jpg'),
+        () => store.addPhoto(item.id, path: 'photos/a.jpg'),
         throwsStateError,
       );
     });
 
     test('файл фото не может принадлежать двум сущностям', () {
       final Item second = store.addItem(name: 'Ботинки');
-      store.addPhoto(item.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(item.id, path: 'photos/a.jpg');
 
       expect(
-        () => store.addPhoto(second.id, photoPath: 'photos/a.jpg'),
+        () => store.addPhoto(second.id, path: 'photos/a.jpg'),
         throwsStateError,
       );
     });
 
     test('файл якоря не может повториться у вещи', () {
       final Anchor anchor = store.anchors.first;
-      store.addPhoto(anchor.id, photoPath: 'photos/a.jpg');
+      store.addPhoto(anchor.id, path: 'photos/a.jpg');
 
       expect(
-        () => store.addPhoto(item.id, photoPath: 'photos/a.jpg'),
+        () => store.addPhoto(item.id, path: 'photos/a.jpg'),
         throwsStateError,
       );
     });

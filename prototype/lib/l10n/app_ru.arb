@@ -1,0 +1,23 @@
+{
+  "protoTitle": "Каталогизатор — прототип",
+  "tagMenu": "Теги",
+  "tagsTitle": "Теги",
+  "addTagType": "Новый вид тегов",
+  "addTag": "Новый тег",
+  "tagTypeName": "Название вида",
+  "tagName": "Название тега",
+  "tagsEmpty": "Видов тегов пока нет",
+  "noTags": "Без тегов",
+  "tagsSection": "Теги",
+  "editTags": "Выбрать теги",
+  "deleteTagTypeTitle": "Удалить вид тегов?",
+  "deleteTagTypeMessage": "Его теги будут сняты со всех вещей.",
+  "deleteTagTitle": "Удалить тег?",
+  "deleteTagMessage": "Тег будет снят со всех вещей.",
+  "stubDone": "Выполнили действие: {action}",
+  "stubNeighbors": "Соседи",
+  "stubToBox": "Сделать коробкой",
+  "stubToAnchor": "Сделать якорем",
+  "stubFind": "Найти",
+  "stubBind": "Привязать"
+}

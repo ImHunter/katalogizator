@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +15,21 @@ import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
 import 'package:katalogizator/data/models/tag.dart';
 import 'package:katalogizator/data/models/tag_type.dart';
+
+class _FlakyPersistence extends CatalogPersistence {
+  _FlakyPersistence(super.db);
+
+  int failuresLeft = 1;
+
+  @override
+  Future<void> save(CatalogData data) async {
+    if (failuresLeft > 0) {
+      failuresLeft--;
+      throw StateError('диск переполнен');
+    }
+    await super.save(data);
+  }
+}
 
 void main() {
   late AppDatabase db;
@@ -110,8 +127,8 @@ void main() {
       items: <Item>[item],
       persistence: persistence,
     );
-    store.addPhoto(item.id, photoPath: 'photos/a.jpg', caption: 'чек');
-    store.addPhoto(item.id, photoPath: 'photos/b.jpg');
+    store.addPhoto(item.id, path: 'photos/a.jpg', caption: 'чек');
+    store.addPhoto(item.id, path: 'photos/b.jpg');
     await store.flush();
 
     final CatalogData loaded = await persistence.load();
@@ -136,6 +153,49 @@ void main() {
     expect(second.boxes, hasLength(1));
     expect(second.items.single.name, 'Кеды');
     expect(second.items.single.boxId, second.boxes.single.id);
+  });
+
+  test('ошибка записи не ломает очередь сохранения', () async {
+    final _FlakyPersistence flaky = _FlakyPersistence(db)..failuresLeft = 2;
+    final CatalogStore store = CatalogStore(persistence: flaky);
+
+    // Обе записи про якоря падают — очередь не должна умереть.
+    store.addAnchor(name: 'Первый', nfcUid: 'A-1');
+    store.addAnchor(name: 'Второй', nfcUid: 'A-2');
+    await store.flush();
+
+    expect(store.lastSaveError, isNotNull);
+
+    // Следующее изменение снова пишется, ошибка сбрасывается.
+    store.addBox(name: 'Коробка', nfcUid: 'B-1');
+    await store.flush();
+
+    expect(store.lastSaveError, isNull);
+
+    final CatalogData loaded = await persistence.load();
+    expect(loaded.boxes, hasLength(1));
+  });
+
+  test('байты фото сохраняются в отдельной таблице', () async {
+    final DateTime moment = DateTime(2026);
+    final Item item = Item(
+      id: 'i1',
+      name: 'Кроссовки',
+      createdAt: moment,
+      updatedAt: moment,
+    );
+    final CatalogStore store = CatalogStore(
+      items: <Item>[item],
+      persistence: persistence,
+    );
+    final Uint8List bytes = Uint8List.fromList(<int>[1, 2, 3, 4]);
+    store.addPhoto(item.id, bytes: bytes, origin: PhotoOrigin.camera);
+    await store.flush();
+
+    final CatalogData loaded = await persistence.load();
+
+    expect(loaded.items.single.photos.single.bytes, bytes);
+    expect(loaded.items.single.photos.single.origin, PhotoOrigin.camera);
   });
 
   test('настройки в базе читаются и удаляются', () async {

@@ -101,35 +101,11 @@ abstract class AppLocalizations {
   /// **'Cataloger'**
   String get appTitle;
 
-  /// Title of the main list screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Items'**
-  String get itemsTitle;
-
-  /// Headline shown when the catalog is empty.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing here yet'**
-  String get itemsEmpty;
-
-  /// Secondary text under the empty state headline.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap the button below to add your first item.'**
-  String get itemsEmptyHint;
-
   /// Button that opens the item editor for a new item.
   ///
   /// In en, this message translates to:
   /// **'Add item'**
   String get addItem;
-
-  /// Screen title when editing an existing item.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit item'**
-  String get editItem;
 
   /// No description provided for @save.
   ///
@@ -149,65 +125,11 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get delete;
 
-  /// Title of the confirmation dialog before deleting an item.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete item?'**
-  String get deleteItemTitle;
-
-  /// Body of the delete confirmation dialog.
-  ///
-  /// In en, this message translates to:
-  /// **'\"{name}\" will be removed permanently.'**
-  String deleteItemMessage(String name);
-
   /// Label of the required name field.
   ///
   /// In en, this message translates to:
   /// **'Name'**
   String get nameLabel;
-
-  /// No description provided for @nameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'For example: The Hobbit'**
-  String get nameHint;
-
-  /// No description provided for @noteLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Note'**
-  String get noteLabel;
-
-  /// No description provided for @noteHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional details'**
-  String get noteHint;
-
-  /// Validation message for empty required fields.
-  ///
-  /// In en, this message translates to:
-  /// **'This field is required'**
-  String get requiredField;
-
-  /// No description provided for @searchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Search'**
-  String get searchHint;
-
-  /// Shown when the search query returns nothing.
-  ///
-  /// In en, this message translates to:
-  /// **'No matches found'**
-  String get noResults;
-
-  /// Number of items in the catalog, pluralized.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =0{No items} =1{1 item} other{{count} items}}'**
-  String itemCount(int count);
 
   /// No description provided for @settingsTitle.
   ///
@@ -281,12 +203,6 @@ abstract class AppLocalizations {
   /// **'Search by syllables'**
   String get catalogSearchHint;
 
-  /// No description provided for @catalogFilterTags.
-  ///
-  /// In en, this message translates to:
-  /// **'Tags'**
-  String get catalogFilterTags;
-
   /// No description provided for @catalogWithoutAnchor.
   ///
   /// In en, this message translates to:
@@ -335,12 +251,6 @@ abstract class AppLocalizations {
   /// **'Description'**
   String get itemDescriptionLabel;
 
-  /// No description provided for @itemDescriptionHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional'**
-  String get itemDescriptionHint;
-
   /// No description provided for @itemNoBox.
   ///
   /// In en, this message translates to:
@@ -358,12 +268,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No photo'**
   String get entityNoPhoto;
-
-  /// No description provided for @photoAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add photo'**
-  String get photoAdd;
 
   /// No description provided for @photoMakeDefault.
   ///
@@ -530,7 +434,7 @@ abstract class AppLocalizations {
   /// Entity deletion confirmation.
   ///
   /// In en, this message translates to:
-  /// **'\"{name}\" will be deleted permanently.'**
+  /// **'Delete \"{name}\"? This can\'t be undone.'**
   String deleteMessage(String name);
 
   /// No description provided for @deleteConfirm.
@@ -538,6 +442,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get deleteConfirm;
+
+  /// No description provided for @photoCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo caption'**
+  String get photoCaption;
+
+  /// No description provided for @photoStorageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get photoStorageSection;
+
+  /// No description provided for @photoStorageDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'In database'**
+  String get photoStorageDatabase;
+
+  /// No description provided for @photoStorageFileSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'In files'**
+  String get photoStorageFileSystem;
+
+  /// No description provided for @photoStorageNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Old photos are not converted: the mode applies to new photos only.'**
+  String get photoStorageNote;
+
+  /// No description provided for @photoSourceCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get photoSourceCamera;
+
+  /// No description provided for @photoSourceGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get photoSourceGallery;
+
+  /// No description provided for @photoPickFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t add the photo'**
+  String get photoPickFailed;
 }
 
 class _AppLocalizationsDelegate

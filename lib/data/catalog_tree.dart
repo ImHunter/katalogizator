@@ -1,4 +1,5 @@
 import 'catalog_store.dart';
+import 'item_sorter.dart';
 import 'models/anchor.dart';
 import 'models/box.dart';
 import 'models/item.dart';
@@ -44,6 +45,7 @@ CatalogTree buildCatalogTree({
   required List<Item> items,
   String? onlyAnchorId,
   String? onlyBoxId,
+  ItemSorter sorter = const AsIsItemSorter(),
 }) {
   final Map<String, Anchor> anchorsById = <String, Anchor>{
     for (final Anchor anchor in anchors) anchor.id: anchor,
@@ -117,14 +119,14 @@ CatalogTree buildCatalogTree({
             (itemsByBox[box.id]?.isNotEmpty ?? false))
           BoxNode(
             box: box,
-            items: List<Item>.unmodifiable(itemsByBox[box.id]!),
+            items: sorter.sort(itemsByBox[box.id]!),
           ),
     ];
     // Вещь, привязанная прямо к якорю, лежит под ним в группе «Без коробки».
     if (onlyBox == null) {
       final List<Item> direct = itemsByAnchor[anchor.id] ?? const <Item>[];
       if (direct.isNotEmpty) {
-        nodes.add(BoxNode(box: null, items: List<Item>.unmodifiable(direct)));
+        nodes.add(BoxNode(box: null, items: sorter.sort(direct)));
       }
     }
     if (nodes.isEmpty) {
@@ -142,11 +144,11 @@ CatalogTree buildCatalogTree({
             (itemsByBox[box.id]?.isNotEmpty ?? false))
           BoxNode(
             box: box,
-            items: List<Item>.unmodifiable(itemsByBox[box.id]!),
+            items: sorter.sort(itemsByBox[box.id]!),
           ),
     ];
     if (unbound.isNotEmpty) {
-      orphans.add(BoxNode(box: null, items: List<Item>.unmodifiable(unbound)));
+      orphans.add(BoxNode(box: null, items: sorter.sort(unbound)));
     }
     if (orphans.isNotEmpty) {
       result.add(AnchorNode(anchor: null, boxes: orphans));
@@ -206,13 +208,23 @@ extension CatalogTreeBuilder on CatalogStore {
     List<String> tagIds = const <String>[],
     String? onlyAnchorId,
     String? onlyBoxId,
+    ItemSorter sorter = const AsIsItemSorter(),
   }) {
+    // Фильтр по сущности мог устареть: её удалили, пока виджет был открыт.
+    // Тогда показываем всё, иначе экран останется пустым навсегда.
+    final String? liveAnchorId = onlyAnchorId != null &&
+            anchorById(onlyAnchorId) != null
+        ? onlyAnchorId
+        : null;
+    final String? liveBoxId =
+        onlyBoxId != null && boxById(onlyBoxId) != null ? onlyBoxId : null;
     return buildCatalogTree(
       anchors: anchors,
       boxes: boxes,
       items: searchItemsRanked(query, tagIds: tagIds),
-      onlyAnchorId: onlyAnchorId,
-      onlyBoxId: onlyBoxId,
+      onlyAnchorId: liveAnchorId,
+      onlyBoxId: liveBoxId,
+      sorter: sorter,
     );
   }
 }

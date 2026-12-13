@@ -1,153 +1,107 @@
 {
-  "@@locale": "en",
-  "appTitle": "Cataloger",
-  "@appTitle": {
-    "description": "Application name shown in the task switcher and app bar."
-  },
-  "itemsTitle": "Items",
-  "@itemsTitle": {
-    "description": "Title of the main list screen."
-  },
-  "itemsEmpty": "Nothing here yet",
-  "@itemsEmpty": {
-    "description": "Headline shown when the catalog is empty."
-  },
-  "itemsEmptyHint": "Tap the button below to add your first item.",
-  "@itemsEmptyHint": {
-    "description": "Secondary text under the empty state headline."
-  },
-  "addItem": "Add item",
-  "@addItem": {
-    "description": "Button that opens the item editor for a new item."
-  },
-  "editItem": "Edit item",
-  "@editItem": {
-    "description": "Screen title when editing an existing item."
-  },
-  "save": "Save",
-  "cancel": "Cancel",
-  "delete": "Delete",
-  "deleteItemTitle": "Delete item?",
-  "@deleteItemTitle": {
-    "description": "Title of the confirmation dialog before deleting an item."
-  },
-  "deleteItemMessage": "\"{name}\" will be removed permanently.",
-  "@deleteItemMessage": {
-    "description": "Body of the delete confirmation dialog.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "The Hobbit"
-      }
-    }
-  },
-  "nameLabel": "Name",
-  "@nameLabel": {
-    "description": "Label of the required name field."
-  },
-  "nameHint": "For example: The Hobbit",
-  "noteLabel": "Note",
-  "noteHint": "Optional details",
-  "requiredField": "This field is required",
-  "@requiredField": {
-    "description": "Validation message for empty required fields."
-  },
-  "searchHint": "Search",
-  "noResults": "No matches found",
-  "@noResults": {
-    "description": "Shown when the search query returns nothing."
-  },
-  "itemCount": "{count, plural, =0{No items} =1{1 item} other{{count} items}}",
-  "@itemCount": {
-    "description": "Number of items in the catalog, pluralized.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "settingsTitle": "Settings",
-  "languageSection": "Language",
-  "@languageSection": {
-    "description": "Section header for the language picker."
-  },
-  "languageSystem": "System language",
-  "languageEnglish": "English",
-  "languageRussian": "Russian",
-  "themeSection": "Appearance",
-  "themeSystem": "System",
-  "themeLight": "Light",
-  "themeDark": "Dark",
-  "aboutSection": "About",
-  "versionLabel": "Version {version}",
-  "@versionLabel": {
-    "description": "Shows the application version.",
-    "placeholders": {
-      "version": {
-        "type": "String",
-        "example": "1.0.0"
-      }
-    }
-  },
-  "catalogSearchHint": "Search by syllables",
-  "catalogFilterTags": "Tags",
-  "catalogWithoutAnchor": "No anchor",
-  "catalogWithoutBox": "No box",
-  "catalogEmpty": "Catalog is empty",
-  "catalogEmptyHint": "Add an item — it will appear here.",
-  "catalogNoResults": "Nothing found",
-  "catalogTitle": "Catalog",
-  "itemNewTitle": "New item",
-  "itemDescriptionLabel": "Description",
-  "itemDescriptionHint": "Optional",
-  "itemNoBox": "No box",
-  "entityAddDescription": "add description",
-  "entityNoPhoto": "No photo",
-  "photoAdd": "Add photo",
-  "photoMakeDefault": "Make main",
-  "photoReplace": "Replace",
-  "photoComingSoon": "Photo editing is coming later",
-  "photoDelete": "Delete photo",
-  "photoDeleteTitle": "Delete photo?",
-  "photoDeleteMessage": "The photo will be deleted permanently.",
-  "entityOpenCard": "Open card",
-  "entityOpenCatalog": "Open catalog",
-  "entityDeleted": "Deleted",
-  "entityNoAnchor": "No anchor",
-  "anchorNeighbors": "Neighbors: {count}",
-  "entityToBox": "Make box",
-  "entityToBoxTitle": "Make it a box?",
-  "entityToBoxMessage": "The anchor stops being an anchor: photos are deleted, neighbors lose the link, boxes stay without an anchor, and items on the anchor lose their binding.",
-  "entityToBoxDone": "Now it is a box",
-  "entityToAnchor": "Make anchor",
-  "entityToAnchorTitle": "Make it an anchor?",
-  "entityToAnchorMessage": "The box stops being a box: photos are deleted, there are no neighbors, and its items lose their binding.",
-  "entityToAnchorDone": "Now it is an anchor",
-  "entityNeighbors": "Neighbors",
-  "neighborsEmpty": "No neighbors yet",
-  "newBoxTitle": "New box",
-  "newAnchorTitle": "New anchor",
-  "tagIsBox": "This is a box",
-  "tagIsAnchor": "This is an anchor",
-  "tagSkip": "Skip",
-  "deleteTitle": "Delete?",
-  "deleteMessage": "\"{name}\" will be deleted permanently.",
-  "@deleteMessage": {
-    "description": "Entity deletion confirmation.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Winter shoes"
-      }
-    }
-  },
-  "deleteConfirm": "Delete",
-  "@anchorNeighbors": {
-    "description": "How many neighbors the anchor has.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  }
+    "@@locale":  "en",
+    "appTitle":  "Cataloger",
+    "@appTitle":  {
+                      "description":  "Application name shown in the task switcher and app bar."
+                  },
+    "addItem":  "Add item",
+    "@addItem":  {
+                     "description":  "Button that opens the item editor for a new item."
+                 },
+    "save":  "Save",
+    "cancel":  "Cancel",
+    "delete":  "Delete",
+    "nameLabel":  "Name",
+    "@nameLabel":  {
+                       "description":  "Label of the required name field."
+                   },
+    "settingsTitle":  "Settings",
+    "languageSection":  "Language",
+    "@languageSection":  {
+                             "description":  "Section header for the language picker."
+                         },
+    "languageSystem":  "System language",
+    "languageEnglish":  "English",
+    "languageRussian":  "Russian",
+    "themeSection":  "Appearance",
+    "themeSystem":  "System",
+    "themeLight":  "Light",
+    "themeDark":  "Dark",
+    "aboutSection":  "About",
+    "versionLabel":  "Version {version}",
+    "@versionLabel":  {
+                          "description":  "Shows the application version.",
+                          "placeholders":  {
+                                               "version":  {
+                                                               "type":  "String",
+                                                               "example":  "1.0.0"
+                                                           }
+                                           }
+                      },
+    "catalogSearchHint":  "Search by syllables",
+    "catalogWithoutAnchor":  "No anchor",
+    "catalogWithoutBox":  "No box",
+    "catalogEmpty":  "Catalog is empty",
+    "catalogEmptyHint":  "Add an item — it will appear here.",
+    "catalogNoResults":  "Nothing found",
+    "catalogTitle":  "Catalog",
+    "itemNewTitle":  "New item",
+    "itemDescriptionLabel":  "Description",
+    "itemNoBox":  "No box",
+    "entityAddDescription":  "add description",
+    "entityNoPhoto":  "No photo",
+    "photoMakeDefault":  "Make main",
+    "photoReplace":  "Replace",
+    "photoComingSoon":  "Photo editing is coming later",
+    "photoDelete":  "Delete photo",
+    "photoDeleteTitle":  "Delete photo?",
+    "photoDeleteMessage":  "The photo will be deleted permanently.",
+    "entityOpenCard":  "Open card",
+    "entityOpenCatalog":  "Open catalog",
+    "entityDeleted":  "Deleted",
+    "entityNoAnchor":  "No anchor",
+    "anchorNeighbors":  "Neighbors: {count}",
+    "entityToBox":  "Make box",
+    "entityToBoxTitle":  "Make it a box?",
+    "entityToBoxMessage":  "The anchor stops being an anchor: photos are deleted, neighbors lose the link, boxes stay without an anchor, and items on the anchor lose their binding.",
+    "entityToBoxDone":  "Now it is a box",
+    "entityToAnchor":  "Make anchor",
+    "entityToAnchorTitle":  "Make it an anchor?",
+    "entityToAnchorMessage":  "The box stops being a box: photos are deleted, there are no neighbors, and its items lose their binding.",
+    "entityToAnchorDone":  "Now it is an anchor",
+    "entityNeighbors":  "Neighbors",
+    "neighborsEmpty":  "No neighbors yet",
+    "newBoxTitle":  "New box",
+    "newAnchorTitle":  "New anchor",
+    "tagIsBox":  "This is a box",
+    "tagIsAnchor":  "This is an anchor",
+    "tagSkip":  "Skip",
+    "deleteTitle":  "Delete?",
+    "deleteMessage":  "Delete \"{name}\"? This can\u0027t be undone.",
+    "@deleteMessage":  {
+                           "description":  "Entity deletion confirmation.",
+                           "placeholders":  {
+                                                "name":  {
+                                                             "type":  "String",
+                                                             "example":  "Winter shoes"
+                                                         }
+                                            }
+                       },
+    "deleteConfirm":  "Delete",
+    "@anchorNeighbors":  {
+                             "description":  "How many neighbors the anchor has.",
+                             "placeholders":  {
+                                                  "count":  {
+                                                                "type":  "int"
+                                                            }
+                                              }
+                         },
+    "photoCaption":  "Photo caption",
+    "photoStorageSection":  "Photos",
+    "photoStorageDatabase":  "In database",
+    "photoStorageFileSystem":  "In files",
+    "photoStorageNote":  "Old photos are not converted: the mode applies to new photos only.",
+    "photoSourceCamera":  "Camera",
+    "photoSourceGallery":  "Gallery",
+    "photoPickFailed":  "Couldn\u0027t add the photo"
 }

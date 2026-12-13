@@ -13,19 +13,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'Cataloger';
 
   @override
-  String get itemsTitle => 'Items';
-
-  @override
-  String get itemsEmpty => 'Nothing here yet';
-
-  @override
-  String get itemsEmptyHint => 'Tap the button below to add your first item.';
-
-  @override
   String get addItem => 'Add item';
-
-  @override
-  String get editItem => 'Edit item';
 
   @override
   String get save => 'Save';
@@ -37,45 +25,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get delete => 'Delete';
 
   @override
-  String get deleteItemTitle => 'Delete item?';
-
-  @override
-  String deleteItemMessage(String name) {
-    return '\"$name\" will be removed permanently.';
-  }
-
-  @override
   String get nameLabel => 'Name';
-
-  @override
-  String get nameHint => 'For example: The Hobbit';
-
-  @override
-  String get noteLabel => 'Note';
-
-  @override
-  String get noteHint => 'Optional details';
-
-  @override
-  String get requiredField => 'This field is required';
-
-  @override
-  String get searchHint => 'Search';
-
-  @override
-  String get noResults => 'No matches found';
-
-  @override
-  String itemCount(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count items',
-      one: '1 item',
-      zero: 'No items',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get settingsTitle => 'Settings';
@@ -116,9 +66,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get catalogSearchHint => 'Search by syllables';
 
   @override
-  String get catalogFilterTags => 'Tags';
-
-  @override
   String get catalogWithoutAnchor => 'No anchor';
 
   @override
@@ -143,9 +90,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemDescriptionLabel => 'Description';
 
   @override
-  String get itemDescriptionHint => 'Optional';
-
-  @override
   String get itemNoBox => 'No box';
 
   @override
@@ -153,9 +97,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entityNoPhoto => 'No photo';
-
-  @override
-  String get photoAdd => 'Add photo';
 
   @override
   String get photoMakeDefault => 'Make main';
@@ -244,9 +185,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteMessage(String name) {
-    return '\"$name\" will be deleted permanently.';
+    return 'Delete \"$name\"? This can\'t be undone.';
   }
 
   @override
   String get deleteConfirm => 'Delete';
+
+  @override
+  String get photoCaption => 'Photo caption';
+
+  @override
+  String get photoStorageSection => 'Photos';
+
+  @override
+  String get photoStorageDatabase => 'In database';
+
+  @override
+  String get photoStorageFileSystem => 'In files';
+
+  @override
+  String get photoStorageNote =>
+      'Old photos are not converted: the mode applies to new photos only.';
+
+  @override
+  String get photoSourceCamera => 'Camera';
+
+  @override
+  String get photoSourceGallery => 'Gallery';
+
+  @override
+  String get photoPickFailed => 'Couldn\'t add the photo';
 }

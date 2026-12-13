@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/settings/settings_storage.dart';
 import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
+import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'catalog_page.dart';
 import 'catalog_view.dart';
@@ -25,6 +27,8 @@ class EntityPage extends StatefulWidget {
     this.preset = const CatalogPreset(),
     this.newKind = EntityKind.item,
     this.nfcUid,
+    this.photoService,
+    this.storageMode = PhotoStorageMode.database,
   });
 
   /// Сущность для правки. `null` — заводим новую.
@@ -39,6 +43,12 @@ class EntityPage extends StatefulWidget {
 
   /// NFC-код незнакомой метки, с которой начали новую сущность.
   final String? nfcUid;
+
+  /// Конвейер фото. `null` — добавление фото пока недоступно.
+  final PhotoService? photoService;
+
+  /// Куда сохранять новые фото.
+  final PhotoStorageMode storageMode;
 
   @override
   State<EntityPage> createState() => _EntityPageState();
@@ -74,15 +84,15 @@ class _EntityPageState extends State<EntityPage> {
       EntityKind.item => _store
           .addItem(
             name: name,
-            boxId: widget.preset.boxId,
-            anchorId: widget.preset.anchorId,
+            boxId: _liveBoxId(),
+            anchorId: _liveAnchorId(),
           )
           .id,
       EntityKind.box => _newWithTag(
           (String uid) => _store.addBox(
             name: name,
             nfcUid: uid,
-            anchorId: widget.preset.anchorId,
+            anchorId: _liveAnchorId(),
           ).id,
         ),
       EntityKind.anchor => _newWithTag(
@@ -95,6 +105,33 @@ class _EntityPageState extends State<EntityPage> {
     setState(() {
       _id = id;
       _justCreated = true;
+    });
+  }
+
+  /// Предустановка могла устареть: коробку или якорь успели удалить.
+  String? _liveBoxId() {
+    final String? boxId = widget.preset.boxId;
+    return boxId != null && _store.boxById(boxId) != null ? boxId : null;
+  }
+
+  String? _liveAnchorId() {
+    final String? anchorId = widget.preset.anchorId;
+    return anchorId != null && _store.anchorById(anchorId) != null
+        ? anchorId
+        : null;
+  }
+
+  /// Пользователь стёр название только что созданной вещи — вещи не должно быть.
+  void _onNameEmptied() {
+    final String? id = _id;
+    if (!_justCreated || id == null) {
+      return;
+    }
+    _store.removeEntity(id);
+    setState(() {
+      _id = null;
+      _justCreated = false;
+      _draftName.clear();
     });
   }
 
@@ -211,17 +248,29 @@ class _EntityPageState extends State<EntityPage> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
     final Entity? entity = _id == null ? null : store.entityById(_id!);
+    if (_id != null && entity == null) {
+      // Сущность удалили, пока карточка была открыта: уходим из неё.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Navigator.of(context).maybePop();
+        }
+      });
+      return const Scaffold(body: SizedBox.shrink());
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(entity?.name ?? _newTitle(l10n))),
       body: entity == null
-          ? (_id == null ? _draft(context, l10n) : const SizedBox.shrink())
+          ? _draft(context, l10n)
           : ListView(
               padding: const EdgeInsets.all(16),
               children: <Widget>[
                 EntityCard(
                   entityId: entity.id,
                   autoEditName: _justCreated,
+                  onEmptyName: _onNameEmptied,
+                  photoService: widget.photoService,
+                  storageMode: widget.storageMode,
                   footer: _footer(entity, store),
                 ),
                 const SizedBox(height: 24),

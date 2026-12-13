@@ -76,6 +76,8 @@ class CatalogStore extends ChangeNotifier {
       _tags
         ..clear()
         ..addAll(data.tags);
+      // Чиним то, что могло остаться от старых версий или сбоев.
+      repairIntegrity();
     } finally {
       _loading = false;
     }
@@ -89,6 +91,8 @@ class CatalogStore extends ChangeNotifier {
   /// Каждое изменение уведомляет слушателей и ставит снимок в очередь записи.
   ///
   /// Так весь существующий код остаётся синхронным: экран не ждёт диск.
+  /// Ошибка одной записи не рвёт очередь: она запоминается в [lastSaveError],
+  /// а следующие записи продолжают выполняться.
   @override
   void notifyListeners() {
     super.notifyListeners();
@@ -104,8 +108,25 @@ class CatalogStore extends ChangeNotifier {
       tags: List<Tag>.of(_tags),
     );
     _pendingSave = _pendingSave.then(
-      (_) => persistence.save(snapshot),
+      (_) => _saveSnapshot(persistence, snapshot),
     );
+  }
+
+  /// Последняя ошибка записи в базу; `null` — всё сохранилось.
+  Object? get lastSaveError => _lastSaveError;
+  Object? _lastSaveError;
+
+  Future<void> _saveSnapshot(
+    CatalogPersistence persistence,
+    CatalogData snapshot,
+  ) async {
+    try {
+      await persistence.save(snapshot);
+      _lastSaveError = null;
+    } catch (error, stackTrace) {
+      _lastSaveError = error;
+      debugPrint('Не удалось сохранить каталог: $error\n$stackTrace');
+    }
   }
 
   // --- Якоря ---------------------------------------------------------------
@@ -183,27 +204,8 @@ class CatalogStore extends ChangeNotifier {
     }
     _anchors.removeWhere((Anchor a) => a.id == id);
     final DateTime now = DateTime.now();
-    for (int i = 0; i < _anchors.length; i++) {
-      final Anchor other = _anchors[i];
-      if (other.neighborIds.contains(id)) {
-        _anchors[i] = other.copyWith(
-          neighborIds: other.neighborIds
-              .where((String n) => n != id)
-              .toList(growable: false),
-          updatedAt: now,
-        );
-      }
-    }
-    for (int i = 0; i < _boxes.length; i++) {
-      if (_boxes[i].anchorId == id) {
-        _boxes[i] = _boxes[i].copyWith(clearAnchor: true, updatedAt: now);
-      }
-    }
-    for (int i = 0; i < _items.length; i++) {
-      if (_items[i].anchorId == id) {
-        _items[i] = _items[i].copyWith(clearAnchor: true, updatedAt: now);
-      }
-    }
+    _dropAnchorNeighbors(id, now);
+    _detachAnchorLinks(id, now);
     notifyListeners();
   }
 
@@ -230,6 +232,15 @@ class CatalogStore extends ChangeNotifier {
       updatedAt: now,
     );
     _anchors.removeWhere((Anchor a) => a.id == anchorId);
+    _dropAnchorNeighbors(anchorId, now);
+    _detachAnchorLinks(anchorId, now);
+    _boxes.add(box);
+    notifyListeners();
+    return box;
+  }
+
+  /// Убирает якорь из соседних списков других якорей.
+  void _dropAnchorNeighbors(String anchorId, DateTime now) {
     for (int i = 0; i < _anchors.length; i++) {
       final Anchor other = _anchors[i];
       if (other.neighborIds.contains(anchorId)) {
@@ -241,6 +252,10 @@ class CatalogStore extends ChangeNotifier {
         );
       }
     }
+  }
+
+  /// Отвязывает от якоря коробки и вещи, которые на него ссылались.
+  void _detachAnchorLinks(String anchorId, DateTime now) {
     for (int i = 0; i < _boxes.length; i++) {
       if (_boxes[i].anchorId == anchorId) {
         _boxes[i] = _boxes[i].copyWith(clearAnchor: true, updatedAt: now);
@@ -251,9 +266,15 @@ class CatalogStore extends ChangeNotifier {
         _items[i] = _items[i].copyWith(clearAnchor: true, updatedAt: now);
       }
     }
-    _boxes.add(box);
-    notifyListeners();
-    return box;
+  }
+
+  /// Отвязывает от коробки вещи, которые в ней лежали.
+  void _detachBoxLinks(String boxId, DateTime now) {
+    for (int i = 0; i < _items.length; i++) {
+      if (_items[i].boxId == boxId) {
+        _items[i] = _items[i].copyWith(clearBox: true, updatedAt: now);
+      }
+    }
   }
 
   /// Превращает коробку в якорь с тем же идентификатором и NFC-кодом.
@@ -275,11 +296,7 @@ class CatalogStore extends ChangeNotifier {
       updatedAt: now,
     );
     _boxes.removeWhere((Box b) => b.id == boxId);
-    for (int i = 0; i < _items.length; i++) {
-      if (_items[i].boxId == boxId) {
-        _items[i] = _items[i].copyWith(clearBox: true, updatedAt: now);
-      }
-    }
+    _detachBoxLinks(boxId, now);
     _anchors.add(anchor);
     notifyListeners();
     return anchor;
@@ -438,12 +455,7 @@ class CatalogStore extends ChangeNotifier {
       return;
     }
     _boxes.removeWhere((Box b) => b.id == id);
-    final DateTime now = DateTime.now();
-    for (int i = 0; i < _items.length; i++) {
-      if (_items[i].boxId == id) {
-        _items[i] = _items[i].copyWith(clearBox: true, updatedAt: now);
-      }
-    }
+    _detachBoxLinks(id, DateTime.now());
     notifyListeners();
   }
 
@@ -620,8 +632,10 @@ class CatalogStore extends ChangeNotifier {
   Entity? entityById(String id) =>
       anchorById(id) ?? boxById(id) ?? itemById(id);
 
-  /// Удаляет сущность любого типа. Коробку с вещами и якорь с коробками
-  /// удалить нельзя — хранилище бросит `StateError`.
+  /// Удаляет сущность любого типа.
+  ///
+  /// Удаление каскадное: коробки теряют якорь, вещи — коробку, сама сущность
+  /// исчезает. Ошибки здесь не ожидаются, кроме неизвестного идентификатора.
   void removeEntity(String id) {
     final Entity? entity = entityById(id);
     if (entity == null) {
@@ -683,57 +697,123 @@ class CatalogStore extends ChangeNotifier {
     throw StateError('Сущность ${updated.id} не найдена');
   }
 
-  bool _isPhotoPathTaken(String path) {
-    bool taken(Iterable<Entity> entities) =>
-        entities.any((Entity e) => e.photos.any((ItemPhoto p) => p.path == path));
+  bool _isPhotoPathTaken(String path, {String? exceptPhotoId}) {
+    bool taken(Iterable<Entity> entities) => entities.any(
+          (Entity e) => e.photos.any(
+            (ItemPhoto p) => p.id != exceptPhotoId && p.path == path,
+          ),
+        );
     return taken(_anchors) || taken(_boxes) || taken(_items);
   }
 
-  /// Добавляет фотографию в конец. Первое фото становится основным.
-  void addPhoto(
+  /// Добавляет фотографию в конец. Первое фото становится главным.
+  ///
+  /// Изображение задаётся либо путём к файлу, либо байтами — ровно одним.
+  ItemPhoto addPhoto(
     String entityId, {
-    required String photoPath,
+    String? path,
+    Uint8List? bytes,
     String caption = '',
+    PhotoOrigin origin = PhotoOrigin.gallery,
+    String? sourcePath,
+    DateTime? createdAt,
+    DateTime? modifiedAt,
   }) {
     final Entity entity = _requireEntity(entityId);
-    final String path = _requireText(photoPath, 'путь фотографии');
-    if (_isPhotoPathTaken(path)) {
-      throw StateError('Этот файл уже используется другой сущностью');
-    }
-    final List<ItemPhoto> photos = <ItemPhoto>[
-      ...entity.photos,
-      ItemPhoto(path: path, caption: caption.trim()),
-    ];
+    final String? cleanPath = _requirePhotoSource(path: path, bytes: bytes);
+    final ItemPhoto photo = ItemPhoto(
+      id: _newId('photo'),
+      path: cleanPath,
+      bytes: bytes,
+      caption: caption.trim(),
+      origin: origin,
+      sourcePath: sourcePath,
+      createdAt: createdAt,
+      modifiedAt: modifiedAt,
+    );
+    final List<ItemPhoto> photos = <ItemPhoto>[...entity.photos, photo];
     _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
+    return photo;
+  }
+
+  /// Заменяет содержимое фотографии на месте: позиция и подпись сохраняются.
+  void replacePhoto(
+    String entityId,
+    String photoId, {
+    String? path,
+    Uint8List? bytes,
+    PhotoOrigin? origin,
+    String? sourcePath,
+    DateTime? createdAt,
+    DateTime? modifiedAt,
+  }) {
+    final Entity entity = _requireEntity(entityId);
+    final int index = entity.photos.indexWhere((ItemPhoto p) => p.id == photoId);
+    if (index == -1) {
+      throw StateError('Фотография не найдена');
+    }
+    final String? cleanPath = _requirePhotoSource(path: path, bytes: bytes);
+    final ItemPhoto old = entity.photos[index];
+    final ItemPhoto updated = ItemPhoto(
+      id: old.id,
+      path: cleanPath,
+      bytes: bytes,
+      caption: old.caption,
+      origin: origin ?? old.origin,
+      sourcePath: sourcePath ?? old.sourcePath,
+      createdAt: createdAt ?? old.createdAt,
+      modifiedAt: modifiedAt ?? old.modifiedAt,
+    );
+    final List<ItemPhoto> photos = List<ItemPhoto>.of(entity.photos);
+    photos[index] = updated;
+    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
+    notifyListeners();
+  }
+
+  /// Проверяет, что задан ровно один источник изображения, и что путь свободен.
+  String? _requirePhotoSource({String? path, Uint8List? bytes}) {
+    final bool hasPath = path != null && path.trim().isNotEmpty;
+    final bool hasBytes = bytes != null && bytes.isNotEmpty;
+    if (hasPath == hasBytes) {
+      throw StateError('Нужно задать либо путь, либо байты фотографии');
+    }
+    if (!hasPath) {
+      return null;
+    }
+    final String cleanPath = path.trim();
+    if (_isPhotoPathTaken(cleanPath)) {
+      throw StateError('Этот файл уже используется другой сущностью');
+    }
+    return cleanPath;
   }
 
   /// Меняет текстовое описание фотографии.
-  void updatePhotoCaption(String entityId, String photoPath, String caption) {
+  void updatePhotoCaption(String entityId, String photoId, String caption) {
     final Entity entity = _requireEntity(entityId);
     final List<ItemPhoto> photos = entity.photos
         .map((ItemPhoto p) =>
-            p.path == photoPath ? p.copyWith(caption: caption.trim()) : p)
+            p.id == photoId ? p.copyWith(caption: caption.trim()) : p)
         .toList(growable: false);
     _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
   }
 
-  /// Удаляет фотографию. Основной становится первая оставшаяся.
-  void removePhoto(String entityId, String photoPath) {
+  /// Удаляет фотографию. Главной становится первая оставшаяся.
+  void removePhoto(String entityId, String photoId) {
     final Entity entity = _requireEntity(entityId);
     final List<ItemPhoto> photos = entity.photos
-        .where((ItemPhoto p) => p.path != photoPath)
+        .where((ItemPhoto p) => p.id != photoId)
         .toList(growable: false);
     _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
   }
 
-  /// Делает фотографию основной: перемещает её в начало массива.
-  void setDefaultPhoto(String entityId, String photoPath) {
+  /// Делает фотографию главной: перемещает её в начало массива.
+  void setDefaultPhoto(String entityId, String photoId) {
     final Entity entity = _requireEntity(entityId);
     final int photoIndex =
-        entity.photos.indexWhere((ItemPhoto p) => p.path == photoPath);
+        entity.photos.indexWhere((ItemPhoto p) => p.id == photoId);
     if (photoIndex == -1) {
       throw StateError('Фотография не найдена');
     }
@@ -742,7 +822,7 @@ class CatalogStore extends ChangeNotifier {
     }
     final List<ItemPhoto> reordered = <ItemPhoto>[
       entity.photos[photoIndex],
-      ...entity.photos.where((ItemPhoto p) => p.path != photoPath),
+      ...entity.photos.where((ItemPhoto p) => p.id != photoId),
     ];
     _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(reordered)));
     notifyListeners();
@@ -881,7 +961,8 @@ class CatalogStore extends ChangeNotifier {
   List<Tag> tagsOfType(String tagTypeId) {
     return List<Tag>.unmodifiable(
       _tags.where((Tag tag) => tag.tagTypeId == tagTypeId).toList()
-        ..sort((Tag a, Tag b) => a.name.compareTo(b.name)),
+        ..sort((Tag a, Tag b) =>
+            _searchKey(a.name).compareTo(_searchKey(b.name))),
     );
   }
 
@@ -1107,7 +1188,8 @@ class CatalogStore extends ChangeNotifier {
 
       final List<ItemPhoto> cleanedPhotos = <ItemPhoto>[];
       for (final ItemPhoto photo in item.photos) {
-        if (photo.path.trim().isEmpty || !usedPaths.add(photo.path)) {
+        final String? path = photo.path;
+        if (path == null || path.trim().isEmpty || !usedPaths.add(path)) {
           issues.add('У вещи «${item.name}» убрано битое фото');
           continue;
         }

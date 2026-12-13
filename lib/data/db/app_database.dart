@@ -68,10 +68,24 @@ class Photos extends Table {
   TextColumn get ownerId => text()();
   IntColumn get position => integer()();
   TextColumn get caption => text().withDefault(const Constant(''))();
-  TextColumn get path => text()();
+  TextColumn get path => text().nullable()();
+  IntColumn get origin => integer().withDefault(const Constant(0))();
+  TextColumn get sourcePath => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().nullable()();
+  DateTimeColumn get modifiedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Байты изображения. Отдельная таблица, чтобы список фото не тянул мегабайты.
+class PhotoBlobs extends Table {
+  TextColumn get photoId =>
+      text().references(Photos, #id, onDelete: KeyAction.cascade)();
+  BlobColumn get bytes => blob()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{photoId};
 }
 
 /// Виды тегов.
@@ -128,6 +142,7 @@ class AppSettingsTable extends Table {
     Boxes,
     Items,
     Photos,
+    PhotoBlobs,
     TagTypes,
     Tags,
     ItemTags,
@@ -141,12 +156,56 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         beforeOpen: (OpeningDetails details) async {
           await customStatement('PRAGMA foreign_keys = ON');
+        },
+        onUpgrade: (Migrator m, int from, int to) async {
+          if (from < 2) {
+            // v2: путь к фото стал необязательным. SQLite не умеет менять
+            // NOT NULL на месте, поэтому таблица пересоздаётся.
+            await customStatement('ALTER TABLE photos RENAME TO photos_v1');
+            await customStatement('''
+              CREATE TABLE photos (
+                id TEXT NOT NULL PRIMARY KEY,
+                owner_kind INTEGER NOT NULL,
+                owner_id TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                caption TEXT NOT NULL DEFAULT '',
+                path TEXT NULL
+              )
+            ''');
+            await customStatement(
+              'INSERT INTO photos (id, owner_kind, owner_id, position, caption, path) '
+              'SELECT id, owner_kind, owner_id, position, caption, path FROM photos_v1',
+            );
+            await customStatement('DROP TABLE photos_v1');
+          }
+          if (from < 3) {
+            // v3: происхождение, исходный путь и даты; байты — отдельной таблицей.
+            await customStatement(
+              'ALTER TABLE photos ADD COLUMN origin INTEGER NOT NULL DEFAULT 0',
+            );
+            await customStatement(
+              'ALTER TABLE photos ADD COLUMN source_path TEXT NULL',
+            );
+            await customStatement(
+              'ALTER TABLE photos ADD COLUMN created_at INTEGER NULL',
+            );
+            await customStatement(
+              'ALTER TABLE photos ADD COLUMN modified_at INTEGER NULL',
+            );
+            await customStatement('''
+              CREATE TABLE photo_blobs (
+                photo_id TEXT NOT NULL PRIMARY KEY
+                  REFERENCES photos(id) ON DELETE CASCADE,
+                bytes BLOB NOT NULL
+              )
+            ''');
+          }
         },
       );
 }
