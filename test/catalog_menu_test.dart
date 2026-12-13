@@ -69,6 +69,16 @@ void main() {
     expect(find.text('Open catalog'), findsOneWidget);
   });
 
+  testWidgets('в каталоге у якоря и коробки есть иконки, у вещи нет',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_wrap(store, controller));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.anchor_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.checkroom), findsNothing);
+  });
+
   testWidgets('долгий тап по пустому месту заголовка якоря тоже открывает меню',
       (WidgetTester tester) async {
     await tester.pumpWidget(_wrap(store, controller));

@@ -11,6 +11,7 @@ import '../../data/models/item.dart';
 import '../../data/models/tag.dart';
 import '../../l10n/app_localizations.dart';
 import 'confirm.dart';
+import 'entity_icons.dart';
 
 /// Что показывает виджет каталога.
 @immutable
@@ -108,6 +109,7 @@ class CatalogView extends StatefulWidget {
     this.controller,
     this.onItemTap,
     this.onOpenEntity,
+    this.onOpenCatalog,
     this.onCreate,
     this.showCreateButton = true,
     this.sorter = const AsIsItemSorter(),
@@ -121,6 +123,10 @@ class CatalogView extends StatefulWidget {
 
   /// «Открыть карточку» из меню сущности. Работает для вещи, коробки и якоря.
   final ValueChanged<Entity>? onOpenEntity;
+
+  /// «Открыть каталог» из меню сущности. Хозяин открывает новый экран каталога,
+  /// чтобы возврат вёл назад, а не закрывал приложение.
+  final ValueChanged<Entity>? onOpenCatalog;
 
   /// Нажатие на «+». Виджет передаёт предустановку из своего режима.
   final ValueChanged<CatalogPreset>? onCreate;
@@ -165,6 +171,7 @@ class _CatalogViewState extends State<CatalogView> {
           // Без строки ранжировать нечего: порядок всегда алфавитный.
           // Со строкой порядок задаёт сортировщик (по умолчанию — FR-14).
           sorter: query.isEmpty ? const NameItemSorter() : widget.sorter,
+          rankGroups: query.isNotEmpty,
         );
 
         return Stack(
@@ -192,6 +199,7 @@ class _CatalogViewState extends State<CatalogView> {
                               _controller.tagIds.isNotEmpty,
                           onItemTap: widget.onItemTap,
                           onOpenEntity: widget.onOpenEntity,
+                          onOpenCatalog: widget.onOpenCatalog,
                         ),
                 ),
               ],
@@ -317,6 +325,7 @@ class _TreeList extends StatelessWidget {
     required this.expandAll,
     required this.onItemTap,
     required this.onOpenEntity,
+    required this.onOpenCatalog,
   });
 
   final CatalogTree tree;
@@ -327,6 +336,7 @@ class _TreeList extends StatelessWidget {
   final bool expandAll;
   final ValueChanged<Item>? onItemTap;
   final ValueChanged<Entity>? onOpenEntity;
+  final ValueChanged<Entity>? onOpenCatalog;
 
   /// Заголовок сущности на всю ширину строки.
   ///
@@ -346,18 +356,30 @@ class _TreeList extends StatelessWidget {
       onLongPress: () => _entityMenu(context, entity),
       child: SizedBox(
         width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: <Widget>[
-            Text(title),
-            if (subtitle != null)
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: subtitleStyle,
+            Icon(
+              entityKindIcon(entity.kind),
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(title),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: subtitleStyle,
+                    ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -404,7 +426,9 @@ class _TreeList extends StatelessWidget {
         onOpenEntity?.call(entity);
         break;
       case _EntityAction.openCatalog:
-        if (entity.kind == EntityKind.anchor) {
+        if (onOpenCatalog != null) {
+          onOpenCatalog!(entity);
+        } else if (entity.kind == EntityKind.anchor) {
           controller.showAnchor(entity.id);
         } else {
           controller.showBox(entity.id);

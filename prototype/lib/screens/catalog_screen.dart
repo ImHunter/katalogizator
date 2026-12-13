@@ -38,6 +38,20 @@ class _CatalogScreenState extends State<CatalogScreen> {
     super.dispose();
   }
 
+  Future<void> _openCatalog(Entity entity) async {
+    final CatalogScope scope = entity.kind == EntityKind.anchor
+        ? CatalogScope.anchor(entity.id)
+        : CatalogScope.box(entity.id);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => CatalogScreen(
+          photoService: widget.photoService,
+          initialScope: scope,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openEntity(Entity entity) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -132,6 +146,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
             controller: _controller,
             onItemTap: _openEntity,
             onOpenEntity: _openEntity,
+            onOpenCatalog: _openCatalog,
             onCreate: _createItem,
           ),
         );

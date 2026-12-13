@@ -45,6 +45,17 @@ class _CatalogPageState extends State<CatalogPage> {
     super.dispose();
   }
 
+  Future<void> _openCatalog(Entity entity) async {
+    final CatalogScope scope = entity.kind == EntityKind.anchor
+        ? CatalogScope.anchor(entity.id)
+        : CatalogScope.box(entity.id);
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => CatalogPage(initialScope: scope),
+      ),
+    );
+  }
+
   Future<void> _openItem(Item item) async {
     await _openEntity(item);
   }
@@ -166,6 +177,7 @@ class _CatalogPageState extends State<CatalogPage> {
             controller: _controller,
             onItemTap: _openItem,
             onOpenEntity: _openEntity,
+            onOpenCatalog: _openCatalog,
             onCreate: _createItem,
           ),
         );

@@ -1,4 +1,5 @@
 import 'catalog_store.dart';
+import 'group_ranker.dart';
 import 'item_sorter.dart';
 import 'models/anchor.dart';
 import 'models/box.dart';
@@ -46,6 +47,7 @@ CatalogTree buildCatalogTree({
   String? onlyAnchorId,
   String? onlyBoxId,
   ItemSorter sorter = const AsIsItemSorter(),
+  GroupRanker? groupRanker,
 }) {
   final Map<String, Anchor> anchorsById = <String, Anchor>{
     for (final Anchor anchor in anchors) anchor.id: anchor,
@@ -132,6 +134,12 @@ CatalogTree buildCatalogTree({
     if (nodes.isEmpty) {
       continue;
     }
+    if (groupRanker != null) {
+      nodes.sort(
+        (BoxNode a, BoxNode b) =>
+            _compareRankedBoxNodes(a, b, anchor, groupRanker),
+      );
+    }
     result.add(AnchorNode(anchor: anchor, boxes: nodes));
   }
 
@@ -151,11 +159,96 @@ CatalogTree buildCatalogTree({
       orphans.add(BoxNode(box: null, items: sorter.sort(unbound)));
     }
     if (orphans.isNotEmpty) {
+      if (groupRanker != null) {
+        orphans.sort(
+          (BoxNode a, BoxNode b) =>
+              _compareRankedBoxNodes(a, b, null, groupRanker),
+        );
+      }
       result.add(AnchorNode(anchor: null, boxes: orphans));
     }
   }
 
+  if (groupRanker != null) {
+    result.sort(
+      (AnchorNode a, AnchorNode b) =>
+          _compareRankedAnchorNodes(a, b, groupRanker),
+    );
+  }
+
   return CatalogTree(result);
+}
+
+/// Вес группы без совпадений — максимальный, чтобы уйти вниз.
+const int _noRank = 1 << 20;
+
+int _rankValue(int? rank) => rank ?? _noRank;
+
+int _boxNodeRank(BoxNode node, Anchor? anchor, GroupRanker ranker) {
+  final Box? box = node.box;
+  if (box != null) {
+    return _rankValue(ranker.boxRank(box.id));
+  }
+  if (anchor == null) {
+    return _rankValue(ranker.unboundRank);
+  }
+  return _rankValue(ranker.directRank(anchor.id));
+}
+
+/// Сравнение коробок внутри якоря: сначала лучшие совпадения, затем обычный
+/// порядок (название, затем NFC-код); «Без коробки» — последней.
+int _compareRankedBoxNodes(
+  BoxNode a,
+  BoxNode b,
+  Anchor? anchor,
+  GroupRanker ranker,
+) {
+  final int rankA = _boxNodeRank(a, anchor, ranker);
+  final int rankB = _boxNodeRank(b, anchor, ranker);
+  if (rankA != rankB) {
+    return rankA.compareTo(rankB);
+  }
+  final Box? boxA = a.box;
+  final Box? boxB = b.box;
+  if (boxA == null) {
+    return 1;
+  }
+  if (boxB == null) {
+    return -1;
+  }
+  return _compareBoxes(boxA, boxB);
+}
+
+int _anchorNodeRank(AnchorNode node, GroupRanker ranker) {
+  int? best;
+  for (final BoxNode boxNode in node.boxes) {
+    final int rank = _boxNodeRank(boxNode, node.anchor, ranker);
+    if (best == null || rank < best) {
+      best = rank;
+    }
+  }
+  return _rankValue(best);
+}
+
+/// Сравнение якорей: по лучшему совпадению, затем обычный порядок;
+/// «Без якоря» — последним.
+int _compareRankedAnchorNodes(
+  AnchorNode a,
+  AnchorNode b,
+  GroupRanker ranker,
+) {
+  final int rankA = _anchorNodeRank(a, ranker);
+  final int rankB = _anchorNodeRank(b, ranker);
+  if (rankA != rankB) {
+    return rankA.compareTo(rankB);
+  }
+  if (a.anchor == null) {
+    return 1;
+  }
+  if (b.anchor == null) {
+    return -1;
+  }
+  return _compareAnchors(a.anchor!, b.anchor!);
 }
 
 /// Название якоря для показа: наименование, затем описание; `null` — названия
@@ -209,6 +302,7 @@ extension CatalogTreeBuilder on CatalogStore {
     String? onlyAnchorId,
     String? onlyBoxId,
     ItemSorter sorter = const AsIsItemSorter(),
+    bool rankGroups = false,
   }) {
     // Фильтр по сущности мог устареть: её удалили, пока виджет был открыт.
     // Тогда показываем всё, иначе экран останется пустым навсегда.
@@ -218,13 +312,15 @@ extension CatalogTreeBuilder on CatalogStore {
         : null;
     final String? liveBoxId =
         onlyBoxId != null && boxById(onlyBoxId) != null ? onlyBoxId : null;
+    final List<Item> ranked = searchItemsRanked(query, tagIds: tagIds);
     return buildCatalogTree(
       anchors: anchors,
       boxes: boxes,
-      items: searchItemsRanked(query, tagIds: tagIds),
+      items: ranked,
       onlyAnchorId: liveAnchorId,
       onlyBoxId: liveBoxId,
       sorter: sorter,
+      groupRanker: rankGroups ? GroupRanker(ranked) : null,
     );
   }
 }

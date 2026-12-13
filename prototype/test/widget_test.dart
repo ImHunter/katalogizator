@@ -85,4 +85,55 @@ void main() {
     expect(find.text('Зимняя обувь'), findsWidgets);
     expect(find.text('Box catalog'), findsOneWidget);
   });
+
+  testWidgets('каталог коробки открывается новым экраном и возвращает назад',
+      (WidgetTester tester) async {
+    final CatalogStore store = CatalogStore();
+    await seedIfEmpty(store);
+
+    await tester.pumpWidget(
+      PrototypeApp(store: store, photoService: PhotoService()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Зимняя обувь'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open catalog'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Box catalog'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Вернулись в общий каталог, приложение не закрылось.
+    expect(find.text('Box catalog'), findsNothing);
+    expect(find.text('Левый отсек'), findsOneWidget);
+  });
+
+  testWidgets('из карточки в каталог и обратно в карточку',
+      (WidgetTester tester) async {
+    final CatalogStore store = CatalogStore();
+    await seedIfEmpty(store);
+
+    await tester.pumpWidget(
+      PrototypeApp(store: store, photoService: PhotoService()),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Зимняя обувь'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open card'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open catalog'));
+    await tester.pumpAndSettle();
+    expect(find.text('Box catalog'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Снова карточка коробки, а не закрытое приложение.
+    expect(find.text('Make anchor'), findsOneWidget);
+  });
 }
