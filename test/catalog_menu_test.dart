@@ -69,6 +69,22 @@ void main() {
     expect(find.text('Open catalog'), findsOneWidget);
   });
 
+  testWidgets('долгий тап по пустому месту заголовка якоря тоже открывает меню',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(_wrap(store, controller));
+    await tester.pumpAndSettle();
+
+    final Finder header =
+        find.byKey(ValueKey<String>('entity-header-${anchor.id}'));
+    final Rect rect = tester.getRect(header);
+    // Ближе к правому краю заголовка, а не по тексту.
+    await tester.longPressAt(Offset(rect.right - 8, rect.center.dy));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open card'), findsOneWidget);
+    expect(find.text('Open catalog'), findsOneWidget);
+  });
+
   testWidgets('у вещи «открыть каталог» нет',
       (WidgetTester tester) async {
     await tester.pumpWidget(_wrap(store, controller));

@@ -13,6 +13,7 @@ import 'catalog_page.dart';
 import 'catalog_view.dart';
 import 'confirm.dart';
 import 'entity_card.dart';
+import 'entity_icons.dart';
 import 'neighbors_page.dart';
 
 /// Единый экран карточки сущности: вещи, коробки или якоря.
@@ -259,7 +260,18 @@ class _EntityPageState extends State<EntityPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(entity?.name ?? _newTitle(l10n))),
+      appBar: AppBar(
+        title: Row(
+          children: <Widget>[
+            Icon(
+              entityKindIcon(entity?.kind ?? widget.newKind),
+              key: const ValueKey<String>('entity-kind-icon'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(entity?.name ?? _newTitle(l10n))),
+          ],
+        ),
+      ),
       body: entity == null
           ? _draft(context, l10n)
           : ListView(

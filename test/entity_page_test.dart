@@ -141,6 +141,29 @@ void main() {
     expect(find.text('New item'), findsOneWidget);
   });
 
+  testWidgets('в заголовке карточки иконка её вида',
+      (WidgetTester tester) async {
+    Future<Icon> kindIcon(String entityId) async {
+      await tester.pumpWidget(
+        _wrap(
+          store,
+          EntityPage(key: ValueKey<String>(entityId), entityId: entityId),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester.widget<Icon>(
+        find.byKey(const ValueKey<String>('entity-kind-icon')),
+      );
+    }
+
+    expect((await kindIcon(anchor.id)).icon, Icons.anchor_outlined);
+    expect((await kindIcon(box.id)).icon, Icons.inventory_2_outlined);
+    expect(
+      (await kindIcon(store.items.single.id)).icon,
+      Icons.checkroom,
+    );
+  });
+
   testWidgets('удаление спрашивает подтверждение и удаляет сущность',
       (WidgetTester tester) async {
     final String itemId = store.items.single.id;

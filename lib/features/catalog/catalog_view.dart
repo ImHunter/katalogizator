@@ -328,6 +328,42 @@ class _TreeList extends StatelessWidget {
   final ValueChanged<Item>? onItemTap;
   final ValueChanged<Entity>? onOpenEntity;
 
+  /// Заголовок сущности на всю ширину строки.
+  ///
+  /// Долгий тап должен срабатывать не только по тексту, но и по пустому месту
+  /// и подписи — иначе на телефоне в него трудно попасть.
+  Widget _entityHeader(
+    BuildContext context, {
+    required Entity entity,
+    required String title,
+    String? subtitle,
+  }) {
+    final TextStyle? subtitleStyle = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return GestureDetector(
+      key: ValueKey<String>('entity-header-${entity.id}'),
+      behavior: HitTestBehavior.opaque,
+      onLongPress: () => _entityMenu(context, entity),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(title),
+            if (subtitle != null)
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: subtitleStyle,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Долгий тап по сущности: меню зависит от её вида.
   ///
   /// «Открыть каталог» есть только у коробки и якоря — это свойство модели
@@ -411,13 +447,12 @@ class _TreeList extends StatelessWidget {
           initiallyExpanded: expandAll || index == 0,
           title: anchorEntity == null
               ? Text(l10n.catalogWithoutAnchor)
-              : GestureDetector(
-                  onLongPress: () => _entityMenu(context, anchorEntity),
-                  child: Text(_anchorLabel(anchorEntity)),
+              : _entityHeader(
+                  context,
+                  entity: anchorEntity,
+                  title: _anchorLabel(anchorEntity),
+                  subtitle: _anchorSubtitle(anchorEntity),
                 ),
-          subtitle: anchorEntity == null
-              ? null
-              : _subtitleOrNull(_anchorSubtitle(anchorEntity)),
           children: <Widget>[
             for (final BoxNode box in anchor.boxes)
               ExpansionTile(
@@ -426,13 +461,12 @@ class _TreeList extends StatelessWidget {
                 tilePadding: const EdgeInsets.symmetric(horizontal: 32),
                 title: box.box == null
                     ? Text(l10n.catalogWithoutBox)
-                    : GestureDetector(
-                        onLongPress: () => _entityMenu(context, box.box!),
-                        child: Text(_boxLabel(box.box!)),
+                    : _entityHeader(
+                        context,
+                        entity: box.box!,
+                        title: _boxLabel(box.box!),
+                        subtitle: _boxSubtitle(box.box!),
                       ),
-                subtitle: box.box == null
-                    ? null
-                    : _subtitleOrNull(_boxSubtitle(box.box!)),
                 children: <Widget>[
                   for (final Item item in box.items)
                     _ItemTile(
@@ -530,5 +564,3 @@ String? _subtitleOf(String name, String description) {
   final String text = description.trim();
   return name.trim().isNotEmpty && text.isNotEmpty ? text : null;
 }
-
-Widget? _subtitleOrNull(String? text) => text == null ? null : Text(text);

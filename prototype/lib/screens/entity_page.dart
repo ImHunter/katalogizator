@@ -9,6 +9,7 @@ import 'package:katalogizator/data/photo_service.dart';
 import 'package:katalogizator/features/catalog/catalog_view.dart';
 import 'package:katalogizator/features/catalog/confirm.dart';
 import 'package:katalogizator/features/catalog/entity_card.dart';
+import 'package:katalogizator/features/catalog/entity_icons.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
 
@@ -147,7 +148,18 @@ class _EntityPageState extends State<EntityPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(entity?.name ?? l10n.itemNewTitle)),
+      appBar: AppBar(
+        title: Row(
+          children: <Widget>[
+            Icon(
+              entityKindIcon(entity?.kind ?? EntityKind.item),
+              key: const ValueKey<String>('entity-kind-icon'),
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(entity?.name ?? l10n.itemNewTitle)),
+          ],
+        ),
+      ),
       body: entity == null
           ? _draft(context, l10n)
           : ListView(
