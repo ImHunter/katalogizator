@@ -215,4 +215,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoPickFailed => 'Couldn\'t add the photo';
+
+  @override
+  String get catalogOfBox => 'Box catalog';
+
+  @override
+  String get catalogOfAnchor => 'Anchor catalog';
 }

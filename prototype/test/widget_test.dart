@@ -1,10 +1,30 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/photo_service.dart';
+import 'package:katalogizator/features/catalog/catalog_view.dart';
+import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import 'package:katalogizator_prototype/app.dart';
+import 'package:katalogizator_prototype/l10n/proto_localizations.dart';
+import 'package:katalogizator_prototype/screens/catalog_screen.dart';
 import 'package:katalogizator_prototype/seed.dart';
+
+Widget _screen(CatalogStore store, Widget child) {
+  return ChangeNotifierProvider<CatalogStore>.value(
+    value: store,
+    child: MaterialApp(
+      localizationsDelegates: <LocalizationsDelegate<dynamic>>[
+        ...ProtoLocalizations.localizationsDelegates,
+        AppLocalizations.delegate,
+      ],
+      supportedLocales: ProtoLocalizations.supportedLocales,
+      home: child,
+    ),
+  );
+}
 
 void main() {
   testWidgets('каталог открывается, поиск фильтрует',
@@ -42,5 +62,27 @@ void main() {
     expect(find.text('Tags'), findsWidgets);
     expect(find.text('Зимняя'), findsOneWidget);
     expect(find.text('Светина'), findsOneWidget);
+  });
+
+  testWidgets('в каталоге коробки видно, что открыт её каталог',
+      (WidgetTester tester) async {
+    final CatalogStore store = CatalogStore();
+    await seedIfEmpty(store);
+    final Box box =
+        store.boxes.firstWhere((Box b) => b.name == 'Зимняя обувь');
+
+    await tester.pumpWidget(
+      _screen(
+        store,
+        CatalogScreen(
+          photoService: PhotoService(),
+          initialScope: CatalogScope.box(box.id),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Зимняя обувь'), findsWidgets);
+    expect(find.text('Box catalog'), findsOneWidget);
   });
 }

@@ -103,5 +103,7 @@
     "photoStorageNote":  "Old photos are not converted: the mode applies to new photos only.",
     "photoSourceCamera":  "Camera",
     "photoSourceGallery":  "Gallery",
-    "photoPickFailed":  "Couldn\u0027t add the photo"
+    "photoPickFailed":  "Couldn\u0027t add the photo",
+    "catalogOfBox":  "Box catalog",
+    "catalogOfAnchor":  "Anchor catalog"
 }

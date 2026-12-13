@@ -82,5 +82,7 @@
     "photoStorageNote":  "Старые фото не конвертируются: режим меняется только для новых.",
     "photoSourceCamera":  "Камера",
     "photoSourceGallery":  "Галерея",
-    "photoPickFailed":  "Не удалось добавить фото"
+    "photoPickFailed":  "Не удалось добавить фото",
+    "catalogOfBox":  "Каталог коробки",
+    "catalogOfAnchor":  "Каталог якоря"
 }

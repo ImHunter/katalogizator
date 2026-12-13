@@ -215,4 +215,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get photoPickFailed => 'Не удалось добавить фото';
+
+  @override
+  String get catalogOfBox => 'Каталог коробки';
+
+  @override
+  String get catalogOfAnchor => 'Каталог якоря';
 }

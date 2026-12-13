@@ -490,6 +490,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t add the photo'**
   String get photoPickFailed;
+
+  /// No description provided for @catalogOfBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Box catalog'**
+  String get catalogOfBox;
+
+  /// No description provided for @catalogOfAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor catalog'**
+  String get catalogOfAnchor;
 }
 
 class _AppLocalizationsDelegate

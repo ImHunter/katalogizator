@@ -61,7 +61,17 @@ void main() {
     await tester.tap(find.text('Open catalog'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Catalog'), findsOneWidget);
+    // В шапке видно, что открыт каталог именно этой коробки.
+    expect(find.text('Зимняя обувь'), findsWidgets);
+    expect(find.text('Box catalog'), findsOneWidget);
+    expect(
+      tester
+          .widget<Icon>(
+            find.byKey(const ValueKey<String>('catalog-scope-icon')),
+          )
+          .icon,
+      Icons.inventory_2_outlined,
+    );
     expect(find.text('Кроссовки'), findsOneWidget);
   });
 

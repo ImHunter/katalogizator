@@ -3,12 +3,16 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/settings/settings_storage.dart';
+import '../../data/catalog_store.dart';
+import '../../data/models/anchor.dart';
+import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
 import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
 import 'catalog_view.dart';
+import 'entity_icons.dart';
 import 'entity_page.dart';
 
 /// Экран каталога. Главный экран открывает его без фильтра, карточки коробки
@@ -87,39 +91,85 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final CatalogStore store = context.watch<CatalogStore>();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.catalogTitle),
-        actions: <Widget>[
-          PopupMenuButton<_MenuAction>(
-            onSelected: (_MenuAction action) {
-              switch (action) {
-                case _MenuAction.settings:
-                  _openSettings();
-                case _MenuAction.about:
-                  _showAbout();
-              }
-            },
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<_MenuAction>>[
-              PopupMenuItem<_MenuAction>(
-                value: _MenuAction.settings,
-                child: Text(l10n.settingsTitle),
-              ),
-              PopupMenuItem<_MenuAction>(
-                value: _MenuAction.about,
-                child: Text(l10n.aboutSection),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? _) {
+        final CatalogScope scope = _controller.scope;
+        final Box? box =
+            scope.boxId == null ? null : store.boxById(scope.boxId!);
+        final Anchor? anchor =
+            scope.anchorId == null ? null : store.anchorById(scope.anchorId!);
+        final Entity? scoped = box ?? anchor;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Row(
+              children: <Widget>[
+                if (scoped != null) ...<Widget>[
+                  Icon(
+                    entityKindIcon(scoped.kind),
+                    key: const ValueKey<String>('catalog-scope-icon'),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(scoped?.name ?? l10n.catalogTitle),
+                      if (box != null || anchor != null)
+                        Text(
+                          box != null
+                              ? l10n.catalogOfBox
+                              : l10n.catalogOfAnchor,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                color:
+                                    Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              PopupMenuButton<_MenuAction>(
+                onSelected: (_MenuAction action) {
+                  switch (action) {
+                    case _MenuAction.settings:
+                      _openSettings();
+                    case _MenuAction.about:
+                      _showAbout();
+                  }
+                },
+                itemBuilder: (BuildContext context) =>
+                    <PopupMenuEntry<_MenuAction>>[
+                  PopupMenuItem<_MenuAction>(
+                    value: _MenuAction.settings,
+                    child: Text(l10n.settingsTitle),
+                  ),
+                  PopupMenuItem<_MenuAction>(
+                    value: _MenuAction.about,
+                    child: Text(l10n.aboutSection),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-      body: CatalogView(
-        controller: _controller,
-        onItemTap: _openItem,
-        onOpenEntity: _openEntity,
-        onCreate: _createItem,
-      ),
+          body: CatalogView(
+            controller: _controller,
+            onItemTap: _openItem,
+            onOpenEntity: _openEntity,
+            onCreate: _createItem,
+          ),
+        );
+      },
     );
   }
 }

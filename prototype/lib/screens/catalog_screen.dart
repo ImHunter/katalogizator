@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/models/anchor.dart';
+import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/entity.dart';
 import 'package:katalogizator/data/photo_service.dart';
 import 'package:katalogizator/features/catalog/catalog_view.dart';
+import 'package:katalogizator/features/catalog/entity_icons.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
+import 'package:provider/provider.dart';
 
 import '../l10n/proto_localizations.dart';
 import 'entity_page.dart';
@@ -65,27 +70,72 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ProtoLocalizations proto = ProtoLocalizations.of(context);
+    final CatalogStore store = context.watch<CatalogStore>();
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.catalogTitle),
-        actions: <Widget>[
-          PopupMenuButton<void>(
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<void>>[
-              PopupMenuItem<void>(
-                onTap: _openTags,
-                child: Text(proto.tagMenu),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (BuildContext context, Widget? _) {
+        final CatalogScope scope = _controller.scope;
+        final Box? box =
+            scope.boxId == null ? null : store.boxById(scope.boxId!);
+        final Anchor? anchor =
+            scope.anchorId == null ? null : store.anchorById(scope.anchorId!);
+        final Entity? scoped = box ?? anchor;
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Row(
+              children: <Widget>[
+                if (scoped != null) ...<Widget>[
+                  Icon(
+                    entityKindIcon(scoped.kind),
+                    key: const ValueKey<String>('catalog-scope-icon'),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(scoped?.name ?? l10n.catalogTitle),
+                      if (scoped != null)
+                        Text(
+                          box != null
+                              ? l10n.catalogOfBox
+                              : l10n.catalogOfAnchor,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                color:
+                                    Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              PopupMenuButton<void>(
+                itemBuilder: (BuildContext context) => <PopupMenuEntry<void>>[
+                  PopupMenuItem<void>(
+                    onTap: _openTags,
+                    child: Text(proto.tagMenu),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
-      body: CatalogView(
-        controller: _controller,
-        onItemTap: _openEntity,
-        onOpenEntity: _openEntity,
-        onCreate: _createItem,
-      ),
+          body: CatalogView(
+            controller: _controller,
+            onItemTap: _openEntity,
+            onOpenEntity: _openEntity,
+            onCreate: _createItem,
+          ),
+        );
+      },
     );
   }
 }
