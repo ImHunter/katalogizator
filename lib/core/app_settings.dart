@@ -1,12 +1,24 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import 'settings/memory_settings_storage.dart';
+import 'settings/settings_storage.dart';
 
 /// Настройки, которые живут дольше одного экрана.
 ///
-/// Хранятся в памяти. Когда понадобится помнить выбор между запусками,
-/// достаточно добавить сохранение в `shared_preferences` в сеттеры.
+/// Значения держатся в памяти и сразу отдаются интерфейсу, а сохранение
+/// уходит в [SettingsStorage]: `shared_preferences` или базу. Экран не ждёт
+/// записи — смена темы не должна тормозить.
 class AppSettings extends ChangeNotifier {
+  AppSettings({SettingsStorage? storage})
+      : _storage = storage ?? MemorySettingsStorage();
+
+  final SettingsStorage _storage;
+
   Locale? _locale;
   ThemeMode _themeMode = ThemeMode.system;
+  PhotoStorageMode _photoStorage = PhotoStorageMode.database;
 
   /// Выбранный язык интерфейса. `null` — следовать языку системы.
   Locale? get locale => _locale;
@@ -14,12 +26,32 @@ class AppSettings extends ChangeNotifier {
   /// Выбранная тема оформления.
   ThemeMode get themeMode => _themeMode;
 
+  /// Где хранить изображения.
+  PhotoStorageMode get photoStorage => _photoStorage;
+
+  /// Текущее состояние одним снимком — для сохранения.
+  AppSettingsSnapshot get snapshot => AppSettingsSnapshot(
+        locale: _locale,
+        themeMode: _themeMode,
+        photoStorage: _photoStorage,
+      );
+
+  /// Читает настройки из хранилища. Вызывается до `runApp`.
+  Future<void> load() async {
+    final AppSettingsSnapshot snapshot = await _storage.load();
+    _locale = snapshot.locale;
+    _themeMode = snapshot.themeMode;
+    _photoStorage = snapshot.photoStorage;
+    notifyListeners();
+  }
+
   void selectLocale(Locale? locale) {
     if (_locale == locale) {
       return;
     }
     _locale = locale;
     notifyListeners();
+    _persist();
   }
 
   void selectThemeMode(ThemeMode mode) {
@@ -28,5 +60,19 @@ class AppSettings extends ChangeNotifier {
     }
     _themeMode = mode;
     notifyListeners();
+    _persist();
+  }
+
+  void selectPhotoStorage(PhotoStorageMode mode) {
+    if (_photoStorage == mode) {
+      return;
+    }
+    _photoStorage = mode;
+    notifyListeners();
+    _persist();
+  }
+
+  void _persist() {
+    unawaited(_storage.save(snapshot));
   }
 }

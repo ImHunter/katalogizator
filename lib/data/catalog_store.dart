@@ -7,6 +7,7 @@ import 'models/item.dart';
 import 'models/item_photo.dart';
 import 'models/tag.dart';
 import 'models/tag_type.dart';
+import 'db/catalog_persistence.dart';
 
 /// Хранилище каталога: якоря, коробки, вещи, виды тегов и теги.
 ///
@@ -19,7 +20,9 @@ class CatalogStore extends ChangeNotifier {
     List<Item>? items,
     List<TagType>? tagTypes,
     List<Tag>? tags,
-  }) {
+    CatalogPersistence? persistence,
+    // ignore: prefer_initializing_formals
+  }) : _persistence = persistence {
     if (anchors != null) {
       _anchors.addAll(anchors);
     }
@@ -42,7 +45,68 @@ class CatalogStore extends ChangeNotifier {
   final List<Item> _items = <Item>[];
   final List<TagType> _tagTypes = <TagType>[];
   final List<Tag> _tags = <Tag>[];
+  final CatalogPersistence? _persistence;
   int _idCounter = 0;
+
+  /// Очередь записи: каждая мутация дописывается после предыдущей.
+  Future<void> _pendingSave = Future<void>.value();
+  bool _loading = false;
+
+  /// Читает каталог из базы. Вызывается до `runApp`.
+  Future<void> load() async {
+    final CatalogPersistence? persistence = _persistence;
+    if (persistence == null) {
+      return;
+    }
+    _loading = true;
+    try {
+      final CatalogData data = await persistence.load();
+      _anchors
+        ..clear()
+        ..addAll(data.anchors);
+      _boxes
+        ..clear()
+        ..addAll(data.boxes);
+      _items
+        ..clear()
+        ..addAll(data.items);
+      _tagTypes
+        ..clear()
+        ..addAll(data.tagTypes);
+      _tags
+        ..clear()
+        ..addAll(data.tags);
+    } finally {
+      _loading = false;
+    }
+    // Загрузка не повод сохранять то же самое обратно.
+    super.notifyListeners();
+  }
+
+  /// Дожидается записи всех изменений. Нужно при сворачивании приложения.
+  Future<void> flush() => _pendingSave;
+
+  /// Каждое изменение уведомляет слушателей и ставит снимок в очередь записи.
+  ///
+  /// Так весь существующий код остаётся синхронным: экран не ждёт диск.
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    final CatalogPersistence? persistence = _persistence;
+    if (persistence == null || _loading) {
+      return;
+    }
+    final CatalogData snapshot = CatalogData(
+      anchors: List<Anchor>.of(_anchors),
+      boxes: List<Box>.of(_boxes),
+      items: List<Item>.of(_items),
+      tagTypes: List<TagType>.of(_tagTypes),
+      tags: List<Tag>.of(_tags),
+    );
+    _pendingSave = _pendingSave.then(
+      (_) => persistence.save(snapshot),
+    );
+  }
 
   // --- Якоря ---------------------------------------------------------------
 

@@ -1,0 +1,158 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:katalogizator/core/settings/settings_storage.dart';
+import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/db/app_database.dart' show AppDatabase;
+import 'package:katalogizator/data/db/catalog_persistence.dart';
+import 'package:katalogizator/data/db/db_settings_storage.dart';
+import 'package:katalogizator/data/models/anchor.dart';
+import 'package:katalogizator/data/models/box.dart';
+import 'package:katalogizator/data/models/item.dart';
+import 'package:katalogizator/data/models/item_photo.dart';
+import 'package:katalogizator/data/models/tag.dart';
+import 'package:katalogizator/data/models/tag_type.dart';
+
+void main() {
+  late AppDatabase db;
+  late CatalogPersistence persistence;
+
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    persistence = CatalogPersistence(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  test('снимок каталога сохраняется и читается обратно', () async {
+    final Anchor anchor = Anchor(
+      id: 'a1',
+      name: 'Левый отсек',
+      nfcUid: 'A-1',
+      neighborIds: const <String>['a2'],
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final Anchor second = Anchor(
+      id: 'a2',
+      name: 'Правый отсек',
+      nfcUid: 'A-2',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final Box box = Box(
+      id: 'b1',
+      name: 'Зимняя обувь',
+      nfcUid: 'B-1',
+      anchorId: 'a1',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final Item item = Item(
+      id: 'i1',
+      name: 'Кроссовки',
+      boxId: 'b1',
+      tagIds: const <String>['t1'],
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final TagType season = TagType(
+      id: 'tt1',
+      name: 'Сезон',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    final Tag summer = Tag(
+      id: 't1',
+      tagTypeId: 'tt1',
+      name: 'Летняя',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+
+    await persistence.save(
+      CatalogData(
+        anchors: <Anchor>[anchor, second],
+        boxes: <Box>[box],
+        items: <Item>[item],
+        tagTypes: <TagType>[season],
+        tags: <Tag>[summer],
+      ),
+    );
+
+    final CatalogData loaded = await persistence.load();
+
+    expect(loaded.anchors, hasLength(2));
+    expect(loaded.anchors.first.neighborIds, <String>['a2']);
+    expect(loaded.boxes.single.anchorId, 'a1');
+    expect(loaded.items.single.boxId, 'b1');
+    expect(loaded.items.single.tagIds, <String>['t1']);
+    expect(loaded.tagTypes.single.name, 'Сезон');
+    expect(loaded.tags.single.name, 'Летняя');
+  });
+
+  test('фотографии сохраняются по порядку', () async {
+    final Item item = Item(
+      id: 'i1',
+      name: 'Кроссовки',
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+
+    await persistence.save(
+      CatalogData(items: <Item>[item]),
+    );
+
+    final CatalogStore store = CatalogStore(
+      items: <Item>[item],
+      persistence: persistence,
+    );
+    store.addPhoto(item.id, photoPath: 'photos/a.jpg', caption: 'чек');
+    store.addPhoto(item.id, photoPath: 'photos/b.jpg');
+    await store.flush();
+
+    final CatalogData loaded = await persistence.load();
+
+    expect(
+      loaded.items.single.photos.map((ItemPhoto p) => p.path),
+      <String>['photos/a.jpg', 'photos/b.jpg'],
+    );
+  });
+
+  test('хранилище загружает то, что сохранил предыдущий запуск', () async {
+    final CatalogStore first = CatalogStore(persistence: persistence);
+    first.addAnchor(name: 'Левый отсек', nfcUid: 'A-1');
+    final Box box = first.addBox(name: 'Коробка', nfcUid: 'B-1');
+    first.addItem(name: 'Кеды', boxId: box.id);
+    await first.flush();
+
+    final CatalogStore second = CatalogStore(persistence: persistence);
+    await second.load();
+
+    expect(second.anchors, hasLength(1));
+    expect(second.boxes, hasLength(1));
+    expect(second.items.single.name, 'Кеды');
+    expect(second.items.single.boxId, second.boxes.single.id);
+  });
+
+  test('настройки в базе читаются и удаляются', () async {
+    final DbSettingsStorage storage = DbSettingsStorage(db);
+
+    await storage.save(
+      const AppSettingsSnapshot(
+        locale: Locale('ru'),
+        photoStorage: PhotoStorageMode.fileSystem,
+      ),
+    );
+    final AppSettingsSnapshot loaded = await storage.load();
+
+    expect(loaded.locale, const Locale('ru'));
+    expect(loaded.photoStorage, PhotoStorageMode.fileSystem);
+
+    await storage.save(const AppSettingsSnapshot());
+    expect((await storage.load()).locale, isNull);
+  });
+}
