@@ -98,7 +98,7 @@ abstract class AppLocalizations {
   /// Application name shown in the task switcher and app bar.
   ///
   /// In en, this message translates to:
-  /// **'Cataloger'**
+  /// **'Where Are My Sneakers?'**
   String get appTitle;
 
   /// Button that opens the item editor for a new item.

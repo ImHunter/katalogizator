@@ -10,7 +10,7 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get appTitle => 'Каталогизатор';
+  String get appTitle => 'Где мои кроссовки?';
 
   @override
   String get addItem => 'Добавить запись';
