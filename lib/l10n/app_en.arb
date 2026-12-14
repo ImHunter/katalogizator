@@ -100,7 +100,50 @@
     "photoStorageSection":  "Photos",
     "photoStorageDatabase":  "In database",
     "photoStorageFileSystem":  "In files",
-    "photoStorageNote":  "Old photos are not converted: the mode applies to new photos only.",
+    "photoStorageNote":  "When you change the mode, all photos are converted to the new storage.",
+    "photoConversionTitle":  "Photos conversion",
+    "photoConversionProgress":  "Converting photo {done} of {total}…",
+    "@photoConversionProgress":  {
+                                     "placeholders":  {
+                                                          "done":  {
+                                                                       "type":  "int"
+                                                                   },
+                                                          "total":  {
+                                                                        "type":  "int"
+                                                                    }
+                                                      }
+                                 },
+    "photoConversionSummary":  "Converted: {converted} of {total}. Errors: {failed}.",
+    "@photoConversionSummary":  {
+                                    "placeholders":  {
+                                                         "converted":  {
+                                                                           "type":  "int"
+                                                                       },
+                                                         "total":  {
+                                                                       "type":  "int"
+                                                                   },
+                                                         "failed":  {
+                                                                        "type":  "int"
+                                                                    }
+                                                     }
+                                },
+    "photoConversionSaveError":  "Couldn\u0027t save the catalog. Converted photos are not written yet; source files were kept.",
+    "photoConversionErrorItem":  "{entity}: {reason}",
+    "@photoConversionErrorItem":  {
+                                      "placeholders":  {
+                                                           "entity":  {
+                                                                          "type":  "String"
+                                                                      },
+                                                           "reason":  {
+                                                                          "type":  "String"
+                                                                      }
+                                                       }
+                                  },
+    "photoConversionErrorMissing":  "file not found",
+    "photoConversionErrorEncode":  "couldn\u0027t read or compress the file",
+    "photoConversionErrorWrite":  "couldn\u0027t write the file",
+    "photoConversionErrorOther":  "conversion error",
+    "photoConversionClose":  "Close",
     "photoSourceCamera":  "Camera",
     "photoSourceGallery":  "Gallery",
     "photoPickFailed":  "Couldn\u0027t add the photo",

@@ -799,6 +799,52 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Заменяет фотографии сразу у нескольких сущностей и сохраняет каталог
+  /// одним снимком. Нужно массовой конвертации (FR-40).
+  void replaceEntityPhotos(Map<String, List<ItemPhoto>> photosByEntity) {
+    if (photosByEntity.isEmpty) {
+      return;
+    }
+    final List<MapEntry<Entity, List<ItemPhoto>>> pending =
+        <MapEntry<Entity, List<ItemPhoto>>>[];
+    for (final MapEntry<String, List<ItemPhoto>> entry
+        in photosByEntity.entries) {
+      pending.add(MapEntry<Entity, List<ItemPhoto>>(
+        _requireEntity(entry.key),
+        entry.value,
+      ));
+    }
+
+    final Set<String> paths = <String>{};
+    for (final Entity entity in <Entity>[..._anchors, ..._boxes, ..._items]) {
+      final List<ItemPhoto> photos = photosByEntity[entity.id] ?? entity.photos;
+      for (final ItemPhoto photo in photos) {
+        final String? rawPath = photo.path;
+        final bool hasPath = rawPath != null && rawPath.trim().isNotEmpty;
+        final bool hasBytes = photo.bytes != null && photo.bytes!.isNotEmpty;
+        if (hasPath == hasBytes) {
+          throw StateError('Нужно задать либо путь, либо байты фотографии');
+        }
+        if (hasPath && !paths.add(rawPath.trim())) {
+          throw StateError('Этот файл уже используется другой сущностью');
+        }
+      }
+    }
+
+    for (final MapEntry<Entity, List<ItemPhoto>> entry in pending) {
+      final List<ItemPhoto> photos = entry.value
+          .map(
+            (ItemPhoto photo) =>
+                photo.path != null && photo.path != photo.path!.trim()
+                    ? photo.copyWith(path: photo.path!.trim())
+                    : photo,
+          )
+          .toList(growable: false);
+      _replaceEntity(entry.key.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
+    }
+    notifyListeners();
+  }
+
   /// Удаляет фотографию. Главной становится первая оставшаяся.
   void removePhoto(String entityId, String photoId) {
     final Entity entity = _requireEntity(entityId);

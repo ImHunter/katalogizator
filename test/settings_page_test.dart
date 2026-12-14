@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -5,8 +8,33 @@ import 'package:provider/provider.dart';
 import 'package:katalogizator/core/app_settings.dart';
 import 'package:katalogizator/core/settings/memory_settings_storage.dart';
 import 'package:katalogizator/core/settings/settings_storage.dart';
+import 'package:katalogizator/core/storage/app_storage.dart';
+import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/models/item.dart';
+import 'package:katalogizator/data/models/item_photo.dart';
 import 'package:katalogizator/features/settings/settings_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
+
+Widget _wrap({
+  required AppSettings settings,
+  required CatalogStore store,
+  required String root,
+}) {
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AppSettings>.value(value: settings),
+      ChangeNotifierProvider<CatalogStore>.value(value: store),
+      Provider<AppStorage>.value(
+        value: AppStorage(root: root, onSd: false),
+      ),
+    ],
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const SettingsPage(),
+    ),
+  );
+}
 
 void main() {
   testWidgets('режим хранения фото переключается и сохраняется',
@@ -14,15 +42,13 @@ void main() {
     final MemorySettingsStorage storage = MemorySettingsStorage();
     final AppSettings settings = AppSettings(storage: storage);
     await settings.load();
+    final CatalogStore store = CatalogStore();
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<AppSettings>.value(
-        value: settings,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const SettingsPage(),
-        ),
+      _wrap(
+        settings: settings,
+        store: store,
+        root: Directory.systemTemp.path,
       ),
     );
     await tester.pumpAndSettle();
@@ -38,7 +64,7 @@ void main() {
     expect(find.text('In files'), findsOneWidget);
     expect(
       find.text(
-        'Old photos are not converted: the mode applies to new photos only.',
+        'When you change the mode, all photos are converted to the new storage.',
       ),
       findsOneWidget,
     );
@@ -48,6 +74,58 @@ void main() {
     // Сохранение идёт без ожидания; даём микротаскам выполниться.
     await tester.pump();
 
+    expect(settings.photoStorage, PhotoStorageMode.fileSystem);
+    expect(
+      storage.values[SettingsStorage.photoStorageKey],
+      PhotoStorageMode.fileSystem.name,
+    );
+  });
+
+  testWidgets('смена режима конвертирует фото и показывает отчёт',
+      (WidgetTester tester) async {
+    final MemorySettingsStorage storage = MemorySettingsStorage();
+    final AppSettings settings = AppSettings(storage: storage);
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+    final Item item = store.addItem(name: 'Куртка');
+    final ItemPhoto photo = store.addPhoto(
+      item.id,
+      bytes: Uint8List.fromList(<int>[1, 2, 3]),
+      origin: PhotoOrigin.camera,
+    );
+    final Directory temp =
+        Directory.systemTemp.createTempSync('katalogizator_settings_');
+    addTearDown(() {
+      if (temp.existsSync()) {
+        temp.deleteSync(recursive: true);
+      }
+    });
+
+    await tester.pumpWidget(
+      _wrap(settings: settings, store: store, root: temp.path),
+    );
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('In files'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('In files'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Photos conversion'), findsOneWidget);
+    expect(find.text('Converted: 1 of 1. Errors: 0.'), findsOneWidget);
+    expect(find.text('Close'), findsOneWidget);
+    // Режим меняется только после отчёта.
+    expect(settings.photoStorage, PhotoStorageMode.database);
+    expect(store.itemById(item.id)!.photos.single.path, isNotNull);
+    expect(store.itemById(item.id)!.photos.single.path, contains(photo.id));
+    expect(store.itemById(item.id)!.photos.single.bytes, isNull);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
     expect(settings.photoStorage, PhotoStorageMode.fileSystem);
     expect(
       storage.values[SettingsStorage.photoStorageKey],

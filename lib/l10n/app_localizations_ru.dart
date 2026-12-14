@@ -205,7 +205,45 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get photoStorageNote =>
-      'Старые фото не конвертируются: режим меняется только для новых.';
+      'При смене режима все фотографии конвертируются в новое хранилище.';
+
+  @override
+  String get photoConversionTitle => 'Конвертация фотографий';
+
+  @override
+  String photoConversionProgress(int done, int total) {
+    return 'Конвертация фото: $done из $total…';
+  }
+
+  @override
+  String photoConversionSummary(int converted, int total, int failed) {
+    return 'Сконвертировано: $converted из $total. Ошибок: $failed.';
+  }
+
+  @override
+  String get photoConversionSaveError =>
+      'Не удалось сохранить каталог. Сконвертированные фото пока не записаны; исходные файлы сохранены.';
+
+  @override
+  String photoConversionErrorItem(String entity, String reason) {
+    return '$entity: $reason';
+  }
+
+  @override
+  String get photoConversionErrorMissing => 'файл не найден';
+
+  @override
+  String get photoConversionErrorEncode =>
+      'не удалось прочитать или сжать файл';
+
+  @override
+  String get photoConversionErrorWrite => 'не удалось записать файл';
+
+  @override
+  String get photoConversionErrorOther => 'ошибка конвертации';
+
+  @override
+  String get photoConversionClose => 'Закрыть';
 
   @override
   String get photoSourceCamera => 'Камера';

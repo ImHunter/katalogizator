@@ -205,7 +205,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get photoStorageNote =>
-      'Old photos are not converted: the mode applies to new photos only.';
+      'When you change the mode, all photos are converted to the new storage.';
+
+  @override
+  String get photoConversionTitle => 'Photos conversion';
+
+  @override
+  String photoConversionProgress(int done, int total) {
+    return 'Converting photo $done of $total…';
+  }
+
+  @override
+  String photoConversionSummary(int converted, int total, int failed) {
+    return 'Converted: $converted of $total. Errors: $failed.';
+  }
+
+  @override
+  String get photoConversionSaveError =>
+      'Couldn\'t save the catalog. Converted photos are not written yet; source files were kept.';
+
+  @override
+  String photoConversionErrorItem(String entity, String reason) {
+    return '$entity: $reason';
+  }
+
+  @override
+  String get photoConversionErrorMissing => 'file not found';
+
+  @override
+  String get photoConversionErrorEncode =>
+      'couldn\'t read or compress the file';
+
+  @override
+  String get photoConversionErrorWrite => 'couldn\'t write the file';
+
+  @override
+  String get photoConversionErrorOther => 'conversion error';
+
+  @override
+  String get photoConversionClose => 'Close';
 
   @override
   String get photoSourceCamera => 'Camera';

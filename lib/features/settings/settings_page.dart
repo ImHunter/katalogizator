@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/settings/settings_storage.dart';
+import '../../core/storage/app_storage.dart';
+import '../../data/catalog_store.dart';
+import '../../data/photo_converter.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Версия показывается в разделе «О программе».
@@ -11,6 +14,37 @@ const String kAppVersion = '1.0.0';
 /// Экран настроек: язык интерфейса и тема оформления.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
+
+  /// Переключает режим хранения фото, конвертируя уже сохранённые фото
+  /// (FR-40).
+  Future<void> _selectPhotoStorage(
+    BuildContext context,
+    PhotoStorageMode mode,
+  ) async {
+    final AppSettings settings = context.read<AppSettings>();
+    if (settings.photoStorage == mode) {
+      return;
+    }
+    final CatalogStore store = context.read<CatalogStore>();
+    final AppStorage storage = context.read<AppStorage>();
+    final PhotoConverter converter = PhotoConverter(dataRoot: storage.root);
+    if (converter.countToConvert(store, mode) == 0) {
+      settings.selectPhotoStorage(mode);
+      return;
+    }
+    await showDialog<PhotoConversionResult>(
+      context: context,
+      barrierDismissible: false,
+      builder: (BuildContext _) => _PhotoConversionDialog(
+        converter: converter,
+        store: store,
+        target: mode,
+      ),
+    );
+    // Диалог закрывается только после отчёта (системной «назад» во время
+    // конвертации он не закрывается), поэтому режим переключаем всегда.
+    settings.selectPhotoStorage(mode);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,17 +92,19 @@ class SettingsPage extends StatelessWidget {
           _SectionHeader(title: l10n.photoStorageSection),
           _ChoiceTile(
             title: l10n.photoStorageDatabase,
-            selected:
-                settings.photoStorage == PhotoStorageMode.database,
-            onTap: () =>
-                settings.selectPhotoStorage(PhotoStorageMode.database),
+            selected: settings.photoStorage == PhotoStorageMode.database,
+            onTap: () => _selectPhotoStorage(
+              context,
+              PhotoStorageMode.database,
+            ),
           ),
           _ChoiceTile(
             title: l10n.photoStorageFileSystem,
-            selected:
-                settings.photoStorage == PhotoStorageMode.fileSystem,
-            onTap: () =>
-                settings.selectPhotoStorage(PhotoStorageMode.fileSystem),
+            selected: settings.photoStorage == PhotoStorageMode.fileSystem,
+            onTap: () => _selectPhotoStorage(
+              context,
+              PhotoStorageMode.fileSystem,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -84,6 +120,151 @@ class SettingsPage extends StatelessWidget {
             title: Text(l10n.appTitle),
             subtitle: Text(l10n.versionLabel(kAppVersion)),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Диалог конвертации фото: прогресс, затем краткий отчёт.
+class _PhotoConversionDialog extends StatefulWidget {
+  const _PhotoConversionDialog({
+    required this.converter,
+    required this.store,
+    required this.target,
+  });
+
+  final PhotoConverter converter;
+  final CatalogStore store;
+  final PhotoStorageMode target;
+
+  @override
+  State<_PhotoConversionDialog> createState() => _PhotoConversionDialogState();
+}
+
+class _PhotoConversionDialogState extends State<_PhotoConversionDialog> {
+  int _done = 0;
+  int _total = 0;
+  PhotoConversionResult? _result;
+
+  @override
+  void initState() {
+    super.initState();
+    _total = widget.converter.countToConvert(widget.store, widget.target);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _run());
+  }
+
+  Future<void> _run() async {
+    final PhotoConversionResult result = await widget.converter.convert(
+      widget.store,
+      widget.target,
+      onProgress: (PhotoConversionProgress progress) {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _done = progress.done;
+          _total = progress.total;
+        });
+      },
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() => _result = result);
+  }
+
+  static String _errorReason(
+    AppLocalizations l10n,
+    PhotoConversionErrorKind kind,
+  ) {
+    return switch (kind) {
+      PhotoConversionErrorKind.fileMissing => l10n.photoConversionErrorMissing,
+      PhotoConversionErrorKind.encodeFailed =>
+        l10n.photoConversionErrorEncode,
+      PhotoConversionErrorKind.writeFailed => l10n.photoConversionErrorWrite,
+      PhotoConversionErrorKind.other => l10n.photoConversionErrorOther,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    final PhotoConversionResult? result = _result;
+
+    return PopScope(
+      canPop: result != null,
+      child: AlertDialog(
+        title: Text(l10n.photoConversionTitle),
+        content: SizedBox(
+          width: 360,
+          child: result == null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    LinearProgressIndicator(
+                      value: _total <= 0 ? 0 : _done / _total,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(l10n.photoConversionProgress(_done, _total)),
+                  ],
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      l10n.photoConversionSummary(
+                        result.converted,
+                        result.total,
+                        result.failed,
+                      ),
+                    ),
+                    if (result.saveError != null) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Text(
+                        l10n.photoConversionSaveError,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
+                      ),
+                    ],
+                    if (result.errors.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 12),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 220),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              for (final PhotoConversionError error
+                                  in result.errors)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(
+                                    l10n.photoConversionErrorItem(
+                                      error.entityName,
+                                      _errorReason(l10n, error.kind),
+                                    ),
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+        actions: <Widget>[
+          if (result != null)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(result),
+              child: Text(l10n.photoConversionClose),
+            ),
         ],
       ),
     );

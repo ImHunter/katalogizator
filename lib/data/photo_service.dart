@@ -62,6 +62,22 @@ abstract class PhotoProcessor {
   });
 }
 
+/// Сжимает изображение для режима «в базе»: WebP 1024 px q80.
+///
+/// Перекодирование заодно снимает EXIF вместе с GPS. Если сжатие не
+/// получилось, берём исходные байты.
+Future<Uint8List> encodePhotoForDatabase(String sourcePath) async {
+  final File file = File(sourcePath);
+  return await FlutterImageCompress.compressWithFile(
+        sourcePath,
+        minWidth: 1024,
+        minHeight: 1024,
+        quality: 80,
+        format: CompressFormat.webp,
+      ) ??
+      await file.readAsBytes();
+}
+
 /// Настоящая обработка: WebP 1024 px для базы, копия снимка камеры для файлов.
 class DefaultPhotoProcessor implements PhotoProcessor {
   DefaultPhotoProcessor({this.dataRoot});
@@ -81,15 +97,7 @@ class DefaultPhotoProcessor implements PhotoProcessor {
         source == PhotoSource.camera ? PhotoOrigin.camera : PhotoOrigin.gallery;
     if (mode == PhotoStorageMode.database) {
       // Перекодирование заодно снимает EXIF вместе с GPS.
-      final Uint8List bytes =
-          await FlutterImageCompress.compressWithFile(
-            sourcePath,
-            minWidth: 1024,
-            minHeight: 1024,
-            quality: 80,
-            format: CompressFormat.webp,
-          ) ??
-          await file.readAsBytes();
+      final Uint8List bytes = await encodePhotoForDatabase(sourcePath);
       return PhotoDraft(
         bytes: bytes,
         origin: origin,

@@ -470,8 +470,68 @@ abstract class AppLocalizations {
   /// No description provided for @photoStorageNote.
   ///
   /// In en, this message translates to:
-  /// **'Old photos are not converted: the mode applies to new photos only.'**
+  /// **'When you change the mode, all photos are converted to the new storage.'**
   String get photoStorageNote;
+
+  /// No description provided for @photoConversionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos conversion'**
+  String get photoConversionTitle;
+
+  /// No description provided for @photoConversionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting photo {done} of {total}…'**
+  String photoConversionProgress(int done, int total);
+
+  /// No description provided for @photoConversionSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Converted: {converted} of {total}. Errors: {failed}.'**
+  String photoConversionSummary(int converted, int total, int failed);
+
+  /// No description provided for @photoConversionSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the catalog. Converted photos are not written yet; source files were kept.'**
+  String get photoConversionSaveError;
+
+  /// No description provided for @photoConversionErrorItem.
+  ///
+  /// In en, this message translates to:
+  /// **'{entity}: {reason}'**
+  String photoConversionErrorItem(String entity, String reason);
+
+  /// No description provided for @photoConversionErrorMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'file not found'**
+  String get photoConversionErrorMissing;
+
+  /// No description provided for @photoConversionErrorEncode.
+  ///
+  /// In en, this message translates to:
+  /// **'couldn\'t read or compress the file'**
+  String get photoConversionErrorEncode;
+
+  /// No description provided for @photoConversionErrorWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'couldn\'t write the file'**
+  String get photoConversionErrorWrite;
+
+  /// No description provided for @photoConversionErrorOther.
+  ///
+  /// In en, this message translates to:
+  /// **'conversion error'**
+  String get photoConversionErrorOther;
+
+  /// No description provided for @photoConversionClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get photoConversionClose;
 
   /// No description provided for @photoSourceCamera.
   ///

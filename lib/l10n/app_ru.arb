@@ -79,7 +79,50 @@
     "photoStorageSection":  "Фотографии",
     "photoStorageDatabase":  "В базе",
     "photoStorageFileSystem":  "В файлах",
-    "photoStorageNote":  "Старые фото не конвертируются: режим меняется только для новых.",
+    "photoStorageNote":  "При смене режима все фотографии конвертируются в новое хранилище.",
+    "photoConversionTitle":  "Конвертация фотографий",
+    "photoConversionProgress":  "Конвертация фото: {done} из {total}…",
+    "@photoConversionProgress":  {
+                                     "placeholders":  {
+                                                          "done":  {
+                                                                       "type":  "int"
+                                                                   },
+                                                          "total":  {
+                                                                        "type":  "int"
+                                                                    }
+                                                      }
+                                 },
+    "photoConversionSummary":  "Сконвертировано: {converted} из {total}. Ошибок: {failed}.",
+    "@photoConversionSummary":  {
+                                    "placeholders":  {
+                                                         "converted":  {
+                                                                           "type":  "int"
+                                                                       },
+                                                         "total":  {
+                                                                       "type":  "int"
+                                                                   },
+                                                         "failed":  {
+                                                                        "type":  "int"
+                                                                    }
+                                                     }
+                                },
+    "photoConversionSaveError":  "Не удалось сохранить каталог. Сконвертированные фото пока не записаны; исходные файлы сохранены.",
+    "photoConversionErrorItem":  "{entity}: {reason}",
+    "@photoConversionErrorItem":  {
+                                      "placeholders":  {
+                                                           "entity":  {
+                                                                          "type":  "String"
+                                                                      },
+                                                           "reason":  {
+                                                                          "type":  "String"
+                                                                      }
+                                                       }
+                                  },
+    "photoConversionErrorMissing":  "файл не найден",
+    "photoConversionErrorEncode":  "не удалось прочитать или сжать файл",
+    "photoConversionErrorWrite":  "не удалось записать файл",
+    "photoConversionErrorOther":  "ошибка конвертации",
+    "photoConversionClose":  "Закрыть",
     "photoSourceCamera":  "Камера",
     "photoSourceGallery":  "Галерея",
     "photoPickFailed":  "Не удалось добавить фото",
