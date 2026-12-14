@@ -568,6 +568,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The tag will be removed from all items.'**
   String get deleteTagMessage;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @nameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This name already exists'**
+  String get nameTaken;
 }
 
 class _AppLocalizationsDelegate

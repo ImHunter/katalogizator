@@ -53,6 +53,31 @@ void main() {
     expect(store.tags, isEmpty);
   });
 
+  testWidgets('вид и тег переименовываются', (WidgetTester tester) async {
+    final CatalogStore store = CatalogStore();
+    final TagType type = store.addTagType('Сезон');
+    store.addTag(tagTypeId: type.id, name: 'Зима');
+
+    await tester.pumpWidget(_wrap(store, const TagsPage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Пора года');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.tagTypes.single.name, 'Пора года');
+
+    await tester.tap(find.byIcon(Icons.edit_outlined).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Холод');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.tags.single.name, 'Холод');
+  });
+
   testWidgets('удаление вида снимает его теги', (WidgetTester tester) async {
     final CatalogStore store = CatalogStore();
     final TagType type = store.addTagType('Сезон');

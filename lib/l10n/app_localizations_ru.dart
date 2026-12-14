@@ -254,4 +254,10 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get deleteTagMessage => 'Тег будет снят со всех вещей.';
+
+  @override
+  String get rename => 'Переименовать';
+
+  @override
+  String get nameTaken => 'Такое название уже есть';
 }

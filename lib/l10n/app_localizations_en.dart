@@ -254,4 +254,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteTagMessage => 'The tag will be removed from all items.';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get nameTaken => 'This name already exists';
 }

@@ -116,5 +116,7 @@
     "deleteTagTypeTitle":  "Delete tag type?",
     "deleteTagTypeMessage":  "Its tags will be removed from all items.",
     "deleteTagTitle":  "Delete tag?",
-    "deleteTagMessage":  "The tag will be removed from all items."
+    "deleteTagMessage":  "The tag will be removed from all items.",
+    "rename":  "Rename",
+    "nameTaken":  "This name already exists"
 }

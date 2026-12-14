@@ -95,5 +95,7 @@
     "deleteTagTypeTitle":  "Удалить вид тегов?",
     "deleteTagTypeMessage":  "Его теги будут сняты со всех вещей.",
     "deleteTagTitle":  "Удалить тег?",
-    "deleteTagMessage":  "Тег будет снят со всех вещей."
+    "deleteTagMessage":  "Тег будет снят со всех вещей.",
+    "rename":  "Переименовать",
+    "nameTaken":  "Такое название уже есть"
 }

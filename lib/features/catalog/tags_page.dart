@@ -10,20 +10,25 @@ import '../../l10n/app_localizations.dart';
 class TagsPage extends StatelessWidget {
   const TagsPage({super.key});
 
-  Future<String?> _askName(BuildContext context, String title) {
+  Future<String?> _askName(
+    BuildContext context,
+    String title, {
+    String? initial,
+  }) {
     return showDialog<String>(
       context: context,
-      builder: (BuildContext context) => _NameDialog(title: title),
+      builder: (BuildContext context) =>
+          _NameDialog(title: title, initial: initial),
     );
   }
 
   Future<void> _addType(BuildContext context, CatalogStore store) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String? name = await _askName(context, l10n.addTagType);
-    if (name == null || name.trim().isEmpty) {
+    if (name == null || name.trim().isEmpty || !context.mounted) {
       return;
     }
-    store.addTagType(name.trim());
+    _run(context, () => store.addTagType(name.trim()));
   }
 
   Future<void> _addTag(
@@ -33,10 +38,64 @@ class TagsPage extends StatelessWidget {
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String? name = await _askName(context, l10n.addTag);
-    if (name == null || name.trim().isEmpty) {
+    if (name == null || name.trim().isEmpty || !context.mounted) {
       return;
     }
-    store.addTag(tagTypeId: type.id, name: name.trim());
+    _run(
+      context,
+      () => store.addTag(tagTypeId: type.id, name: name.trim()),
+    );
+  }
+
+  Future<void> _renameType(
+    BuildContext context,
+    CatalogStore store,
+    TagType type,
+  ) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String? name =
+        await _askName(context, l10n.rename, initial: type.name);
+    if (name == null || name.trim().isEmpty || !context.mounted) {
+      return;
+    }
+    if (name.trim() == type.name) {
+      return;
+    }
+    _run(
+      context,
+      () => store.updateTagType(type.copyWith(name: name.trim())),
+    );
+  }
+
+  Future<void> _renameTag(
+    BuildContext context,
+    CatalogStore store,
+    Tag tag,
+  ) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String? name =
+        await _askName(context, l10n.rename, initial: tag.name);
+    if (name == null || name.trim().isEmpty || !context.mounted) {
+      return;
+    }
+    if (name.trim() == tag.name) {
+      return;
+    }
+    _run(
+      context,
+      () => store.updateTag(tag.copyWith(name: name.trim())),
+    );
+  }
+
+  /// Показывает ошибку хранилища, не роняя экран (например, повтор названия).
+  void _run(BuildContext context, VoidCallback action) {
+    try {
+      action();
+    } on StateError {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).nameTaken)),
+      );
+    }
   }
 
   Future<void> _confirm(
@@ -97,6 +156,11 @@ class TagsPage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         IconButton(
+                          tooltip: l10n.rename,
+                          onPressed: () => _renameType(context, store, type),
+                          icon: const Icon(Icons.edit_outlined),
+                        ),
+                        IconButton(
                           tooltip: l10n.addTag,
                           onPressed: () => _addTag(context, store, type),
                           icon: const Icon(Icons.add_circle_outline),
@@ -119,14 +183,24 @@ class TagsPage extends StatelessWidget {
                       contentPadding: const EdgeInsets.only(left: 32, right: 16),
                       dense: true,
                       title: Text(tag.name),
-                      trailing: IconButton(
-                        onPressed: () => _confirm(
-                          context,
-                          title: l10n.deleteTagTitle,
-                          message: l10n.deleteTagMessage,
-                          action: () => store.removeTag(tag.id),
-                        ),
-                        icon: const Icon(Icons.close),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          IconButton(
+                            tooltip: l10n.rename,
+                            onPressed: () => _renameTag(context, store, tag),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                          IconButton(
+                            onPressed: () => _confirm(
+                              context,
+                              title: l10n.deleteTagTitle,
+                              message: l10n.deleteTagMessage,
+                              action: () => store.removeTag(tag.id),
+                            ),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
                       ),
                     ),
                   const Divider(height: 1),
@@ -139,16 +213,27 @@ class TagsPage extends StatelessWidget {
 
 /// Диалог ввода названия. Контроллер живёт в состоянии диалога.
 class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.title});
+  const _NameDialog({required this.title, this.initial});
 
   final String title;
+  final String? initial;
 
   @override
   State<_NameDialog> createState() => _NameDialogState();
 }
 
 class _NameDialogState extends State<_NameDialog> {
-  final TextEditingController _controller = TextEditingController();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initial ?? '');
+    _controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _controller.text.length,
+    );
+  }
 
   @override
   void dispose() {
