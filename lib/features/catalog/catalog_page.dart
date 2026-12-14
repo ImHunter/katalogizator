@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/settings/settings_storage.dart';
+import '../../core/storage/app_storage.dart';
 import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
@@ -34,7 +35,8 @@ class _CatalogPageState extends State<CatalogPage> {
   late final CatalogController _controller = CatalogController(
     scope: widget.initialScope,
   );
-  final PhotoService _photoService = PhotoService();
+  late final PhotoService _photoService =
+      PhotoService(dataRoot: context.read<AppStorage>().root);
 
   /// Текущий режим хранения фото — из настроек.
   PhotoStorageMode get _storageMode =>

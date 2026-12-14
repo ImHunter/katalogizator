@@ -64,6 +64,11 @@ abstract class PhotoProcessor {
 
 /// Настоящая обработка: WebP 1024 px для базы, копия снимка камеры для файлов.
 class DefaultPhotoProcessor implements PhotoProcessor {
+  DefaultPhotoProcessor({this.dataRoot});
+
+  /// Папка данных приложения; `null` — берём документы через path_provider.
+  final String? dataRoot;
+
   @override
   Future<PhotoDraft> process(
     String sourcePath, {
@@ -95,8 +100,9 @@ class DefaultPhotoProcessor implements PhotoProcessor {
     }
     if (source == PhotoSource.camera) {
       // Снимок камеры живёт во временном файле — копируем к себе.
-      final Directory documents = await getApplicationDocumentsDirectory();
-      final Directory photos = Directory('${documents.path}/photos')
+      final String documents =
+          dataRoot ?? (await getApplicationDocumentsDirectory()).path;
+      final Directory photos = Directory('$documents/photos')
         ..createSync(recursive: true);
       final String name = sourcePath.split(Platform.pathSeparator).last;
       final String copyPath = '${photos.path}/${DateTime.now().microsecondsSinceEpoch}_$name';
@@ -120,9 +126,13 @@ class DefaultPhotoProcessor implements PhotoProcessor {
 
 /// Конвейер фото: выбрать источник и подготовить изображение к хранению.
 class PhotoService {
-  PhotoService({PhotoPicker? picker, PhotoProcessor? processor})
+  PhotoService({
+    PhotoPicker? picker,
+    PhotoProcessor? processor,
+    String? dataRoot,
+  })
       : _picker = picker ?? ImagePickerPhotoPicker(),
-        _processor = processor ?? DefaultPhotoProcessor();
+        _processor = processor ?? DefaultPhotoProcessor(dataRoot: dataRoot);
 
   final PhotoPicker _picker;
   final PhotoProcessor _processor;

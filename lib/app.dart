@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'core/app_settings.dart';
 import 'core/settings/settings_storage.dart';
+import 'core/storage/app_storage.dart';
 import 'core/theme.dart';
 import 'data/models/entity.dart';
 import 'data/nfc/nfc_scanner.dart';
@@ -32,7 +33,8 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
-  final PhotoService _photoService = PhotoService();
+  late final PhotoService _photoService =
+      PhotoService(dataRoot: context.read<AppStorage>().root);
   ScanController? _scan;
   _ScanPauseObserver? _pauseObserver;
   StreamSubscription<ScanOutcome>? _outcomes;

@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:katalogizator/app.dart';
 import 'package:katalogizator/core/app_settings.dart';
+import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/nfc/scan_controller.dart';
 
@@ -19,6 +22,9 @@ Widget _buildApp(CatalogStore store) {
           scanner: FakeNfcScanner(),
           store: store,
         ),
+      ),
+      Provider<AppStorage>.value(
+        value: AppStorage(root: Directory.systemTemp.path, onSd: false),
       ),
     ],
     child: const KatalogizatorApp(),

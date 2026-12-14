@@ -152,8 +152,29 @@ class AppSettingsTable extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(driftDatabase(name: 'katalogizator'));
 
+  /// База по явному пути — например, на съёмной карте памяти.
+  AppDatabase.atPath(String path)
+      : super(driftDatabase(
+          name: 'katalogizator',
+          native: DriftNativeOptions(databasePath: () async => path),
+        ));
+
   /// База в памяти — для тестов.
   AppDatabase.forTesting(super.executor);
+
+  /// Переписывает пути фото из старой папки данных в новую после переноса.
+  Future<void> rewritePhotoPaths(String oldPrefix, String newPrefix) async {
+    await customStatement(
+      'UPDATE photos SET path = ? || substr(path, ?) '
+      'WHERE substr(path, 1, ?) = ?',
+      <Object?>[
+        newPrefix,
+        oldPrefix.length + 1,
+        oldPrefix.length,
+        oldPrefix,
+      ],
+    );
+  }
 
   @override
   int get schemaVersion => 3;

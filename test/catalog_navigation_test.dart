@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
+import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/features/catalog/catalog_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,8 +20,13 @@ void main() {
     store.addItem(name: 'Кроссовки', boxId: box.id);
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<CatalogStore>.value(
-        value: store,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CatalogStore>.value(value: store),
+          Provider<AppStorage>.value(
+            value: AppStorage(root: Directory.systemTemp.path, onSd: false),
+          ),
+        ],
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

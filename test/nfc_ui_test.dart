@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:katalogizator/app.dart';
 import 'package:katalogizator/core/app_settings.dart';
+import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
@@ -387,6 +390,9 @@ void main() {
           ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
           ChangeNotifierProvider<CatalogStore>.value(value: env.store),
           ChangeNotifierProvider<ScanController>.value(value: env.scan),
+          Provider<AppStorage>.value(
+            value: AppStorage(root: Directory.systemTemp.path, onSd: false),
+          ),
         ],
         child: const KatalogizatorApp(),
       ),
@@ -411,6 +417,9 @@ void main() {
           ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
           ChangeNotifierProvider<CatalogStore>.value(value: env.store),
           ChangeNotifierProvider<ScanController>.value(value: env.scan),
+          Provider<AppStorage>.value(
+            value: AppStorage(root: Directory.systemTemp.path, onSd: false),
+          ),
         ],
         child: const KatalogizatorApp(),
       ),
