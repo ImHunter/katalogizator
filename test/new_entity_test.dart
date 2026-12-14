@@ -4,14 +4,22 @@ import 'package:provider/provider.dart';
 
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/entity.dart';
+import 'package:katalogizator/data/nfc/scan_controller.dart';
 import 'package:katalogizator/features/catalog/entity_page.dart';
 import 'package:katalogizator/features/catalog/new_entity_sheet.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 
+import 'support/fake_nfc_scanner.dart';
+
 Widget _wrap(CatalogStore store, Widget child) {
+  final ScanController scan = ScanController(
+    scanner: FakeNfcScanner(),
+    store: store,
+  );
   return MultiProvider(
-    providers: <ChangeNotifierProvider<CatalogStore>>[
+    providers: [
       ChangeNotifierProvider<CatalogStore>.value(value: store),
+      ChangeNotifierProvider<ScanController>.value(value: scan),
     ],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,

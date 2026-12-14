@@ -118,5 +118,124 @@
     "deleteTagTitle":  "Delete tag?",
     "deleteTagMessage":  "The tag will be removed from all items.",
     "rename":  "Rename",
-    "nameTaken":  "This name already exists"
+    "nameTaken":  "This name already exists",
+    "itemFind":  "Find",
+    "itemBind":  "Bind",
+    "searchFinish":  "Finish search",
+    "searchExitTitle":  "Finish search?",
+    "searchExitMessage":  "The search will be stopped.",
+    "searchExitConfirm":  "Finish",
+    "searchUnknownTag":  "unknown tag",
+    "searchBingo":  "Bingo",
+    "searchHot":  "Hot",
+    "searchWarm":  "Warm",
+    "searchCold":  "Cold",
+    "searchMiss":  "Miss",
+    "itemBoundToBox":  "Bound to box \"{name}\"",
+    "@itemBoundToBox":  {
+                            "placeholders":  {
+                                                 "name":  {
+                                                              "type":  "String"
+                                                          }
+                                             }
+                        },
+    "itemBoundToAnchor":  "Bound to anchor \"{name}\"",
+    "@itemBoundToAnchor":  {
+                               "placeholders":  {
+                                                    "name":  {
+                                                                 "type":  "String"
+                                                             }
+                                                }
+                           },
+    "bindToAnchorTitle":  "Bind to anchor?",
+    "bindToAnchorMessage":  "The item will be bound to the anchor \"{name}\"; the box will be cleared.",
+    "@bindToAnchorMessage":  {
+                                 "placeholders":  {
+                                                      "name":  {
+                                                                   "type":  "String"
+                                                               }
+                                                  }
+                             },
+    "bindToAnchorConfirm":  "Bind",
+    "nfcDisabled":  "NFC is off. Turn it on in the phone settings.",
+    "neighborsStart":  "Start defining neighbors",
+    "neighborsFinish":  "Finish defining neighbors",
+    "neighborsStopTitle":  "Stop defining neighbors?",
+    "neighborsStopConfirm":  "Stop",
+    "neighborsLogAnchorConfirmed":  "anchor \"{name}\" — confirmed ✓",
+    "@neighborsLogAnchorConfirmed":  {
+                                         "placeholders":  {
+                                                              "name":  {
+                                                                           "type":  "String"
+                                                                       }
+                                                          }
+                                     },
+    "neighborsLogAnchorAdded":  "anchor \"{name}\" — added +",
+    "@neighborsLogAnchorAdded":  {
+                                     "placeholders":  {
+                                                          "name":  {
+                                                                       "type":  "String"
+                                                                   }
+                                                      }
+                                 },
+    "neighborsLogBoxConfirmed":  "box \"{box}\" → anchor \"{anchor}\" — confirmed ✓",
+    "@neighborsLogBoxConfirmed":  {
+                                      "placeholders":  {
+                                                           "box":  {
+                                                                       "type":  "String"
+                                                                   },
+                                                           "anchor":  {
+                                                                          "type":  "String"
+                                                                      }
+                                                       }
+                                  },
+    "neighborsLogBoxAdded":  "box \"{box}\" → anchor \"{anchor}\" — added +",
+    "@neighborsLogBoxAdded":  {
+                                  "placeholders":  {
+                                                       "box":  {
+                                                                   "type":  "String"
+                                                               },
+                                                       "anchor":  {
+                                                                      "type":  "String"
+                                                                  }
+                                                   }
+                              },
+    "neighborsLogBoxWithoutAnchor":  "box \"{name}\" — no anchor",
+    "@neighborsLogBoxWithoutAnchor":  {
+                                          "placeholders":  {
+                                                               "name":  {
+                                                                            "type":  "String"
+                                                                        }
+                                                           }
+                                      },
+    "neighborsLogUnknown":  "unknown tag — (not applicable)",
+    "neighborsLogSelfAnchor":  "anchor \"{name}\" — reading itself (not applicable)",
+    "@neighborsLogSelfAnchor":  {
+                                    "placeholders":  {
+                                                         "name":  {
+                                                                      "type":  "String"
+                                                                  }
+                                                     }
+                                },
+    "neighborsLogSelfBox":  "box \"{box}\" → anchor \"{anchor}\" — reading itself (not applicable)",
+    "@neighborsLogSelfBox":  {
+                                 "placeholders":  {
+                                                      "box":  {
+                                                                  "type":  "String"
+                                                              },
+                                                      "anchor":  {
+                                                                     "type":  "String"
+                                                                 }
+                                                  }
+                             },
+    "neighborsDeleteTitle":  "Remove neighbor?",
+    "neighborsDeleteMessage":  "Remove \"{name}\" from the neighbors?",
+    "@neighborsDeleteMessage":  {
+                                    "placeholders":  {
+                                                         "name":  {
+                                                                      "type":  "String"
+                                                                  }
+                                                     }
+                                },
+    "neighborsDeleteConfirm":  "Remove"
 }

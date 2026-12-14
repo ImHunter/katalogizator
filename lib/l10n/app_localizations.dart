@@ -580,6 +580,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This name already exists'**
   String get nameTaken;
+
+  /// No description provided for @itemFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get itemFind;
+
+  /// No description provided for @itemBind.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind'**
+  String get itemBind;
+
+  /// No description provided for @searchFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish search'**
+  String get searchFinish;
+
+  /// No description provided for @searchExitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish search?'**
+  String get searchExitTitle;
+
+  /// No description provided for @searchExitMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The search will be stopped.'**
+  String get searchExitMessage;
+
+  /// No description provided for @searchExitConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get searchExitConfirm;
+
+  /// No description provided for @searchUnknownTag.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown tag'**
+  String get searchUnknownTag;
+
+  /// No description provided for @searchBingo.
+  ///
+  /// In en, this message translates to:
+  /// **'Bingo'**
+  String get searchBingo;
+
+  /// No description provided for @searchHot.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot'**
+  String get searchHot;
+
+  /// No description provided for @searchWarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm'**
+  String get searchWarm;
+
+  /// No description provided for @searchCold.
+  ///
+  /// In en, this message translates to:
+  /// **'Cold'**
+  String get searchCold;
+
+  /// No description provided for @searchMiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Miss'**
+  String get searchMiss;
+
+  /// No description provided for @itemBoundToBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound to box \"{name}\"'**
+  String itemBoundToBox(String name);
+
+  /// No description provided for @itemBoundToAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Bound to anchor \"{name}\"'**
+  String itemBoundToAnchor(String name);
+
+  /// No description provided for @bindToAnchorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind to anchor?'**
+  String get bindToAnchorTitle;
+
+  /// No description provided for @bindToAnchorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The item will be bound to the anchor \"{name}\"; the box will be cleared.'**
+  String bindToAnchorMessage(String name);
+
+  /// No description provided for @bindToAnchorConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Bind'**
+  String get bindToAnchorConfirm;
+
+  /// No description provided for @nfcDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'NFC is off. Turn it on in the phone settings.'**
+  String get nfcDisabled;
+
+  /// No description provided for @neighborsStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start defining neighbors'**
+  String get neighborsStart;
+
+  /// No description provided for @neighborsFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish defining neighbors'**
+  String get neighborsFinish;
+
+  /// No description provided for @neighborsStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop defining neighbors?'**
+  String get neighborsStopTitle;
+
+  /// No description provided for @neighborsStopConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get neighborsStopConfirm;
+
+  /// No description provided for @neighborsLogAnchorConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'anchor \"{name}\" — confirmed ✓'**
+  String neighborsLogAnchorConfirmed(String name);
+
+  /// No description provided for @neighborsLogAnchorAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'anchor \"{name}\" — added +'**
+  String neighborsLogAnchorAdded(String name);
+
+  /// No description provided for @neighborsLogBoxConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'box \"{box}\" → anchor \"{anchor}\" — confirmed ✓'**
+  String neighborsLogBoxConfirmed(String box, String anchor);
+
+  /// No description provided for @neighborsLogBoxAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'box \"{box}\" → anchor \"{anchor}\" — added +'**
+  String neighborsLogBoxAdded(String box, String anchor);
+
+  /// No description provided for @neighborsLogBoxWithoutAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'box \"{name}\" — no anchor'**
+  String neighborsLogBoxWithoutAnchor(String name);
+
+  /// No description provided for @neighborsLogUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'unknown tag — (not applicable)'**
+  String get neighborsLogUnknown;
+
+  /// No description provided for @neighborsLogSelfAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'anchor \"{name}\" — reading itself (not applicable)'**
+  String neighborsLogSelfAnchor(String name);
+
+  /// No description provided for @neighborsLogSelfBox.
+  ///
+  /// In en, this message translates to:
+  /// **'box \"{box}\" → anchor \"{anchor}\" — reading itself (not applicable)'**
+  String neighborsLogSelfBox(String box, String anchor);
+
+  /// No description provided for @neighborsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove neighbor?'**
+  String get neighborsDeleteTitle;
+
+  /// No description provided for @neighborsDeleteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{name}\" from the neighbors?'**
+  String neighborsDeleteMessage(String name);
+
+  /// No description provided for @neighborsDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get neighborsDeleteConfirm;
 }
 
 class _AppLocalizationsDelegate

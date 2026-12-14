@@ -1,0 +1,105 @@
+import '../models/anchor.dart';
+import '../models/box.dart';
+import '../models/entity.dart';
+
+/// Вердикт скана в режиме поиска «Бинго» (FR-21…FR-26).
+enum SearchHeat { bingo, hot, warm, cold, miss }
+
+/// Что произошло в режиме определения соседей (FR-135…FR-140).
+enum NeighborEventKind {
+  /// Якорь уже был в списке соседей — «✓».
+  confirmed,
+
+  /// Якорь добавлен в соседи — «+».
+  added,
+
+  /// Коробка без якоря — строка «коробка „X“ — без якоря».
+  boxWithoutAnchor,
+
+  /// Незнакомая метка — строка «(неприменимо)».
+  unknownTag,
+
+  /// Скан самого якоря (или его коробки) — «чтение самого себя».
+  /// В соседи не применяется ни в каком случае.
+  selfRead,
+}
+
+/// Результат обработки скана в текущем режиме для интерфейса.
+sealed class ScanOutcome {
+  const ScanOutcome();
+}
+
+/// Обычный режим: открыть карточку известной сущности (FR-83, FR-122).
+final class OpenEntityOutcome extends ScanOutcome {
+  const OpenEntityOutcome(this.entity);
+
+  final Entity entity;
+}
+
+/// Обычный режим: незнакомая метка — показать меню (FR-84).
+final class NewTagOutcome extends ScanOutcome {
+  const NewTagOutcome(this.uid);
+
+  final String uid;
+}
+
+/// Режим поиска: строка журнала на карточке вещи (FR-132).
+final class SearchScanOutcome extends ScanOutcome {
+  const SearchScanOutcome({
+    required this.uid,
+    required this.heat,
+    required this.time,
+    this.scanned,
+  });
+
+  final String uid;
+
+  /// Вердикт скана.
+  final SearchHeat heat;
+
+  /// Время скана (для строки журнала).
+  final DateTime time;
+
+  /// Отсканированная сущность; `null` — незнакомая метка.
+  final Entity? scanned;
+}
+
+/// Режим определения соседей: строка лога и статус в списке (FR-135…FR-140).
+final class NeighborsScanOutcome extends ScanOutcome {
+  const NeighborsScanOutcome({
+    required this.kind,
+    required this.uid,
+    this.anchor,
+    this.box,
+  });
+
+  final NeighborEventKind kind;
+  final String uid;
+
+  /// Якорь, о котором строка лога: подтверждённый, добавленный или сам якорь.
+  final Anchor? anchor;
+
+  /// Отсканированная коробка, если скан был по ней.
+  final Box? box;
+}
+
+/// Режим привязки: вещь привязана к коробке, режим завершён (FR-144).
+final class BindingBoxOutcome extends ScanOutcome {
+  const BindingBoxOutcome(this.box);
+
+  final Box box;
+}
+
+/// Режим привязки: нужно спросить «Привязать к якорю?» (FR-145).
+final class BindingAnchorAskOutcome extends ScanOutcome {
+  const BindingAnchorAskOutcome(this.anchor);
+
+  final Anchor anchor;
+}
+
+/// Режим привязки: незнакомая метка — меню (FR-146).
+final class BindingUnknownTagOutcome extends ScanOutcome {
+  const BindingUnknownTagOutcome(this.uid);
+
+  final String uid;
+}

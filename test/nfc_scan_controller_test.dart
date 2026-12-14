@@ -1,0 +1,340 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/models/anchor.dart';
+import 'package:katalogizator/data/models/box.dart';
+import 'package:katalogizator/data/models/item.dart';
+import 'package:katalogizator/data/nfc/nfc_scanner.dart';
+import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/data/nfc/scan_mode.dart';
+import 'package:katalogizator/data/nfc/scan_outcome.dart';
+
+import 'support/fake_nfc_scanner.dart';
+
+void main() {
+  late CatalogStore store;
+  late FakeNfcScanner scanner;
+  late ScanController controller;
+  late List<ScanOutcome> outcomes;
+  late DateTime now;
+  late Anchor anchorA;
+  late Anchor anchorB;
+  late Anchor anchorC;
+  late Box boxA1;
+  late Box boxC;
+  late Box boxWithoutAnchor;
+  late Item itemInBoxA1;
+  late Item itemOnAnchorA;
+  late Item itemInBoxWithoutAnchor;
+  late Item itemWithoutAnchor;
+
+  setUp(() {
+    now = DateTime(2026, 12, 14, 12);
+    store = CatalogStore();
+    anchorA = store.addAnchor(name: 'A', nfcUid: 'G-A');
+    anchorB = store.addAnchor(name: 'B', nfcUid: 'G-B');
+    anchorC = store.addAnchor(name: 'C', nfcUid: 'G-C');
+    store.setNeighbors(anchorA.id, <String>[anchorB.id]);
+    boxA1 = store.addBox(name: 'A1', nfcUid: 'B-A1', anchorId: anchorA.id);
+    store.addBox(name: 'A2', nfcUid: 'B-A2', anchorId: anchorA.id);
+    store.addBox(name: 'B1', nfcUid: 'B-B1', anchorId: anchorB.id);
+    boxC = store.addBox(name: 'C1', nfcUid: 'B-C1', anchorId: anchorC.id);
+    boxWithoutAnchor = store.addBox(name: 'N', nfcUid: 'B-N');
+    itemInBoxA1 = store.addItem(name: 'Кеды', boxId: boxA1.id);
+    itemOnAnchorA = store.addItem(name: 'Сандалии', anchorId: anchorA.id);
+    itemInBoxWithoutAnchor =
+        store.addItem(name: 'Ботинки', boxId: boxWithoutAnchor.id);
+    itemWithoutAnchor = store.addItem(name: 'Тапки');
+    scanner = FakeNfcScanner();
+    controller = ScanController(
+      scanner: scanner,
+      store: store,
+      now: () => now,
+    );
+    outcomes = <ScanOutcome>[];
+    controller.outcomes.listen(outcomes.add);
+  });
+
+  tearDown(() async {
+    controller.dispose();
+    await scanner.close();
+  });
+
+  Future<void> scan(String uid) async {
+    scanner.scan(uid);
+    await pumpEventQueue();
+  }
+
+  group('обычный режим', () {
+    test('скан коробки открывает её карточку', () async {
+      await scan('B-C1');
+      expect(outcomes.single, isA<OpenEntityOutcome>());
+      expect((outcomes.single as OpenEntityOutcome).entity.id, boxC.id);
+    });
+
+    test('скан якоря открывает его карточку', () async {
+      await scan('G-C');
+      expect((outcomes.single as OpenEntityOutcome).entity.id, anchorC.id);
+    });
+
+    test('незнакомая метка даёт меню', () async {
+      await scan('UNKNOWN');
+      expect(outcomes.single, isA<NewTagOutcome>());
+      expect((outcomes.single as NewTagOutcome).uid, 'UNKNOWN');
+    });
+  });
+
+  group('повторы', () {
+    test('та же метка в течение 2 секунд гасится', () async {
+      await scan('B-C1');
+      now = now.add(const Duration(seconds: 1));
+      await scan('B-C1');
+      expect(outcomes, hasLength(1));
+      now = now.add(const Duration(seconds: 1));
+      await scan('B-C1');
+      expect(outcomes, hasLength(2));
+    });
+
+    test('разные метки не гасятся', () async {
+      await scan('B-C1');
+      await scan('B-B1');
+      expect(outcomes, hasLength(2));
+    });
+
+    test('во время паузы скан игнорируется и не запускает антидребезг', () async {
+      controller.pause();
+      await scan('B-C1');
+      expect(outcomes, isEmpty);
+      controller.resume();
+      await scan('B-C1');
+      expect(outcomes, hasLength(1));
+    });
+  });
+
+  group('определение соседей', () {
+    test('скан известного соседа — подтверждение', () async {
+      expect(controller.startNeighbors(anchorA.id), isTrue);
+      await scan('G-B');
+      final NeighborsScanOutcome o = outcomes.single as NeighborsScanOutcome;
+      expect(o.kind, NeighborEventKind.confirmed);
+      expect(o.anchor!.id, anchorB.id);
+      expect(controller.mode, NeighborsScanMode(anchorA.id));
+    });
+
+    test('скан нового якоря добавляет соседа симметрично', () async {
+      controller.startNeighbors(anchorA.id);
+      await scan('G-C');
+      final NeighborsScanOutcome o = outcomes.single as NeighborsScanOutcome;
+      expect(o.kind, NeighborEventKind.added);
+      expect(o.anchor!.id, anchorC.id);
+      expect(store.anchorById(anchorA.id)!.neighborIds, contains(anchorC.id));
+      expect(store.anchorById(anchorC.id)!.neighborIds, contains(anchorA.id));
+    });
+
+    test('скан коробки с якорем — как скан её якоря', () async {
+      controller.startNeighbors(anchorA.id);
+      await scan('B-C1');
+      final NeighborsScanOutcome o = outcomes.single as NeighborsScanOutcome;
+      expect(o.kind, NeighborEventKind.added);
+      expect(o.anchor!.id, anchorC.id);
+      expect(o.box!.id, boxC.id);
+      expect(store.anchorById(anchorA.id)!.neighborIds, contains(anchorC.id));
+      expect(store.anchorById(anchorC.id)!.neighborIds, contains(anchorA.id));
+    });
+
+    test('скан коробки без якоря ничего не меняет', () async {
+      controller.startNeighbors(anchorA.id);
+      await scan('B-N');
+      final NeighborsScanOutcome o = outcomes.single as NeighborsScanOutcome;
+      expect(o.kind, NeighborEventKind.boxWithoutAnchor);
+      expect(o.box!.id, boxWithoutAnchor.id);
+      expect(store.anchorById(anchorA.id)!.neighborIds, <String>[anchorB.id]);
+    });
+
+    test('незнакомая метка — неприменимо', () async {
+      controller.startNeighbors(anchorA.id);
+      await scan('UNKNOWN');
+      expect(
+        (outcomes.single as NeighborsScanOutcome).kind,
+        NeighborEventKind.unknownTag,
+      );
+    });
+
+    test('скан самого якоря не добавляет его соседом самому себе', () async {
+      controller.startNeighbors(anchorA.id);
+      await scan('G-A');
+      final NeighborsScanOutcome o = outcomes.single as NeighborsScanOutcome;
+      expect(o.kind, NeighborEventKind.selfRead);
+      expect(store.anchorById(anchorA.id)!.neighborIds, <String>[anchorB.id]);
+    });
+
+    test('коробка самого якоря — тоже неприменимо', () async {
+      controller.startNeighbors(anchorA.id);
+      await scan('B-A1');
+      final NeighborsScanOutcome o = outcomes.single as NeighborsScanOutcome;
+      expect(o.kind, NeighborEventKind.selfRead);
+      expect(o.box!.id, boxA1.id);
+      expect(store.anchorById(anchorA.id)!.neighborIds, <String>[anchorB.id]);
+    });
+
+    test('режим остаётся до stopMode', () async {
+      controller.startNeighbors(anchorA.id);
+      await scan('G-B');
+      expect(controller.mode, NeighborsScanMode(anchorA.id));
+      controller.stopMode();
+      expect(controller.mode, const NormalScanMode());
+    });
+  });
+
+  group('режим поиска', () {
+    test('без якоря поиск недоступен', () {
+      expect(controller.canSearch(itemWithoutAnchor.id), isFalse);
+      expect(controller.startSearch(itemWithoutAnchor.id), isFalse);
+      expect(controller.canSearch(itemInBoxWithoutAnchor.id), isFalse);
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('скан коробки цели — бинго, режим завершается', () async {
+      expect(controller.startSearch(itemInBoxA1.id), isTrue);
+      await scan('B-A1');
+      final SearchScanOutcome o = outcomes.single as SearchScanOutcome;
+      expect(o.heat, SearchHeat.bingo);
+      expect(o.scanned!.id, boxA1.id);
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('скан якоря коробки цели — горячо', () async {
+      controller.startSearch(itemInBoxA1.id);
+      await scan('G-A');
+      expect((outcomes.single as SearchScanOutcome).heat, SearchHeat.hot);
+    });
+
+    test('скан соседнего якоря — тепло', () async {
+      controller.startSearch(itemInBoxA1.id);
+      await scan('G-B');
+      expect((outcomes.single as SearchScanOutcome).heat, SearchHeat.warm);
+    });
+
+    test('чужой якорь — холодно', () async {
+      controller.startSearch(itemInBoxA1.id);
+      await scan('G-C');
+      expect((outcomes.single as SearchScanOutcome).heat, SearchHeat.cold);
+    });
+
+    test('иная коробка оценивается по её якорю', () async {
+      controller.startSearch(itemInBoxA1.id);
+      await scan('B-A2');
+      expect((outcomes.last as SearchScanOutcome).heat, SearchHeat.hot);
+      await scan('B-B1');
+      expect((outcomes.last as SearchScanOutcome).heat, SearchHeat.warm);
+      await scan('B-C1');
+      expect((outcomes.last as SearchScanOutcome).heat, SearchHeat.cold);
+      await scan('B-N');
+      expect((outcomes.last as SearchScanOutcome).heat, SearchHeat.miss);
+    });
+
+    test('незнакомая метка — промах', () async {
+      controller.startSearch(itemInBoxA1.id);
+      await scan('UNKNOWN');
+      final SearchScanOutcome o = outcomes.single as SearchScanOutcome;
+      expect(o.heat, SearchHeat.miss);
+      expect(o.scanned, isNull);
+    });
+
+    test('вещь на якоре: скан её якоря — бинго', () async {
+      controller.startSearch(itemOnAnchorA.id);
+      await scan('G-A');
+      final SearchScanOutcome o = outcomes.single as SearchScanOutcome;
+      expect(o.heat, SearchHeat.bingo);
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('вещь на якоре: коробка этого якоря — горячо', () async {
+      controller.startSearch(itemOnAnchorA.id);
+      await scan('B-A2');
+      expect((outcomes.single as SearchScanOutcome).heat, SearchHeat.hot);
+    });
+
+    test('скан получает время для журнала', () async {
+      controller.startSearch(itemInBoxA1.id);
+      now = now.add(const Duration(seconds: 5));
+      await scan('G-C');
+      expect((outcomes.last as SearchScanOutcome).time, now);
+    });
+
+    test('после stopMode скан работает как обычный', () async {
+      controller.startSearch(itemInBoxA1.id);
+      controller.stopMode();
+      expect(controller.mode, const NormalScanMode());
+      await scan('B-C1');
+      expect(outcomes.single, isA<OpenEntityOutcome>());
+    });
+  });
+
+  group('привязка', () {
+    test('скан известной коробки привязывает сразу и завершает режим', () async {
+      expect(controller.startBinding(itemOnAnchorA.id), isTrue);
+      await scan('B-C1');
+      final BindingBoxOutcome o = outcomes.single as BindingBoxOutcome;
+      expect(o.box.id, boxC.id);
+      final Item item = store.itemById(itemOnAnchorA.id)!;
+      expect(item.boxId, boxC.id);
+      expect(item.anchorId, isNull);
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('скан якоря спрашивает, привязка — по completeBinding', () async {
+      controller.startBinding(itemInBoxA1.id);
+      await scan('G-C');
+      final BindingAnchorAskOutcome o =
+          outcomes.single as BindingAnchorAskOutcome;
+      expect(o.anchor.id, anchorC.id);
+      final Item unchanged = store.itemById(itemInBoxA1.id)!;
+      expect(unchanged.boxId, boxA1.id);
+      expect(unchanged.anchorId, isNull);
+      expect(controller.mode, BindingScanMode(itemInBoxA1.id));
+      controller.completeBinding(anchorC);
+      final Item bound = store.itemById(itemInBoxA1.id)!;
+      expect(bound.anchorId, anchorC.id);
+      expect(bound.boxId, isNull);
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('незнакомая метка — меню, режим остаётся', () async {
+      controller.startBinding(itemInBoxA1.id);
+      await scan('UNKNOWN');
+      expect(outcomes.single, isA<BindingUnknownTagOutcome>());
+      expect(controller.mode, BindingScanMode(itemInBoxA1.id));
+    });
+
+    test('после создания сущности completeBinding привязывает её', () {
+      controller.startBinding(itemInBoxA1.id);
+      final Box created = store.addBox(name: 'Новая', nfcUid: 'B-NEW');
+      controller.completeBinding(created);
+      expect(store.itemById(itemInBoxA1.id)!.boxId, created.id);
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('completeBinding вне режима привязки ничего не меняет', () {
+      controller.completeBinding(anchorC);
+      final Item item = store.itemById(itemInBoxA1.id)!;
+      expect(item.boxId, boxA1.id);
+      expect(item.anchorId, isNull);
+    });
+  });
+
+  test('доступность NFC прокидывается из сканера', () async {
+    scanner.availability = NfcAvailability.disabled;
+    expect(await controller.checkAvailability(), NfcAvailability.disabled);
+  });
+
+  test('при выключенном NFC режимы не запускаются', () async {
+    scanner.availability = NfcAvailability.disabled;
+    await controller.refreshAvailability();
+    expect(controller.availability, NfcAvailability.disabled);
+    expect(controller.canScan, isFalse);
+    expect(controller.startSearch(itemInBoxA1.id), isFalse);
+    expect(controller.startNeighbors(anchorA.id), isFalse);
+    expect(controller.startBinding(itemInBoxA1.id), isFalse);
+    expect(controller.mode, const NormalScanMode());
+  });
+}

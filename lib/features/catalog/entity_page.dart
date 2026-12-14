@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/scan_feedback.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
+import '../../data/nfc/scan_controller.dart';
+import '../../data/nfc/scan_mode.dart';
+import '../../data/nfc/scan_outcome.dart';
 import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'catalog_page.dart';
@@ -16,6 +22,7 @@ import 'entity_card.dart';
 import 'entity_icons.dart';
 import 'item_tags.dart';
 import 'neighbors_page.dart';
+import 'new_entity_sheet.dart';
 
 /// Единый экран карточки сущности: вещи, коробки или якоря.
 ///
@@ -31,6 +38,7 @@ class EntityPage extends StatefulWidget {
     this.nfcUid,
     this.photoService,
     this.storageMode = PhotoStorageMode.database,
+    this.onCreated,
   });
 
   /// Сущность для правки. `null` — заводим новую.
@@ -52,24 +60,44 @@ class EntityPage extends StatefulWidget {
   /// Куда сохранять новые фото.
   final PhotoStorageMode storageMode;
 
+  /// Вызывается, когда черновик впервые получил имя и сущность создана.
+  ///
+  /// Нужен режиму привязки: новая сущность сразу привязывается к вещи.
+  final ValueChanged<Entity>? onCreated;
+
   @override
   State<EntityPage> createState() => _EntityPageState();
 }
 
 class _EntityPageState extends State<EntityPage> {
   late final CatalogStore _store = context.read<CatalogStore>();
+  late final ScanController _scan = context.read<ScanController>();
   final TextEditingController _draftName = TextEditingController();
+  final List<SearchScanOutcome> _journal = <SearchScanOutcome>[];
+  final ScanFeedback _feedback = const ScanFeedback();
+  StreamSubscription<ScanOutcome>? _outcomes;
   String? _id;
   bool _justCreated = false;
+  bool _journalOpen = false;
+  bool _bindingStarted = false;
 
   @override
   void initState() {
     super.initState();
     _id = widget.entityId;
+    _outcomes = _scan.outcomes.listen(_onOutcome);
   }
 
   @override
   void dispose() {
+    _outcomes?.cancel();
+    final ScanMode mode = _scan.mode;
+    final String? id = _id;
+    if (id != null &&
+        ((mode is SearchScanMode && mode.itemId == id) ||
+            (mode is BindingScanMode && mode.itemId == id))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scan.stopMode());
+    }
     _draftName.dispose();
     super.dispose();
   }
@@ -108,6 +136,153 @@ class _EntityPageState extends State<EntityPage> {
       _id = id;
       _justCreated = true;
     });
+    final Entity? created = _store.entityById(id);
+    if (created != null) {
+      widget.onCreated?.call(created);
+    }
+  }
+
+  void _onOutcome(ScanOutcome outcome) {
+    if (!mounted) {
+      return;
+    }
+    if (outcome is SearchScanOutcome) {
+      if (!_journalOpen) {
+        return;
+      }
+      setState(() {
+        _journal.insert(0, outcome);
+        if (_journal.length > 20) {
+          _journal.removeRange(20, _journal.length);
+        }
+      });
+      unawaited(_feedback.play(outcome.heat));
+      return;
+    }
+    if (!_bindingStarted) {
+      return;
+    }
+    if (outcome is BindingBoxOutcome) {
+      _bindingStarted = false;
+      _showSnack(AppLocalizations.of(context).itemBoundToBox(outcome.box.name));
+    } else if (outcome is BindingAnchorAskOutcome) {
+      unawaited(_askAnchorBinding(outcome.anchor));
+    } else if (outcome is BindingUnknownTagOutcome) {
+      unawaited(_createForBinding(outcome.uid));
+    }
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _startSearch(Item item) {
+    if (!_scan.startSearch(item.id)) {
+      return;
+    }
+    setState(() {
+      _journal.clear();
+      _journalOpen = true;
+    });
+  }
+
+  void _startBinding(Item item) {
+    if (!_scan.startBinding(item.id)) {
+      return;
+    }
+    _bindingStarted = true;
+  }
+
+  Future<void> _askAnchorBinding(Anchor anchor) async {
+    if (!mounted) {
+      return;
+    }
+    _scan.pause();
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool confirmed = await _confirm(
+      title: l10n.bindToAnchorTitle,
+      message: l10n.bindToAnchorMessage(anchor.name),
+      confirm: l10n.bindToAnchorConfirm,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (confirmed) {
+      _bindingStarted = false;
+      _scan.completeBinding(anchor);
+      _showSnack(AppLocalizations.of(context).itemBoundToAnchor(anchor.name));
+    } else {
+      _scan.resume();
+    }
+  }
+
+  Future<void> _createForBinding(String uid) async {
+    if (!mounted) {
+      return;
+    }
+    // Пока открыто меню и карточка новой сущности, сканы не обрабатываем.
+    _scan.pause();
+    final EntityKind? kind = await showNewTagMenu(context);
+    if (!mounted) {
+      return;
+    }
+    if (kind == null) {
+      _scan.resume();
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EntityPage(
+          newKind: kind,
+          nfcUid: uid,
+          photoService: widget.photoService,
+          storageMode: widget.storageMode,
+          onCreated: (Entity entity) {
+            _bindingStarted = false;
+            _scan.completeBinding(entity);
+          },
+        ),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    // Вернулись, не создав сущность, — режим привязки продолжается (FR-146).
+    final ScanMode mode = _scan.mode;
+    if (mode is BindingScanMode && mode.itemId == _id) {
+      _scan.resume();
+    }
+  }
+
+  Future<void> _handleBackDuringSearch() async {
+    if (!mounted) {
+      return;
+    }
+    final ScanMode mode = _scan.mode;
+    if (mode is! SearchScanMode || mode.itemId != _id) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+    _scan.pause();
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool confirmed = await _confirm(
+      title: l10n.searchExitTitle,
+      message: l10n.searchExitMessage,
+      confirm: l10n.searchExitConfirm,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (confirmed) {
+      _scan.stopMode();
+      Navigator.of(context).pop();
+    } else {
+      _scan.resume();
+    }
   }
 
   /// Предустановка могла устареть: коробку или якорь успели удалить.
@@ -249,6 +424,7 @@ class _EntityPageState extends State<EntityPage> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
+    final ScanController scan = context.watch<ScanController>();
     final Entity? entity = _id == null ? null : store.entityById(_id!);
     if (_id != null && entity == null) {
       // Сущность удалили, пока карточка была открыта: уходим из неё.
@@ -260,7 +436,20 @@ class _EntityPageState extends State<EntityPage> {
       return const Scaffold(body: SizedBox.shrink());
     }
 
-    return Scaffold(
+    final ScanMode mode = scan.mode;
+    final bool searching = entity != null &&
+        mode is SearchScanMode &&
+        mode.itemId == entity.id;
+
+    return PopScope(
+      canPop: !searching,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) {
+          return;
+        }
+        unawaited(_handleBackDuringSearch());
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Row(
           children: <Widget>[
@@ -284,7 +473,7 @@ class _EntityPageState extends State<EntityPage> {
                   onEmptyName: _onNameEmptied,
                   photoService: widget.photoService,
                   storageMode: widget.storageMode,
-                  footer: _footer(entity, store),
+                  footer: _footer(entity, store, scan, l10n),
                 ),
                 const SizedBox(height: 24),
                 if (entity.hasCatalog) ...<Widget>[
@@ -330,6 +519,7 @@ class _EntityPageState extends State<EntityPage> {
                 ),
               ],
             ),
+      ),
     );
   }
 
@@ -351,13 +541,21 @@ class _EntityPageState extends State<EntityPage> {
   }
 
   /// Подвал карточки зависит от вида сущности: полноту проверяет компилятор.
-  Widget _footer(Entity entity, CatalogStore store) {
+  Widget _footer(
+    Entity entity,
+    CatalogStore store,
+    ScanController scan,
+    AppLocalizations l10n,
+  ) {
     switch (entity.kind) {
       case EntityKind.item:
+        final Item item = entity as Item;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _ItemBinding(item: entity as Item, store: store),
+            _ItemBinding(item: item, store: store),
+            const SizedBox(height: 12),
+            _nfcControls(item, scan, l10n),
             const SizedBox(height: 8),
             ItemTags(item: entity),
           ],
@@ -367,6 +565,125 @@ class _EntityPageState extends State<EntityPage> {
       case EntityKind.anchor:
         return _AnchorNeighbors(anchor: entity as Anchor, store: store);
     }
+  }
+
+  /// Кнопки NFC-режимов карточки вещи и журнал поиска (FR-132…FR-150).
+  Widget _nfcControls(
+    Item item,
+    ScanController scan,
+    AppLocalizations l10n,
+  ) {
+    final ScanMode mode = scan.mode;
+    final bool search = mode is SearchScanMode && mode.itemId == item.id;
+    final bool binding = mode is BindingScanMode && mode.itemId == item.id;
+    final bool ready = scan.canScan && item.name.trim().isNotEmpty;
+    final Widget buttons;
+    if (search) {
+      buttons = FilledButton.icon(
+        key: const ValueKey<String>('finish-search-button'),
+        style: FilledButton.styleFrom(
+          backgroundColor: Colors.green,
+          foregroundColor: Colors.white,
+        ),
+        onPressed: () => scan.stopMode(),
+        icon: const Icon(Icons.stop_circle_outlined),
+        label: Text(l10n.searchFinish),
+      );
+    } else {
+      buttons = Row(
+        children: <Widget>[
+          Expanded(
+            child: FilledButton.tonalIcon(
+              key: const ValueKey<String>('item-find-button'),
+              onPressed: ready && !binding && scan.canSearch(item.id)
+                  ? () => _startSearch(item)
+                  : null,
+              icon: const Icon(Icons.search),
+              label: Text(l10n.itemFind),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.icon(
+              key: const ValueKey<String>('item-bind-button'),
+              onPressed: ready && !binding ? () => _startBinding(item) : null,
+              icon: const Icon(Icons.link),
+              label: Text(l10n.itemBind),
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        buttons,
+        if (_journal.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 12),
+          for (final SearchScanOutcome entry in _journal)
+            _SearchJournalRow(entry: entry, l10n: l10n),
+        ],
+      ],
+    );
+  }
+}
+
+/// Строка журнала поиска: пиктограмма, название или UID, вердикт и время.
+class _SearchJournalRow extends StatelessWidget {
+  const _SearchJournalRow({required this.entry, required this.l10n});
+
+  final SearchScanOutcome entry;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final Entity? scanned = entry.scanned;
+    final String name = scanned == null
+        ? l10n.searchUnknownTag
+        : (scanned.name.trim().isEmpty ? entry.uid : scanned.name);
+    final IconData icon = scanned == null
+        ? Icons.help_outline
+        : entityKindIcon(scanned.kind);
+    final String verdict;
+    final Color color;
+    switch (entry.heat) {
+      case SearchHeat.bingo:
+        verdict = l10n.searchBingo;
+        color = Colors.green;
+      case SearchHeat.hot:
+        verdict = l10n.searchHot;
+        color = Colors.orange;
+      case SearchHeat.warm:
+        verdict = l10n.searchWarm;
+        color = Colors.amber;
+      case SearchHeat.cold:
+        verdict = l10n.searchCold;
+        color = Colors.blue;
+      case SearchHeat.miss:
+        verdict = l10n.searchMiss;
+        color = Colors.grey;
+    }
+    final DateTime time = entry.time;
+    final String clock = '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}:'
+        '${time.second.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: 18),
+          const SizedBox(width: 6),
+          Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: 8),
+          Text(
+            verdict,
+            style: TextStyle(color: color, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(width: 8),
+          Text(clock, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    );
   }
 }
 

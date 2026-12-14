@@ -260,4 +260,125 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nameTaken => 'This name already exists';
+
+  @override
+  String get itemFind => 'Find';
+
+  @override
+  String get itemBind => 'Bind';
+
+  @override
+  String get searchFinish => 'Finish search';
+
+  @override
+  String get searchExitTitle => 'Finish search?';
+
+  @override
+  String get searchExitMessage => 'The search will be stopped.';
+
+  @override
+  String get searchExitConfirm => 'Finish';
+
+  @override
+  String get searchUnknownTag => 'unknown tag';
+
+  @override
+  String get searchBingo => 'Bingo';
+
+  @override
+  String get searchHot => 'Hot';
+
+  @override
+  String get searchWarm => 'Warm';
+
+  @override
+  String get searchCold => 'Cold';
+
+  @override
+  String get searchMiss => 'Miss';
+
+  @override
+  String itemBoundToBox(String name) {
+    return 'Bound to box \"$name\"';
+  }
+
+  @override
+  String itemBoundToAnchor(String name) {
+    return 'Bound to anchor \"$name\"';
+  }
+
+  @override
+  String get bindToAnchorTitle => 'Bind to anchor?';
+
+  @override
+  String bindToAnchorMessage(String name) {
+    return 'The item will be bound to the anchor \"$name\"; the box will be cleared.';
+  }
+
+  @override
+  String get bindToAnchorConfirm => 'Bind';
+
+  @override
+  String get nfcDisabled => 'NFC is off. Turn it on in the phone settings.';
+
+  @override
+  String get neighborsStart => 'Start defining neighbors';
+
+  @override
+  String get neighborsFinish => 'Finish defining neighbors';
+
+  @override
+  String get neighborsStopTitle => 'Stop defining neighbors?';
+
+  @override
+  String get neighborsStopConfirm => 'Stop';
+
+  @override
+  String neighborsLogAnchorConfirmed(String name) {
+    return 'anchor \"$name\" — confirmed ✓';
+  }
+
+  @override
+  String neighborsLogAnchorAdded(String name) {
+    return 'anchor \"$name\" — added +';
+  }
+
+  @override
+  String neighborsLogBoxConfirmed(String box, String anchor) {
+    return 'box \"$box\" → anchor \"$anchor\" — confirmed ✓';
+  }
+
+  @override
+  String neighborsLogBoxAdded(String box, String anchor) {
+    return 'box \"$box\" → anchor \"$anchor\" — added +';
+  }
+
+  @override
+  String neighborsLogBoxWithoutAnchor(String name) {
+    return 'box \"$name\" — no anchor';
+  }
+
+  @override
+  String get neighborsLogUnknown => 'unknown tag — (not applicable)';
+
+  @override
+  String neighborsLogSelfAnchor(String name) {
+    return 'anchor \"$name\" — reading itself (not applicable)';
+  }
+
+  @override
+  String neighborsLogSelfBox(String box, String anchor) {
+    return 'box \"$box\" → anchor \"$anchor\" — reading itself (not applicable)';
+  }
+
+  @override
+  String get neighborsDeleteTitle => 'Remove neighbor?';
+
+  @override
+  String neighborsDeleteMessage(String name) {
+    return 'Remove \"$name\" from the neighbors?';
+  }
+
+  @override
+  String get neighborsDeleteConfirm => 'Remove';
 }

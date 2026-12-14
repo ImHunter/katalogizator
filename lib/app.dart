@@ -1,23 +1,151 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_settings.dart';
+import 'core/settings/settings_storage.dart';
 import 'core/theme.dart';
+import 'data/models/entity.dart';
+import 'data/nfc/nfc_scanner.dart';
+import 'data/nfc/scan_controller.dart';
+import 'data/nfc/scan_outcome.dart';
+import 'data/photo_service.dart';
 import 'features/catalog/catalog_page.dart';
+import 'features/catalog/entity_page.dart';
+import 'features/catalog/new_entity_sheet.dart';
 import 'l10n/app_localizations.dart';
 
 /// Корневой виджет приложения.
 ///
-/// Здесь только склейка: тема, локаль, делегаты локализации и домашний экран.
-class KatalogizatorApp extends StatelessWidget {
+/// Здесь только склейка: тема, локаль, делегаты локализации и общий приём
+/// обычных сканов — открыть карточку отсканированной коробки или якоря либо
+/// предложить завести незнакомую метку (FR-83, FR-84, FR-122).
+class KatalogizatorApp extends StatefulWidget {
   const KatalogizatorApp({super.key});
+
+  @override
+  State<KatalogizatorApp> createState() => _KatalogizatorAppState();
+}
+
+class _KatalogizatorAppState extends State<KatalogizatorApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+  final PhotoService _photoService = PhotoService();
+  ScanController? _scan;
+  _ScanPauseObserver? _pauseObserver;
+  StreamSubscription<ScanOutcome>? _outcomes;
+  bool _nfcNoticeShown = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ScanController scan = context.read<ScanController>();
+    if (_scan == scan) {
+      return;
+    }
+    _scan?.removeListener(_onScanChanged);
+    _outcomes?.cancel();
+    _scan = scan;
+    _pauseObserver = _ScanPauseObserver(scan);
+    scan.addListener(_onScanChanged);
+    _outcomes = scan.outcomes.listen(_onOutcome);
+    // Состояние NFC уже могло быть проверено до первого кадра.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onScanChanged());
+  }
+
+  @override
+  void dispose() {
+    _outcomes?.cancel();
+    _scan?.removeListener(_onScanChanged);
+    super.dispose();
+  }
+
+  void _onScanChanged() {
+    final NfcAvailability? availability = _scan?.availability;
+    if (availability == NfcAvailability.disabled) {
+      if (_nfcNoticeShown) {
+        return;
+      }
+      _nfcNoticeShown = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final BuildContext? context = _messengerKey.currentContext;
+        if (context == null || !mounted) {
+          return;
+        }
+        final AppLocalizations l10n = AppLocalizations.of(context);
+        _messengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(l10n.nfcDisabled)),
+        );
+      });
+    } else if (availability != null) {
+      _nfcNoticeShown = false;
+    }
+  }
+
+  void _onOutcome(ScanOutcome outcome) {
+    if (outcome is OpenEntityOutcome) {
+      unawaited(_openEntity(outcome.entity));
+    } else if (outcome is NewTagOutcome) {
+      unawaited(_createFromTag(outcome.uid));
+    }
+  }
+
+  Future<void> _openEntity(Entity entity) async {
+    final NavigatorState? navigator = _navigatorKey.currentState;
+    if (navigator == null) {
+      return;
+    }
+    final PhotoStorageMode storageMode =
+        context.read<AppSettings>().photoStorage;
+    await navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EntityPage(
+          entityId: entity.id,
+          photoService: _photoService,
+          storageMode: storageMode,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _createFromTag(String uid) async {
+    final ScanController? scan = _scan;
+    final NavigatorState? navigator = _navigatorKey.currentState;
+    final BuildContext? context = navigator?.overlay?.context;
+    if (scan == null || navigator == null || context == null) {
+      return;
+    }
+    scan.pause();
+    final EntityKind? kind = await showNewTagMenu(context);
+    scan.resume();
+    if (kind == null || !mounted) {
+      return;
+    }
+    final PhotoStorageMode storageMode =
+        this.context.read<AppSettings>().photoStorage;
+    await navigator.push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EntityPage(
+          newKind: kind,
+          nfcUid: uid,
+          photoService: _photoService,
+          storageMode: storageMode,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final AppSettings settings = context.watch<AppSettings>();
 
     return MaterialApp(
-      onGenerateTitle: (BuildContext context) => AppLocalizations.of(context).appTitle,
+      navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _messengerKey,
+      onGenerateTitle: (BuildContext context) =>
+          AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
@@ -26,7 +154,39 @@ class KatalogizatorApp extends StatelessWidget {
       locale: settings.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      navigatorObservers: <NavigatorObserver>[
+        ?_pauseObserver,
+      ],
       home: const CatalogPage(),
     );
+  }
+}
+
+/// Диалоги, меню и нижние шторки — это `PopupRoute`: пока они открыты, сканы
+/// не обрабатываются.
+class _ScanPauseObserver extends NavigatorObserver {
+  _ScanPauseObserver(this._scan);
+
+  final ScanController _scan;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PopupRoute) {
+      _scan.pause();
+    }
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PopupRoute) {
+      _scan.resume();
+    }
+  }
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route is PopupRoute) {
+      _scan.resume();
+    }
   }
 }

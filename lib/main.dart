@@ -9,6 +9,8 @@ import 'core/settings/prefs_settings_storage.dart';
 import 'data/catalog_store.dart';
 import 'data/db/app_database.dart';
 import 'data/db/catalog_persistence.dart';
+import 'data/nfc/flutter_nfc_kit_scanner.dart';
+import 'data/nfc/scan_controller.dart';
 
 /// Слушатель жизненного цикла живёт всё приложение.
 // ignore: unused_element
@@ -28,9 +30,17 @@ Future<void> main() async {
   );
   await settings.load();
 
+  // Сканер работает с момента запуска приложения (FR-82).
+  final ScanController scanController = ScanController(
+    scanner: const FlutterNfcKitScanner(),
+    store: store,
+  );
+  await scanController.refreshAvailability();
+
   // Перед уходом в фон дописываем то, что ещё в очереди.
   _lifecycle = AppLifecycleListener(
     onPause: () => unawaited(store.flush()),
+    onResume: () => unawaited(scanController.refreshAvailability()),
   );
 
   runApp(
@@ -38,6 +48,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider<AppSettings>.value(value: settings),
         ChangeNotifierProvider<CatalogStore>.value(value: store),
+        ChangeNotifierProvider<ScanController>.value(value: scanController),
       ],
       child: const KatalogizatorApp(),
     ),

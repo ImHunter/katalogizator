@@ -5,12 +5,21 @@ import 'package:provider/provider.dart';
 import 'package:katalogizator/app.dart';
 import 'package:katalogizator/core/app_settings.dart';
 import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/nfc/scan_controller.dart';
+
+import 'support/fake_nfc_scanner.dart';
 
 Widget _buildApp(CatalogStore store) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
       ChangeNotifierProvider<CatalogStore>.value(value: store),
+      ChangeNotifierProvider<ScanController>(
+        create: (_) => ScanController(
+          scanner: FakeNfcScanner(),
+          store: store,
+        ),
+      ),
     ],
     child: const KatalogizatorApp(),
   );

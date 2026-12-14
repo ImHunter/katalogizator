@@ -260,4 +260,125 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get nameTaken => 'Такое название уже есть';
+
+  @override
+  String get itemFind => 'Найти';
+
+  @override
+  String get itemBind => 'Привязать';
+
+  @override
+  String get searchFinish => 'Завершить поиск';
+
+  @override
+  String get searchExitTitle => 'Завершить поиск?';
+
+  @override
+  String get searchExitMessage => 'Поиск будет завершён.';
+
+  @override
+  String get searchExitConfirm => 'Завершить';
+
+  @override
+  String get searchUnknownTag => 'неизвестная метка';
+
+  @override
+  String get searchBingo => 'Бинго';
+
+  @override
+  String get searchHot => 'Горячо';
+
+  @override
+  String get searchWarm => 'Тепло';
+
+  @override
+  String get searchCold => 'Холодно';
+
+  @override
+  String get searchMiss => 'Промах';
+
+  @override
+  String itemBoundToBox(String name) {
+    return 'Привязано к коробке «$name»';
+  }
+
+  @override
+  String itemBoundToAnchor(String name) {
+    return 'Привязано к якорю «$name»';
+  }
+
+  @override
+  String get bindToAnchorTitle => 'Привязать к якорю?';
+
+  @override
+  String bindToAnchorMessage(String name) {
+    return 'Вещь будет привязана к якорю «$name», коробка снимется.';
+  }
+
+  @override
+  String get bindToAnchorConfirm => 'Привязать';
+
+  @override
+  String get nfcDisabled => 'NFC выключен. Включите его в настройках телефона.';
+
+  @override
+  String get neighborsStart => 'Начать определение соседей';
+
+  @override
+  String get neighborsFinish => 'Завершить определение соседей';
+
+  @override
+  String get neighborsStopTitle => 'Прекратить определение соседей?';
+
+  @override
+  String get neighborsStopConfirm => 'Прекратить';
+
+  @override
+  String neighborsLogAnchorConfirmed(String name) {
+    return 'якорь «$name» — подтверждён ✓';
+  }
+
+  @override
+  String neighborsLogAnchorAdded(String name) {
+    return 'якорь «$name» — добавлен +';
+  }
+
+  @override
+  String neighborsLogBoxConfirmed(String box, String anchor) {
+    return 'коробка «$box» → якорь «$anchor» — подтверждён ✓';
+  }
+
+  @override
+  String neighborsLogBoxAdded(String box, String anchor) {
+    return 'коробка «$box» → якорь «$anchor» — добавлен +';
+  }
+
+  @override
+  String neighborsLogBoxWithoutAnchor(String name) {
+    return 'коробка «$name» — без якоря';
+  }
+
+  @override
+  String get neighborsLogUnknown => 'неизвестная метка — (неприменимо)';
+
+  @override
+  String neighborsLogSelfAnchor(String name) {
+    return 'якорь «$name» — чтение самого себя (неприменимо)';
+  }
+
+  @override
+  String neighborsLogSelfBox(String box, String anchor) {
+    return 'коробка «$box» → якорь «$anchor» — чтение самого себя (неприменимо)';
+  }
+
+  @override
+  String get neighborsDeleteTitle => 'Удалить соседа?';
+
+  @override
+  String neighborsDeleteMessage(String name) {
+    return 'Убрать из соседей «$name»?';
+  }
+
+  @override
+  String get neighborsDeleteConfirm => 'Удалить';
 }

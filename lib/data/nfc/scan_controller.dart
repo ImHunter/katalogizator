@@ -1,0 +1,371 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../catalog_store.dart';
+import '../models/anchor.dart';
+import '../models/box.dart';
+import '../models/entity.dart';
+import '../models/item.dart';
+import 'nfc_scanner.dart';
+import 'scan_mode.dart';
+import 'scan_outcome.dart';
+
+/// Обработка всех NFC-сканов приложения.
+///
+/// Держит текущий режим (FR-150), гасит повтор одной и той же метки за
+/// 2 секунды (FR-151) и отдаёт результат скана экрану через [outcomes].
+class ScanController extends ChangeNotifier {
+  ScanController({
+    required this.scanner,
+    required this.store,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
+    _subscription = scanner.uids.listen(_onUid);
+  }
+
+  /// Окно подавления повтора той же метки (FR-151).
+  static const Duration repeatWindow = Duration(seconds: 2);
+
+  final NfcScanner scanner;
+  final CatalogStore store;
+  final DateTime Function() _now;
+  late final StreamSubscription<String> _subscription;
+  final StreamController<ScanOutcome> _outcomes =
+      StreamController<ScanOutcome>.broadcast();
+  final Map<String, DateTime> _lastAccepted = <String, DateTime>{};
+
+  ScanMode _mode = const NormalScanMode();
+  int _pauseDepth = 0;
+  NfcAvailability? _availability;
+
+  /// Текущий режим обработки сканов.
+  ScanMode get mode => _mode;
+
+  /// Сканы временно игнорируются (открыт диалог, меню или новая карточка).
+  bool get isPaused => _pauseDepth > 0;
+
+  /// Результаты обработанных сканов для экрана.
+  Stream<ScanOutcome> get outcomes => _outcomes.stream;
+
+  /// Доступность NFC на устройстве (FR-54, FR-55).
+  Future<NfcAvailability> checkAvailability() => scanner.checkAvailability();
+
+  /// Последнее известное состояние NFC; `null` — ещё не проверяли.
+  NfcAvailability? get availability => _availability;
+
+  /// Можно ли сейчас пользоваться сканированием.
+  bool get canScan =>
+      _availability != NfcAvailability.disabled &&
+      _availability != NfcAvailability.notSupported;
+
+  /// Перепроверяет доступность NFC (при запуске и при возврате в приложение).
+  Future<void> refreshAvailability() async {
+    final NfcAvailability next;
+    try {
+      next = await scanner.checkAvailability();
+    } on Object {
+      return;
+    }
+    if (next == _availability) {
+      return;
+    }
+    _availability = next;
+    notifyListeners();
+  }
+
+  /// Временно игнорировать сканы, пока открыт диалог или меню.
+  ///
+  /// Вызовы считаются: диалог сам приостанавливает сканы, а экран может
+  /// приостановить их дополнительно на время своего сценария.
+  void pause() {
+    _pauseDepth++;
+    if (_pauseDepth == 1) {
+      notifyListeners();
+    }
+  }
+
+  /// Возобновить обработку сканов после [pause].
+  void resume() {
+    if (_pauseDepth == 0) {
+      return;
+    }
+    _pauseDepth--;
+    if (_pauseDepth == 0) {
+      notifyListeners();
+    }
+  }
+
+  /// Доступен ли поиск для вещи: у неё есть якорь напрямую или через коробку
+  /// (FR-67).
+  bool canSearch(String itemId) {
+    final Item? item = store.itemById(itemId);
+    if (item == null) {
+      return false;
+    }
+    final String? anchorId = item.boxId != null
+        ? store.boxById(item.boxId!)?.anchorId
+        : item.anchorId;
+    return anchorId != null && store.anchorById(anchorId) != null;
+  }
+
+  /// Включает режим поиска «Бинго» из карточки вещи (FR-21).
+  ///
+  /// Без якоря режим недоступен (FR-67) — возвращает `false`.
+  bool startSearch(String itemId) {
+    if (!canScan || !canSearch(itemId)) {
+      return false;
+    }
+    _setMode(SearchScanMode(itemId));
+    return true;
+  }
+
+  /// Включает режим определения соседей на экране «Соседи» (FR-136).
+  bool startNeighbors(String anchorId) {
+    if (!canScan || store.anchorById(anchorId) == null) {
+      return false;
+    }
+    _setMode(NeighborsScanMode(anchorId));
+    return true;
+  }
+
+  /// Включает режим привязки вещи (FR-143).
+  bool startBinding(String itemId) {
+    if (!canScan || store.itemById(itemId) == null) {
+      return false;
+    }
+    _setMode(BindingScanMode(itemId));
+    return true;
+  }
+
+  /// Возвращает обычный режим сканирования.
+  void stopMode() => _setMode(const NormalScanMode());
+
+  /// Завершает привязку к [entity]: «да» в вопросе про якорь или созданная
+  /// сущность из режима привязки. Режим становится обычным (FR-144…FR-146).
+  void completeBinding(Entity entity) {
+    final ScanMode mode = _mode;
+    if (mode is! BindingScanMode) {
+      return;
+    }
+    if (entity is Box) {
+      store.setItemBox(mode.itemId, entity.id);
+    } else if (entity is Anchor) {
+      store.setItemAnchor(mode.itemId, entity.id);
+    } else {
+      return;
+    }
+    _setMode(const NormalScanMode());
+  }
+
+  void _setMode(ScanMode mode) {
+    _mode = mode;
+    _pauseDepth = 0;
+    notifyListeners();
+  }
+
+  void _onUid(String uid) {
+    if (_pauseDepth > 0) {
+      return;
+    }
+    final DateTime now = _now();
+    final DateTime? last = _lastAccepted[uid];
+    if (last != null && now.difference(last) < repeatWindow) {
+      return;
+    }
+    _lastAccepted[uid] = now;
+    _pruneAccepted(now);
+    final ScanOutcome? outcome = _handle(uid);
+    if (outcome != null) {
+      _outcomes.add(outcome);
+    }
+  }
+
+  void _pruneAccepted(DateTime now) {
+    if (_lastAccepted.length < 32) {
+      return;
+    }
+    _lastAccepted.removeWhere(
+      (String _, DateTime time) => now.difference(time) >= repeatWindow,
+    );
+  }
+
+  ScanOutcome? _handle(String uid) {
+    final ScanMode mode = _mode;
+    if (mode is SearchScanMode) {
+      return _handleSearch(mode.itemId, uid);
+    }
+    if (mode is NeighborsScanMode) {
+      return _handleNeighbors(mode.anchorId, uid);
+    }
+    if (mode is BindingScanMode) {
+      return _handleBinding(mode.itemId, uid);
+    }
+    return _handleNormal(uid);
+  }
+
+  ScanOutcome _handleNormal(String uid) {
+    final Box? box = store.boxByNfcUid(uid);
+    if (box != null) {
+      return OpenEntityOutcome(box);
+    }
+    final Anchor? anchor = store.anchorByNfcUid(uid);
+    if (anchor != null) {
+      return OpenEntityOutcome(anchor);
+    }
+    return NewTagOutcome(uid);
+  }
+
+  ScanOutcome? _handleSearch(String itemId, String uid) {
+    final Item? item = store.itemById(itemId);
+    if (item == null) {
+      _setMode(const NormalScanMode());
+      return null;
+    }
+    final String? targetBoxId = item.boxId;
+    final String? targetAnchorId = targetBoxId != null
+        ? store.boxById(targetBoxId)?.anchorId
+        : item.anchorId;
+    final Anchor? targetAnchor =
+        targetAnchorId == null ? null : store.anchorById(targetAnchorId);
+    if (targetAnchor == null) {
+      _setMode(const NormalScanMode());
+      return null;
+    }
+
+    final Box? box = store.boxByNfcUid(uid);
+    Entity? scanned;
+    SearchHeat heat;
+    if (box != null) {
+      scanned = box;
+      if (box.id == targetBoxId) {
+        heat = SearchHeat.bingo;
+      } else if (box.anchorId == null) {
+        heat = SearchHeat.miss;
+      } else {
+        heat = _heatFor(targetAnchor, box.anchorId!);
+      }
+    } else {
+      final Anchor? anchor = store.anchorByNfcUid(uid);
+      if (anchor == null) {
+        heat = SearchHeat.miss;
+      } else {
+        scanned = anchor;
+        if (anchor.id == targetAnchor.id) {
+          heat = targetBoxId == null ? SearchHeat.bingo : SearchHeat.hot;
+        } else {
+          heat = _heatFor(targetAnchor, anchor.id);
+        }
+      }
+    }
+
+    final SearchScanOutcome outcome = SearchScanOutcome(
+      uid: uid,
+      heat: heat,
+      time: _now(),
+      scanned: scanned,
+    );
+    if (heat == SearchHeat.bingo) {
+      _setMode(const NormalScanMode());
+    }
+    return outcome;
+  }
+
+  /// Оценка якоря относительно якоря цели.
+  SearchHeat _heatFor(Anchor target, String anchorId) {
+    if (anchorId == target.id) {
+      return SearchHeat.hot;
+    }
+    if (target.neighborIds.contains(anchorId)) {
+      return SearchHeat.warm;
+    }
+    return SearchHeat.cold;
+  }
+
+  ScanOutcome? _handleNeighbors(String anchorId, String uid) {
+    final Anchor? current = store.anchorById(anchorId);
+    if (current == null) {
+      _setMode(const NormalScanMode());
+      return null;
+    }
+    final Box? box = store.boxByNfcUid(uid);
+    if (box != null) {
+      final String? anchorOfBox = box.anchorId;
+      final Anchor? target =
+          anchorOfBox == null ? null : store.anchorById(anchorOfBox);
+      if (target == null) {
+        return NeighborsScanOutcome(
+          kind: NeighborEventKind.boxWithoutAnchor,
+          uid: uid,
+          box: box,
+        );
+      }
+      return _neighborForAnchor(current, target, uid, box);
+    }
+    final Anchor? anchor = store.anchorByNfcUid(uid);
+    if (anchor == null) {
+      return NeighborsScanOutcome(kind: NeighborEventKind.unknownTag, uid: uid);
+    }
+    return _neighborForAnchor(current, anchor, uid, null);
+  }
+
+  NeighborsScanOutcome _neighborForAnchor(
+    Anchor current,
+    Anchor target,
+    String uid,
+    Box? box,
+  ) {
+    if (target.id == current.id) {
+      return NeighborsScanOutcome(
+        kind: NeighborEventKind.selfRead,
+        uid: uid,
+        anchor: target,
+        box: box,
+      );
+    }
+    if (current.neighborIds.contains(target.id)) {
+      return NeighborsScanOutcome(
+        kind: NeighborEventKind.confirmed,
+        uid: uid,
+        anchor: target,
+        box: box,
+      );
+    }
+    store.setNeighbors(
+      current.id,
+      <String>[...current.neighborIds, target.id],
+    );
+    return NeighborsScanOutcome(
+      kind: NeighborEventKind.added,
+      uid: uid,
+      anchor: target,
+      box: box,
+    );
+  }
+
+  ScanOutcome? _handleBinding(String itemId, String uid) {
+    final Item? item = store.itemById(itemId);
+    if (item == null) {
+      _setMode(const NormalScanMode());
+      return null;
+    }
+    final Box? box = store.boxByNfcUid(uid);
+    if (box != null) {
+      store.setItemBox(item.id, box.id);
+      _setMode(const NormalScanMode());
+      return BindingBoxOutcome(box);
+    }
+    final Anchor? anchor = store.anchorByNfcUid(uid);
+    if (anchor != null) {
+      return BindingAnchorAskOutcome(anchor);
+    }
+    return BindingUnknownTagOutcome(uid);
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    _outcomes.close();
+    super.dispose();
+  }
+}
