@@ -252,6 +252,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoSourceGallery => 'Gallery';
 
   @override
+  String get photoAdd => 'Add photo';
+
+  @override
+  String photoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Photos: $count',
+      one: 'Photo: 1',
+      zero: 'Photos: (none)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get photoPickFailed => 'Couldn\'t add the photo';
 
   @override
@@ -360,13 +375,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nfcDisabled => 'NFC is off. Turn it on in the phone settings.';
 
   @override
-  String get nfcStatusActive => 'Active';
-
-  @override
-  String get nfcStatusPaused => 'Paused';
-
-  @override
-  String get nfcStatusUnavailable => 'NFC unavailable';
+  String get nfcStatusUnavailable => 'Unavailable';
 
   @override
   String get nfcModeScanning => 'Scanning';

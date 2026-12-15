@@ -252,6 +252,23 @@ class AppLocalizationsRu extends AppLocalizations {
   String get photoSourceGallery => 'Галерея';
 
   @override
+  String get photoAdd => 'Добавить фото';
+
+  @override
+  String photoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Фото: $count',
+      many: 'Фото: $count',
+      few: 'Фото: $count',
+      one: 'Фото: 1',
+      zero: 'Фото: (нет)',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get photoPickFailed => 'Не удалось добавить фото';
 
   @override
@@ -360,13 +377,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nfcDisabled => 'NFC выключен. Включите его в настройках телефона.';
 
   @override
-  String get nfcStatusActive => 'Активен';
-
-  @override
-  String get nfcStatusPaused => 'На паузе';
-
-  @override
-  String get nfcStatusUnavailable => 'NFC недоступен';
+  String get nfcStatusUnavailable => 'Недоступен';
 
   @override
   String get nfcModeScanning => 'Сканирование';

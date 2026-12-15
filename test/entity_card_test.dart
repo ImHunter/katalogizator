@@ -39,17 +39,16 @@ String _largePhotoPath(WidgetTester tester) {
   return (image.image as FileImage).file.path;
 }
 
-Widget _wrap(CatalogStore store, Widget child) {
+Widget _wrap(CatalogStore store, Widget child, {Locale? locale}) {
   return MultiProvider(
     providers: <ChangeNotifierProvider<CatalogStore>>[
       ChangeNotifierProvider<CatalogStore>.value(value: store),
     ],
     child: MaterialApp(
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(
-        body: SingleChildScrollView(child: child),
-      ),
+      home: Scaffold(body: SingleChildScrollView(child: child)),
     ),
   );
 }
@@ -63,8 +62,9 @@ void main() {
     anchor = store.addAnchor(name: 'Левый отсек', nfcUid: 'A-1');
   });
 
-  testWidgets('карточка показывает наименование и ссылку на описание',
-      (WidgetTester tester) async {
+  testWidgets('карточка показывает наименование и ссылку на описание', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
     await tester.pumpAndSettle();
 
@@ -72,8 +72,9 @@ void main() {
     expect(find.text('add description'), findsOneWidget);
   });
 
-  testWidgets('описание вводится и сохраняется в сущности',
-      (WidgetTester tester) async {
+  testWidgets('описание вводится и сохраняется в сущности', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
     await tester.pumpAndSettle();
 
@@ -88,18 +89,16 @@ void main() {
     expect(find.text('Верхняя полка'), findsOneWidget);
   });
 
-  testWidgets('«+» добавляет фото через выбранный источник',
-      (WidgetTester tester) async {
+  testWidgets('«Добавить фото» добавляет фото через выбранный источник', (
+    WidgetTester tester,
+  ) async {
     final PhotoService service = PhotoService(
       picker: _FakePicker(),
       processor: _FakeProcessor(),
     );
 
     await tester.pumpWidget(
-      _wrap(
-        store,
-        EntityCard(entityId: anchor.id, photoService: service),
-      ),
+      _wrap(store, EntityCard(entityId: anchor.id, photoService: service)),
     );
     await tester.pumpAndSettle();
 
@@ -116,8 +115,9 @@ void main() {
     expect(store.anchorById(anchor.id)!.photos.single.isInDatabase, isTrue);
   });
 
-  testWidgets('«+» без выбора фото сообщает, что работа с фото позже',
-      (WidgetTester tester) async {
+  testWidgets('«Добавить фото» без сервиса сообщает, что работа с фото позже', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
     await tester.pumpAndSettle();
 
@@ -127,8 +127,7 @@ void main() {
     expect(find.text('Photo editing is coming later'), findsOneWidget);
   });
 
-  testWidgets('фото сущности попадают в карусель',
-      (WidgetTester tester) async {
+  testWidgets('фото сущности попадают в карусель', (WidgetTester tester) async {
     store.addPhoto(anchor.id, path: 'photos/anchor.jpg');
 
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
@@ -139,8 +138,53 @@ void main() {
     expect(find.byIcon(Icons.add_a_photo_outlined), findsOneWidget);
   });
 
-  testWidgets('при открытии крупно главное, тап по миниатюре меняет крупное',
-      (WidgetTester tester) async {
+  testWidgets('заголовок блока фото показывает количество и обновляется', (
+    WidgetTester tester,
+  ) async {
+    final PhotoService service = PhotoService(
+      picker: _FakePicker(),
+      processor: _FakeProcessor(),
+    );
+
+    await tester.pumpWidget(
+      _wrap(
+        store,
+        EntityCard(entityId: anchor.id, photoService: service),
+        locale: const Locale('ru'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Фото: (нет)'), findsOneWidget);
+    expect(find.text('Добавить фото'), findsOneWidget);
+
+    await tester.tap(find.text('Добавить фото'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Галерея'));
+    await tester.pumpAndSettle();
+
+    expect(store.anchorById(anchor.id)!.photos, hasLength(1));
+    expect(find.text('Фото: 1'), findsOneWidget);
+    expect(find.text('Фото: (нет)'), findsNothing);
+
+    store.addPhoto(anchor.id, path: 'photos/b.jpg');
+    await tester.pump();
+    expect(find.text('Фото: 2'), findsOneWidget);
+
+    await tester.longPress(find.byType(Image).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Удалить фото'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Удалить'));
+    await tester.pumpAndSettle();
+
+    expect(store.anchorById(anchor.id)!.photos, hasLength(1));
+    expect(find.text('Фото: 1'), findsOneWidget);
+  });
+
+  testWidgets('при открытии крупно главное, тап по миниатюре меняет крупное', (
+    WidgetTester tester,
+  ) async {
     store.addPhoto(anchor.id, path: 'photos/a.jpg');
     store.addPhoto(anchor.id, path: 'photos/b.jpg');
 
@@ -160,8 +204,9 @@ void main() {
     expect(store.anchorById(anchor.id)!.defaultPhoto?.path, 'photos/a.jpg');
   });
 
-  testWidgets('описание не затирает изменённое название',
-      (WidgetTester tester) async {
+  testWidgets('описание не затирает изменённое название', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
     await tester.pumpAndSettle();
 
@@ -182,8 +227,9 @@ void main() {
     expect(store.anchorById(anchor.id)!.description, 'Верхняя полка');
   });
 
-  testWidgets('описание фото задаётся из меню долгого тапа',
-      (WidgetTester tester) async {
+  testWidgets('описание фото задаётся из меню долгого тапа', (
+    WidgetTester tester,
+  ) async {
     store.addPhoto(anchor.id, path: 'photos/a.jpg');
 
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
@@ -201,8 +247,9 @@ void main() {
     expect(store.anchorById(anchor.id)!.photos.single.caption, 'чек');
   });
 
-  testWidgets('удаление фото спрашивает подтверждение',
-      (WidgetTester tester) async {
+  testWidgets('удаление фото спрашивает подтверждение', (
+    WidgetTester tester,
+  ) async {
     store.addPhoto(anchor.id, path: 'photos/a.jpg');
 
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
@@ -222,8 +269,9 @@ void main() {
     expect(store.anchorById(anchor.id)!.photos, isEmpty);
   });
 
-  testWidgets('у главного фото «Сделать главным» недоступно',
-      (WidgetTester tester) async {
+  testWidgets('у главного фото «Сделать главным» недоступно', (
+    WidgetTester tester,
+  ) async {
     store.addPhoto(anchor.id, path: 'photos/a.jpg');
     store.addPhoto(anchor.id, path: 'photos/b.jpg');
 
@@ -236,13 +284,15 @@ void main() {
     expect(find.text('Make main'), findsOneWidget);
     expect(find.text('Replace'), findsOneWidget);
     expect(find.text('Delete photo'), findsOneWidget);
-    final ListTile mainTile =
-        tester.widget<ListTile>(find.widgetWithText(ListTile, 'Make main'));
+    final ListTile mainTile = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Make main'),
+    );
     expect(mainTile.enabled, isFalse);
   });
 
-  testWidgets('у второго фото «Сделать главным» доступно и работает',
-      (WidgetTester tester) async {
+  testWidgets('у второго фото «Сделать главным» доступно и работает', (
+    WidgetTester tester,
+  ) async {
     store.addPhoto(anchor.id, path: 'photos/a.jpg');
     store.addPhoto(anchor.id, path: 'photos/b.jpg');
 
@@ -256,16 +306,14 @@ void main() {
     await tester.longPress(secondThumb);
     await tester.pumpAndSettle();
 
-    final ListTile mainTile =
-        tester.widget<ListTile>(find.widgetWithText(ListTile, 'Make main'));
+    final ListTile mainTile = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Make main'),
+    );
     expect(mainTile.enabled, isTrue);
 
     await tester.tap(find.text('Make main'));
     await tester.pumpAndSettle();
 
-    expect(
-      store.anchorById(anchor.id)!.photos.first.path,
-      'photos/b.jpg',
-    );
+    expect(store.anchorById(anchor.id)!.photos.first.path, 'photos/b.jpg');
   });
 }

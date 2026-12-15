@@ -50,12 +50,12 @@ void main() {
       find.byKey(const ValueKey<String>('nfc-status-strip')),
       findsOneWidget,
     );
-    expect(find.text('Active'), findsOneWidget);
     expect(find.text('Scanning'), findsOneWidget);
+    expect(find.text('Active'), findsNothing);
     expect(_dotColor(tester), kNfcActiveColor);
   });
 
-  testWidgets('пауза красит индикатор в жёлтый и не скрывает режим', (
+  testWidgets('пауза красит кружок жёлтым и не прячет режим', (
     WidgetTester tester,
   ) async {
     final CatalogStore store = CatalogStore();
@@ -71,20 +71,21 @@ void main() {
     await tester.pumpWidget(_wrap(scan));
     await tester.pumpAndSettle();
     expect(find.text('Bingo'), findsOneWidget);
+    expect(_dotColor(tester), kNfcActiveColor);
 
     scan.pause();
     await tester.pump();
-    expect(find.text('Paused'), findsOneWidget);
     expect(find.text('Bingo'), findsOneWidget);
+    expect(find.text('Paused'), findsNothing);
     expect(_dotColor(tester), kNfcPausedColor);
 
     scan.resume();
     await tester.pump();
-    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Bingo'), findsOneWidget);
     expect(_dotColor(tester), kNfcActiveColor);
   });
 
-  testWidgets('недоступный NFC показывается красным', (
+  testWidgets('недоступный NFC показывается красным и словом «Недоступен»', (
     WidgetTester tester,
   ) async {
     final CatalogStore store = CatalogStore();
@@ -93,23 +94,25 @@ void main() {
     addTearDown(scan.dispose);
     addTearDown(scanner.close);
 
-    await tester.pumpWidget(_wrap(scan));
+    await tester.pumpWidget(_wrap(scan, locale: const Locale('ru')));
     await tester.pump();
-    // До первой проверки состояние неизвестно — показываем «недоступен».
-    expect(find.text('NFC unavailable'), findsOneWidget);
+    // До первой проверки состояние неизвестно — показываем «Недоступен».
+    expect(find.text('Недоступен'), findsOneWidget);
+    expect(find.text('Сканирование'), findsNothing);
     expect(_dotColor(tester), kNfcUnavailableColor);
 
     scanner.availability = NfcAvailability.disabled;
     await scan.refreshAvailability();
     await tester.pump();
-    expect(find.text('NFC unavailable'), findsOneWidget);
-    expect(find.text('Scanning'), findsOneWidget);
+    expect(find.text('Недоступен'), findsOneWidget);
+    expect(find.text('Сканирование'), findsNothing);
     expect(_dotColor(tester), kNfcUnavailableColor);
 
     scanner.availability = NfcAvailability.available;
     await scan.refreshAvailability();
     await tester.pump();
-    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Недоступен'), findsNothing);
+    expect(find.text('Сканирование'), findsOneWidget);
     expect(_dotColor(tester), kNfcActiveColor);
   });
 
@@ -149,7 +152,7 @@ void main() {
     expect(find.text('Scanning'), findsOneWidget);
   });
 
-  testWidgets('русские подписи состояний и режимов', (
+  testWidgets('русские подписи режимов и недоступности', (
     WidgetTester tester,
   ) async {
     final CatalogStore store = CatalogStore();
@@ -163,7 +166,6 @@ void main() {
 
     await tester.pumpWidget(_wrap(scan, locale: const Locale('ru')));
     await tester.pumpAndSettle();
-    expect(find.text('Активен'), findsOneWidget);
     expect(find.text('Сканирование'), findsOneWidget);
 
     scan.startBinding(item.id);
@@ -186,14 +188,15 @@ void main() {
 
     scan.pause();
     await tester.pump();
-    expect(find.text('На паузе'), findsOneWidget);
+    expect(find.text('Сканирование'), findsOneWidget);
+    expect(_dotColor(tester), kNfcPausedColor);
 
     scanner.availability = NfcAvailability.disabled;
     await scan.refreshAvailability();
     await tester.pump();
-    expect(find.text('NFC недоступен'), findsOneWidget);
-    expect(find.text('На паузе'), findsNothing);
-    expect(find.text('Сканирование'), findsOneWidget);
+    expect(find.text('Недоступен'), findsOneWidget);
+    expect(find.text('Сканирование'), findsNothing);
+    expect(_dotColor(tester), kNfcUnavailableColor);
   });
 
   testWidgets('длинные подписи помещаются на узком экране', (
@@ -216,7 +219,6 @@ void main() {
     await tester.pumpWidget(_wrap(scan, locale: const Locale('ru')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Активен'), findsOneWidget);
     expect(find.text('Определение соседей'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

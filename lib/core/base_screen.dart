@@ -65,16 +65,13 @@ class _NfcStatusStrip extends StatelessWidget {
     );
     final bool available = scan.availability == NfcAvailability.available;
     final Color color;
-    final String status;
+    final String text;
     if (!available) {
       color = kNfcUnavailableColor;
-      status = l10n.nfcStatusUnavailable;
-    } else if (scan.isPaused) {
-      color = kNfcPausedColor;
-      status = l10n.nfcStatusPaused;
+      text = l10n.nfcStatusUnavailable;
     } else {
-      color = kNfcActiveColor;
-      status = l10n.nfcStatusActive;
+      color = scan.isPaused ? kNfcPausedColor : kNfcActiveColor;
+      text = _modeLabel(l10n, scan.mode);
     }
     return SizedBox(
       key: const ValueKey<String>('nfc-status-strip'),
@@ -95,15 +92,10 @@ class _NfcStatusStrip extends StatelessWidget {
               height: _dotSize,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 6),
-            Text(status, style: style, maxLines: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text('·', style: style),
-            ),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
-                _modeLabel(l10n, scan.mode),
+                text,
                 style: style,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

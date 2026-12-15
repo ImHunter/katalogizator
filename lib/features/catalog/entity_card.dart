@@ -59,11 +59,9 @@ class _EntityCardState extends State<EntityCard> {
       return const SizedBox.shrink();
     }
     final List<ItemPhoto> photos = entity.photos;
-    final int selected =
-        photos.isEmpty ? 0 : _selected.clamp(0, photos.length - 1);
-    // Главное фото — всегда первое в массиве (номер 0). Крупно может быть
-    // показано любое выбранное фото, но главное от этого не меняется.
-    final ItemPhoto? largePhoto = photos.isEmpty ? null : photos[selected];
+    final int selected = photos.isEmpty
+        ? 0
+        : _selected.clamp(0, photos.length - 1);
 
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Column(
@@ -89,57 +87,58 @@ class _EntityCardState extends State<EntityCard> {
                 _rename(store, entity, null, description: value),
           ),
         const SizedBox(height: 16),
-        if (largePhoto == null)
-          _NoPhotoPlaceholder(text: l10n.entityNoPhoto)
-        else
+        _PhotoHeader(
+          count: photos.length,
+          onAdd: () => _addPhoto(store, entity),
+        ),
+        if (photos.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 8),
           GestureDetector(
             onLongPress: () => _photoMenu(store, entity, photos, selected),
             child: AspectRatio(
               aspectRatio: 4 / 3,
               child: _Photo(
-                path: largePhoto.path,
-                bytes: largePhoto.bytes,
+                path: photos[selected].path,
+                bytes: photos[selected].bytes,
                 fit: BoxFit.cover,
               ),
             ),
           ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 76,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: photos.length + 1,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (BuildContext context, int index) {
-              if (index == photos.length) {
-                return _AddPhotoButton(onTap: () => _addPhoto(store, entity));
-              }
-              final bool isSelected = index == selected;
-              return GestureDetector(
-                onTap: () => setState(() => _selected = index),
-                onLongPress: () => _photoMenu(store, entity, photos, index),
-                child: Container(
-                  width: 70,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context).colorScheme.outlineVariant,
-                      width: isSelected ? 3 : 1,
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: photos.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (BuildContext context, int index) {
+                final bool isSelected = index == selected;
+                return GestureDetector(
+                  onTap: () => setState(() => _selected = index),
+                  onLongPress: () => _photoMenu(store, entity, photos, index),
+                  child: Container(
+                    width: 70,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isSelected
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outlineVariant,
+                        width: isSelected ? 3 : 1,
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _Photo(
+                      path: photos[index].path,
+                      bytes: photos[index].bytes,
+                      fit: BoxFit.cover,
                     ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: _Photo(
-                    path: photos[index].path,
-                    bytes: photos[index].bytes,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
+        ],
         if (widget.footer != null) ...<Widget>[
           const SizedBox(height: 16),
           widget.footer!,
@@ -259,9 +258,8 @@ class _EntityCardState extends State<EntityCard> {
       return await service.pick(source, mode: widget.storageMode);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.photoPickFailed)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.photoPickFailed)));
       }
       return null;
     }
@@ -356,10 +354,7 @@ class _EntityCardState extends State<EntityCard> {
     }
   }
 
-  Future<String?> _askText({
-    required String title,
-    required String initial,
-  }) {
+  Future<String?> _askText({required String title, required String initial}) {
     return showDialog<String>(
       context: context,
       builder: (BuildContext context) =>
@@ -517,8 +512,8 @@ class _Photo extends StatelessWidget {
         fit: fit,
         errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
             _NoPhotoPlaceholder(
-          text: AppLocalizations.of(context).entityNoPhoto,
-        ),
+              text: AppLocalizations.of(context).entityNoPhoto,
+            ),
       );
     }
     final String? filePath = path;
@@ -531,9 +526,7 @@ class _Photo extends StatelessWidget {
       File(filePath),
       fit: fit,
       errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
-          _NoPhotoPlaceholder(
-        text: AppLocalizations.of(context).entityNoPhoto,
-      ),
+          _NoPhotoPlaceholder(text: AppLocalizations.of(context).entityNoPhoto),
     );
   }
 }
@@ -576,25 +569,34 @@ class _NoPhotoPlaceholder extends StatelessWidget {
   }
 }
 
-class _AddPhotoButton extends StatelessWidget {
-  const _AddPhotoButton({required this.onTap});
+/// Заголовок блока фото: количество и кнопка добавления в одной строке.
+class _PhotoHeader extends StatelessWidget {
+  const _PhotoHeader({required this.count, required this.onAdd});
 
-  final VoidCallback onTap;
+  final int count;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colors = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        width: 70,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: colors.outlineVariant),
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            l10n.photoCount(count),
+            style: theme.textTheme.titleSmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-        child: Icon(Icons.add_a_photo_outlined, color: colors.primary),
-      ),
+        const SizedBox(width: 8),
+        TextButton.icon(
+          onPressed: onAdd,
+          icon: const Icon(Icons.add_a_photo_outlined),
+          label: Text(l10n.photoAdd),
+        ),
+      ],
     );
   }
 }

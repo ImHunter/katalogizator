@@ -146,6 +146,19 @@
     "photoConversionClose":  "Close",
     "photoSourceCamera":  "Camera",
     "photoSourceGallery":  "Gallery",
+    "photoAdd":  "Add photo",
+    "@photoAdd":  {
+                      "description":  "Button label in the photo block header"
+                  },
+    "photoCount":  "{count, plural, =0{Photos: (none)} one{Photo: 1} other{Photos: {count}}}",
+    "@photoCount":  {
+                        "description":  "Photo block header with the number of photos",
+                        "placeholders":  {
+                                             "count":  {
+                                                           "type":  "int"
+                                                       }
+                                         }
+                    },
     "photoPickFailed":  "Couldn\u0027t add the photo",
     "catalogOfBox":  "Box catalog",
     "catalogOfAnchor":  "Anchor catalog",
@@ -201,17 +214,9 @@
                              },
     "bindToAnchorConfirm":  "Bind",
     "nfcDisabled":  "NFC is off. Turn it on in the phone settings.",
-    "nfcStatusActive":  "Active",
-    "@nfcStatusActive":  {
-                             "description":  "NFC state in the top bar: scanning is active"
-                         },
-    "nfcStatusPaused":  "Paused",
-    "@nfcStatusPaused":  {
-                             "description":  "NFC state in the top bar: scanning is temporarily paused"
-                         },
-    "nfcStatusUnavailable":  "NFC unavailable",
+    "nfcStatusUnavailable":  "Unavailable",
     "@nfcStatusUnavailable":  {
-                                  "description":  "NFC state in the top bar: NFC is off or not supported"
+                                  "description":  "Text in the top bar instead of the current mode when NFC is off or not supported"
                               },
     "nfcModeScanning":  "Scanning",
     "@nfcModeScanning":  {

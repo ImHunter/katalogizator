@@ -545,6 +545,18 @@ abstract class AppLocalizations {
   /// **'Gallery'**
   String get photoSourceGallery;
 
+  /// Button label in the photo block header
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get photoAdd;
+
+  /// Photo block header with the number of photos
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Photos: (none)} one{Photo: 1} other{Photos: {count}}}'**
+  String photoCount(int count);
+
   /// No description provided for @photoPickFailed.
   ///
   /// In en, this message translates to:
@@ -749,22 +761,10 @@ abstract class AppLocalizations {
   /// **'NFC is off. Turn it on in the phone settings.'**
   String get nfcDisabled;
 
-  /// NFC state in the top bar: scanning is active
+  /// Text in the top bar instead of the current mode when NFC is off or not supported
   ///
   /// In en, this message translates to:
-  /// **'Active'**
-  String get nfcStatusActive;
-
-  /// NFC state in the top bar: scanning is temporarily paused
-  ///
-  /// In en, this message translates to:
-  /// **'Paused'**
-  String get nfcStatusPaused;
-
-  /// NFC state in the top bar: NFC is off or not supported
-  ///
-  /// In en, this message translates to:
-  /// **'NFC unavailable'**
+  /// **'Unavailable'**
   String get nfcStatusUnavailable;
 
   /// Current scan mode in the top bar: normal scanning
