@@ -114,6 +114,7 @@ class CatalogView extends StatefulWidget {
     this.onCreate,
     this.showCreateButton = true,
     this.sorter = const AsIsItemSorter(),
+    this.depth = EntityKind.item,
   });
 
   /// Если не передан, виджет создаст свой контроллер и будет им владеть.
@@ -137,6 +138,12 @@ class CatalogView extends StatefulWidget {
 
   /// Как сортировать вещи внутри коробки. По умолчанию — порядок поиска.
   final ItemSorter sorter;
+
+  /// Глубина вывода: до вещи (по умолчанию), до коробки или до якоря.
+  ///
+  /// Уровни ниже отсекаются у уже отфильтрованного дерева: поиск, фильтр
+  /// тегов и скрытие пустых уровней работают как в полном каталоге.
+  final EntityKind depth;
 
   @override
   State<CatalogView> createState() => _CatalogViewState();
@@ -173,6 +180,7 @@ class _CatalogViewState extends State<CatalogView> {
           // Со строкой порядок задаёт сортировщик (по умолчанию — FR-14).
           sorter: query.isEmpty ? const NameItemSorter() : widget.sorter,
           rankGroups: query.isNotEmpty,
+          depth: widget.depth,
         );
 
         return Stack(
@@ -202,6 +210,7 @@ class _CatalogViewState extends State<CatalogView> {
                           onItemTap: widget.onItemTap,
                           onOpenEntity: widget.onOpenEntity,
                           onOpenCatalog: widget.onOpenCatalog,
+                          depth: widget.depth,
                         ),
                 ),
               ],
@@ -341,6 +350,7 @@ class _TreeList extends StatelessWidget {
     required this.onItemTap,
     required this.onOpenEntity,
     required this.onOpenCatalog,
+    required this.depth,
   });
 
   final CatalogTree tree;
@@ -352,6 +362,7 @@ class _TreeList extends StatelessWidget {
   final ValueChanged<Item>? onItemTap;
   final ValueChanged<Entity>? onOpenEntity;
   final ValueChanged<Entity>? onOpenCatalog;
+  final EntityKind depth;
 
   /// Заголовок сущности на всю ширину строки.
   ///
@@ -475,6 +486,26 @@ class _TreeList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    if (depth == EntityKind.anchor) {
+      return ListView.builder(
+        padding: const EdgeInsets.only(bottom: 96),
+        itemCount: tree.anchors.length,
+        itemBuilder: (BuildContext context, int index) {
+          final Anchor? anchor = tree.anchors[index].anchor;
+          if (anchor == null) {
+            return const SizedBox.shrink();
+          }
+          return ListTile(
+            title: _entityHeader(
+              context,
+              entity: anchor,
+              title: _anchorLabel(anchor),
+              subtitle: _anchorSubtitle(anchor),
+            ),
+          );
+        },
+      );
+    }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 96),
       itemCount: tree.anchors.length,
@@ -496,28 +527,41 @@ class _TreeList extends StatelessWidget {
                 ),
           children: <Widget>[
             for (final BoxNode box in anchor.boxes)
-              ExpansionTile(
-                key: PageStorageKey<String>('box-${box.box?.id ?? 'none'}'),
-                initiallyExpanded: true,
-                tilePadding: const EdgeInsets.symmetric(horizontal: 32),
-                title: box.box == null
-                    ? Text(l10n.catalogWithoutBox)
-                    : _entityHeader(
-                        context,
-                        entity: box.box!,
-                        title: _boxLabel(box.box!),
-                        subtitle: _boxSubtitle(box.box!),
+              if (depth == EntityKind.box)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 32),
+                  title: box.box == null
+                      ? Text(l10n.catalogWithoutBox)
+                      : _entityHeader(
+                          context,
+                          entity: box.box!,
+                          title: _boxLabel(box.box!),
+                          subtitle: _boxSubtitle(box.box!),
+                        ),
+                )
+              else
+                ExpansionTile(
+                  key: PageStorageKey<String>('box-${box.box?.id ?? 'none'}'),
+                  initiallyExpanded: true,
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 32),
+                  title: box.box == null
+                      ? Text(l10n.catalogWithoutBox)
+                      : _entityHeader(
+                          context,
+                          entity: box.box!,
+                          title: _boxLabel(box.box!),
+                          subtitle: _boxSubtitle(box.box!),
+                        ),
+                  children: <Widget>[
+                    for (final Item item in box.items)
+                      _ItemTile(
+                        item: item,
+                        store: store,
+                        onTap: onItemTap,
+                        onLongPress: () => _entityMenu(context, item),
                       ),
-                children: <Widget>[
-                  for (final Item item in box.items)
-                    _ItemTile(
-                      item: item,
-                      store: store,
-                      onTap: onItemTap,
-                      onLongPress: () => _entityMenu(context, item),
-                    ),
-                ],
-              ),
+                  ],
+                ),
           ],
         );
       },

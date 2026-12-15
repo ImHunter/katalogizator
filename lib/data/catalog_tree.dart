@@ -3,6 +3,7 @@ import 'group_ranker.dart';
 import 'item_sorter.dart';
 import 'models/anchor.dart';
 import 'models/box.dart';
+import 'models/entity.dart';
 import 'models/item.dart';
 
 /// Иерархия каталога: якорь → коробки → вещи.
@@ -48,6 +49,7 @@ CatalogTree buildCatalogTree({
   String? onlyBoxId,
   ItemSorter sorter = const AsIsItemSorter(),
   GroupRanker? groupRanker,
+  EntityKind depth = EntityKind.item,
 }) {
   final Map<String, Anchor> anchorsById = <String, Anchor>{
     for (final Anchor anchor in anchors) anchor.id: anchor,
@@ -71,24 +73,28 @@ CatalogTree buildCatalogTree({
 
   final List<Anchor> visibleAnchors;
   if (onlyBox != null) {
-    final Anchor? anchor =
-        onlyBox.anchorId == null ? null : anchorsById[onlyBox.anchorId];
+    final Anchor? anchor = onlyBox.anchorId == null
+        ? null
+        : anchorsById[onlyBox.anchorId];
     visibleAnchors = anchor == null ? const <Anchor>[] : <Anchor>[anchor];
   } else {
-    visibleAnchors = anchors
-        .where((Anchor anchor) => onlyAnchorId == null || anchor.id == onlyAnchorId)
-        .toList()
-      ..sort(_compareAnchors);
+    visibleAnchors =
+        anchors
+            .where(
+              (Anchor anchor) =>
+                  onlyAnchorId == null || anchor.id == onlyAnchorId,
+            )
+            .toList()
+          ..sort(_compareAnchors);
   }
 
   final List<Box> visibleBoxes;
   if (onlyBox != null) {
     visibleBoxes = <Box>[onlyBox];
   } else if (onlyAnchorId != null) {
-    visibleBoxes = boxes
-        .where((Box box) => box.anchorId == onlyAnchorId)
-        .toList()
-      ..sort(_compareBoxes);
+    visibleBoxes =
+        boxes.where((Box box) => box.anchorId == onlyAnchorId).toList()
+          ..sort(_compareBoxes);
   } else {
     visibleBoxes = List<Box>.of(boxes)..sort(_compareBoxes);
   }
@@ -119,10 +125,7 @@ CatalogTree buildCatalogTree({
       for (final Box box in visibleBoxes)
         if (box.anchorId == anchor.id &&
             (itemsByBox[box.id]?.isNotEmpty ?? false))
-          BoxNode(
-            box: box,
-            items: sorter.sort(itemsByBox[box.id]!),
-          ),
+          BoxNode(box: box, items: sorter.sort(itemsByBox[box.id]!)),
     ];
     // Вещь, привязанная прямо к якорю, лежит под ним в группе «Без коробки».
     if (onlyBox == null) {
@@ -150,10 +153,7 @@ CatalogTree buildCatalogTree({
       for (final Box box in visibleBoxes)
         if ((box.anchorId == null || !anchorIds.contains(box.anchorId)) &&
             (itemsByBox[box.id]?.isNotEmpty ?? false))
-          BoxNode(
-            box: box,
-            items: sorter.sort(itemsByBox[box.id]!),
-          ),
+          BoxNode(box: box, items: sorter.sort(itemsByBox[box.id]!)),
     ];
     if (unbound.isNotEmpty) {
       orphans.add(BoxNode(box: null, items: sorter.sort(unbound)));
@@ -176,7 +176,35 @@ CatalogTree buildCatalogTree({
     );
   }
 
-  return CatalogTree(result);
+  return _pruneTree(CatalogTree(result), depth);
+}
+
+/// Отсекает уровни глубже [depth]: вещь → коробка → якорь.
+///
+/// Глубина задаёт, какие виды сущностей вообще выводятся; поиск, фильтр тегов
+/// и скрытие пустых уровней до этого работают как обычно.
+CatalogTree _pruneTree(CatalogTree tree, EntityKind depth) {
+  if (depth == EntityKind.item) {
+    return tree;
+  }
+  if (depth == EntityKind.anchor) {
+    return CatalogTree(<AnchorNode>[
+      for (final AnchorNode anchor in tree.anchors)
+        if (anchor.anchor != null)
+          AnchorNode(anchor: anchor.anchor, boxes: const <BoxNode>[]),
+    ]);
+  }
+  final List<AnchorNode> anchors = <AnchorNode>[];
+  for (final AnchorNode anchor in tree.anchors) {
+    final List<BoxNode> boxes = <BoxNode>[
+      for (final BoxNode box in anchor.boxes)
+        if (box.box != null) BoxNode(box: box.box, items: const <Item>[]),
+    ];
+    if (boxes.isNotEmpty) {
+      anchors.add(AnchorNode(anchor: anchor.anchor, boxes: boxes));
+    }
+  }
+  return CatalogTree(anchors);
 }
 
 /// Вес группы без совпадений — максимальный, чтобы уйти вниз.
@@ -232,11 +260,7 @@ int _anchorNodeRank(AnchorNode node, GroupRanker ranker) {
 
 /// Сравнение якорей: по лучшему совпадению, затем обычный порядок;
 /// «Без якоря» — последним.
-int _compareRankedAnchorNodes(
-  AnchorNode a,
-  AnchorNode b,
-  GroupRanker ranker,
-) {
+int _compareRankedAnchorNodes(AnchorNode a, AnchorNode b, GroupRanker ranker) {
   final int rankA = _anchorNodeRank(a, ranker);
   final int rankB = _anchorNodeRank(b, ranker);
   if (rankA != rankB) {
@@ -303,15 +327,17 @@ extension CatalogTreeBuilder on CatalogStore {
     String? onlyBoxId,
     ItemSorter sorter = const AsIsItemSorter(),
     bool rankGroups = false,
+    EntityKind depth = EntityKind.item,
   }) {
     // Фильтр по сущности мог устареть: её удалили, пока виджет был открыт.
     // Тогда показываем всё, иначе экран останется пустым навсегда.
-    final String? liveAnchorId = onlyAnchorId != null &&
-            anchorById(onlyAnchorId) != null
+    final String? liveAnchorId =
+        onlyAnchorId != null && anchorById(onlyAnchorId) != null
         ? onlyAnchorId
         : null;
-    final String? liveBoxId =
-        onlyBoxId != null && boxById(onlyBoxId) != null ? onlyBoxId : null;
+    final String? liveBoxId = onlyBoxId != null && boxById(onlyBoxId) != null
+        ? onlyBoxId
+        : null;
     final List<Item> ranked = searchItemsRanked(query, tagIds: tagIds);
     return buildCatalogTree(
       anchors: anchors,
@@ -321,6 +347,7 @@ extension CatalogTreeBuilder on CatalogStore {
       onlyBoxId: liveBoxId,
       sorter: sorter,
       groupRanker: rankGroups ? GroupRanker(ranked) : null,
+      depth: depth,
     );
   }
 }
