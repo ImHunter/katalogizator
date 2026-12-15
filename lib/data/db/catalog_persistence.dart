@@ -50,14 +50,14 @@ class CatalogPersistence {
     final tagRows = await _db.select(_db.tags).get();
     final itemTagRows = await _db.select(_db.itemTags).get();
 
-    List<models.ItemPhoto> photosOf(
-      models.EntityKind kind,
-      String ownerId,
-    ) {
-      final rows = photoRows
-          .where((row) => row.ownerKind == kind.index && row.ownerId == ownerId)
-          .toList()
-        ..sort((a, b) => a.position.compareTo(b.position));
+    List<models.ItemPhoto> photosOf(models.EntityKind kind, String ownerId) {
+      final rows =
+          photoRows
+              .where(
+                (row) => row.ownerKind == kind.index && row.ownerId == ownerId,
+              )
+              .toList()
+            ..sort((a, b) => a.position.compareTo(b.position));
       return <models.ItemPhoto>[
         for (final row in rows)
           models.ItemPhoto(
@@ -74,14 +74,14 @@ class CatalogPersistence {
     }
 
     List<String> neighborsOf(String anchorId) => <String>[
-          for (final row in neighborRows)
-            if (row.anchorId == anchorId) row.neighborId,
-        ];
+      for (final row in neighborRows)
+        if (row.anchorId == anchorId) row.neighborId,
+    ];
 
     List<String> tagsOf(String itemId) => <String>[
-          for (final row in itemTagRows)
-            if (row.itemId == itemId) row.tagId,
-        ];
+      for (final row in itemTagRows)
+        if (row.itemId == itemId) row.tagId,
+    ];
 
     return CatalogData(
       anchors: <models.Anchor>[
@@ -129,6 +129,7 @@ class CatalogPersistence {
           models.TagType(
             id: row.id,
             name: row.name,
+            color: row.color,
             createdAt: row.createdAt,
             updatedAt: row.updatedAt,
           ),
@@ -159,7 +160,9 @@ class CatalogPersistence {
       await _db.delete(_db.anchors).go();
 
       for (final models.Anchor anchor in data.anchors) {
-        await _db.into(_db.anchors).insert(
+        await _db
+            .into(_db.anchors)
+            .insert(
               AnchorsCompanion.insert(
                 id: anchor.id,
                 name: anchor.name,
@@ -173,22 +176,22 @@ class CatalogPersistence {
       // Соседство — отдельным проходом: оба якоря уже должны существовать.
       for (final models.Anchor anchor in data.anchors) {
         for (final String neighborId in anchor.neighborIds) {
-          await _db.into(_db.anchorNeighbors).insert(
+          await _db
+              .into(_db.anchorNeighbors)
+              .insert(
                 AnchorNeighborsCompanion.insert(
                   anchorId: anchor.id,
                   neighborId: neighborId,
                 ),
               );
         }
-        await _insertPhotos(
-          models.EntityKind.anchor,
-          anchor.id,
-          anchor.photos,
-        );
+        await _insertPhotos(models.EntityKind.anchor, anchor.id, anchor.photos);
       }
 
       for (final models.Box box in data.boxes) {
-        await _db.into(_db.boxes).insert(
+        await _db
+            .into(_db.boxes)
+            .insert(
               BoxesCompanion.insert(
                 id: box.id,
                 name: box.name,
@@ -204,17 +207,22 @@ class CatalogPersistence {
 
       // Виды и теги — раньше связи «вещь — тег».
       for (final models.TagType type in data.tagTypes) {
-        await _db.into(_db.tagTypes).insert(
+        await _db
+            .into(_db.tagTypes)
+            .insert(
               TagTypesCompanion.insert(
                 id: type.id,
                 name: type.name,
+                color: type.color,
                 createdAt: type.createdAt,
                 updatedAt: type.updatedAt,
               ),
             );
       }
       for (final models.Tag tag in data.tags) {
-        await _db.into(_db.tags).insert(
+        await _db
+            .into(_db.tags)
+            .insert(
               TagsCompanion.insert(
                 id: tag.id,
                 tagTypeId: tag.tagTypeId,
@@ -226,7 +234,9 @@ class CatalogPersistence {
       }
 
       for (final models.Item item in data.items) {
-        await _db.into(_db.items).insert(
+        await _db
+            .into(_db.items)
+            .insert(
               ItemsCompanion.insert(
                 id: item.id,
                 name: item.name,
@@ -241,9 +251,9 @@ class CatalogPersistence {
       }
       for (final models.Item item in data.items) {
         for (final String tagId in item.tagIds) {
-          await _db.into(_db.itemTags).insert(
-                ItemTagsCompanion.insert(itemId: item.id, tagId: tagId),
-              );
+          await _db
+              .into(_db.itemTags)
+              .insert(ItemTagsCompanion.insert(itemId: item.id, tagId: tagId));
         }
       }
     });
@@ -256,7 +266,9 @@ class CatalogPersistence {
   ) async {
     for (int position = 0; position < photos.length; position++) {
       final models.ItemPhoto photo = photos[position];
-      await _db.into(_db.photos).insert(
+      await _db
+          .into(_db.photos)
+          .insert(
             PhotosCompanion.insert(
               id: photo.id,
               ownerKind: kind.index,
@@ -272,7 +284,9 @@ class CatalogPersistence {
           );
       final Uint8List? bytes = photo.bytes;
       if (bytes != null) {
-        await _db.into(_db.photoBlobs).insert(
+        await _db
+            .into(_db.photoBlobs)
+            .insert(
               PhotoBlobsCompanion.insert(photoId: photo.id, bytes: bytes),
             );
       }

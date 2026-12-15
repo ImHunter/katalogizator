@@ -593,6 +593,12 @@ abstract class AppLocalizations {
   /// **'New tag type'**
   String get addTagType;
 
+  /// Title of the tag type color picker dialog and tooltip of its color button
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get tagTypeColor;
+
   /// No description provided for @addTag.
   ///
   /// In en, this message translates to:

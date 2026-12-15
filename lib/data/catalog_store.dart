@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../core/tag_colors.dart';
 import 'models/anchor.dart';
 import 'models/box.dart';
 import 'models/entity.dart';
@@ -320,27 +321,33 @@ class CatalogStore extends ChangeNotifier {
     for (final String removed in current.difference(next)) {
       final Anchor? other = anchorById(removed);
       if (other != null) {
-        _replaceAnchor(other.copyWith(
-          neighborIds: other.neighborIds
-              .where((String n) => n != anchorId)
-              .toList(growable: false),
-          updatedAt: now,
-        ));
+        _replaceAnchor(
+          other.copyWith(
+            neighborIds: other.neighborIds
+                .where((String n) => n != anchorId)
+                .toList(growable: false),
+            updatedAt: now,
+          ),
+        );
       }
     }
     for (final String added in next.difference(current)) {
       final Anchor other = anchorById(added)!;
       if (!other.neighborIds.contains(anchorId)) {
-        _replaceAnchor(other.copyWith(
-          neighborIds: <String>[...other.neighborIds, anchorId],
-          updatedAt: now,
-        ));
+        _replaceAnchor(
+          other.copyWith(
+            neighborIds: <String>[...other.neighborIds, anchorId],
+            updatedAt: now,
+          ),
+        );
       }
     }
-    _replaceAnchor(anchor.copyWith(
-      neighborIds: next.toList(growable: false),
-      updatedAt: now,
-    ));
+    _replaceAnchor(
+      anchor.copyWith(
+        neighborIds: next.toList(growable: false),
+        updatedAt: now,
+      ),
+    );
     notifyListeners();
   }
 
@@ -461,16 +468,16 @@ class CatalogStore extends ChangeNotifier {
 
   /// Коробки якоря по NFC-коду.
   List<Box> boxesInAnchor(String anchorId) {
-    final List<Box> sorted = _boxes
-        .where((Box box) => box.anchorId == anchorId)
-        .toList()
-      ..sort((Box a, Box b) => a.nfcUid.compareTo(b.nfcUid));
+    final List<Box> sorted =
+        _boxes.where((Box box) => box.anchorId == anchorId).toList()
+          ..sort((Box a, Box b) => a.nfcUid.compareTo(b.nfcUid));
     return List<Box>.unmodifiable(sorted);
   }
 
   /// Общий NFC-код уникален среди якорей и коробок.
   void _requireUniqueUid(String uid, {String? exceptId}) {
-    final bool taken = _anchors.any(
+    final bool taken =
+        _anchors.any(
           (Anchor anchor) => anchor.id != exceptId && anchor.nfcUid == uid,
         ) ||
         _boxes.any((Box box) => box.id != exceptId && box.nfcUid == uid);
@@ -678,8 +685,9 @@ class CatalogStore extends ChangeNotifier {
 
   /// Заменяет сущность в её списке — фото меняются у всех типов одинаково.
   void _replaceEntity(Entity updated) {
-    final int anchorIndex =
-        _anchors.indexWhere((Anchor a) => a.id == updated.id);
+    final int anchorIndex = _anchors.indexWhere(
+      (Anchor a) => a.id == updated.id,
+    );
     if (anchorIndex != -1) {
       _anchors[anchorIndex] = updated as Anchor;
       return;
@@ -699,10 +707,10 @@ class CatalogStore extends ChangeNotifier {
 
   bool _isPhotoPathTaken(String path, {String? exceptPhotoId}) {
     bool taken(Iterable<Entity> entities) => entities.any(
-          (Entity e) => e.photos.any(
-            (ItemPhoto p) => p.id != exceptPhotoId && p.path == path,
-          ),
-        );
+      (Entity e) => e.photos.any(
+        (ItemPhoto p) => p.id != exceptPhotoId && p.path == path,
+      ),
+    );
     return taken(_anchors) || taken(_boxes) || taken(_items);
   }
 
@@ -749,7 +757,9 @@ class CatalogStore extends ChangeNotifier {
     DateTime? modifiedAt,
   }) {
     final Entity entity = _requireEntity(entityId);
-    final int index = entity.photos.indexWhere((ItemPhoto p) => p.id == photoId);
+    final int index = entity.photos.indexWhere(
+      (ItemPhoto p) => p.id == photoId,
+    );
     if (index == -1) {
       throw StateError('Фотография не найдена');
     }
@@ -792,8 +802,10 @@ class CatalogStore extends ChangeNotifier {
   void updatePhotoCaption(String entityId, String photoId, String caption) {
     final Entity entity = _requireEntity(entityId);
     final List<ItemPhoto> photos = entity.photos
-        .map((ItemPhoto p) =>
-            p.id == photoId ? p.copyWith(caption: caption.trim()) : p)
+        .map(
+          (ItemPhoto p) =>
+              p.id == photoId ? p.copyWith(caption: caption.trim()) : p,
+        )
         .toList(growable: false);
     _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
@@ -809,10 +821,12 @@ class CatalogStore extends ChangeNotifier {
         <MapEntry<Entity, List<ItemPhoto>>>[];
     for (final MapEntry<String, List<ItemPhoto>> entry
         in photosByEntity.entries) {
-      pending.add(MapEntry<Entity, List<ItemPhoto>>(
-        _requireEntity(entry.key),
-        entry.value,
-      ));
+      pending.add(
+        MapEntry<Entity, List<ItemPhoto>>(
+          _requireEntity(entry.key),
+          entry.value,
+        ),
+      );
     }
 
     final Set<String> paths = <String>{};
@@ -836,11 +850,13 @@ class CatalogStore extends ChangeNotifier {
           .map(
             (ItemPhoto photo) =>
                 photo.path != null && photo.path != photo.path!.trim()
-                    ? photo.copyWith(path: photo.path!.trim())
-                    : photo,
+                ? photo.copyWith(path: photo.path!.trim())
+                : photo,
           )
           .toList(growable: false);
-      _replaceEntity(entry.key.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
+      _replaceEntity(
+        entry.key.withPhotos(List<ItemPhoto>.unmodifiable(photos)),
+      );
     }
     notifyListeners();
   }
@@ -858,8 +874,9 @@ class CatalogStore extends ChangeNotifier {
   /// Делает фотографию главной: перемещает её в начало массива.
   void setDefaultPhoto(String entityId, String photoId) {
     final Entity entity = _requireEntity(entityId);
-    final int photoIndex =
-        entity.photos.indexWhere((ItemPhoto p) => p.id == photoId);
+    final int photoIndex = entity.photos.indexWhere(
+      (ItemPhoto p) => p.id == photoId,
+    );
     if (photoIndex == -1) {
       throw StateError('Фотография не найдена');
     }
@@ -899,8 +916,9 @@ class CatalogStore extends ChangeNotifier {
     bool matchesTags(Item item) =>
         wantedTags.isEmpty || item.tagIds.any(wantedTags.contains);
 
-    final List<Item> candidates =
-        _items.where(matchesTags).toList(growable: false);
+    final List<Item> candidates = _items
+        .where(matchesTags)
+        .toList(growable: false);
 
     int byName(Item a, Item b) =>
         _searchKey(a.name).compareTo(_searchKey(b.name));
@@ -913,10 +931,8 @@ class CatalogStore extends ChangeNotifier {
     final Map<String, List<Item>> groups = <String, List<Item>>{};
     for (final Item item in candidates) {
       final String name = _searchKey(item.name);
-      final List<String> matched = tokens
-          .where((String token) => name.contains(token))
-          .toList()
-        ..sort();
+      final List<String> matched =
+          tokens.where((String token) => name.contains(token)).toList()..sort();
       if (matched.isEmpty) {
         continue;
       }
@@ -946,12 +962,14 @@ class CatalogStore extends ChangeNotifier {
   /// Виды тегов по алфавиту названий.
   List<TagType> get tagTypes {
     final List<TagType> sorted = List<TagType>.of(_tagTypes)
-      ..sort((TagType a, TagType b) =>
-          _searchKey(a.name).compareTo(_searchKey(b.name)));
+      ..sort(
+        (TagType a, TagType b) =>
+            _searchKey(a.name).compareTo(_searchKey(b.name)),
+      );
     return List<TagType>.unmodifiable(sorted);
   }
 
-  TagType addTagType(String name) {
+  TagType addTagType(String name, {int color = kDefaultTagTypeColor}) {
     final String normalized = _requireText(name, 'название вида тегов');
     if (_tagTypes.any((TagType type) => type.name == normalized)) {
       throw StateError('Вид тегов «$normalized» уже существует');
@@ -960,6 +978,7 @@ class CatalogStore extends ChangeNotifier {
     final TagType type = TagType(
       id: _newId('tagtype'),
       name: normalized,
+      color: color,
       createdAt: now,
       updatedAt: now,
     );
@@ -974,8 +993,7 @@ class CatalogStore extends ChangeNotifier {
       throw StateError('Вид тегов ${type.id} не найден');
     }
     final String normalized = _requireText(type.name, 'название вида тегов');
-    if (_tagTypes
-        .any((TagType t) => t.id != type.id && t.name == normalized)) {
+    if (_tagTypes.any((TagType t) => t.id != type.id && t.name == normalized)) {
       throw StateError('Вид тегов «$normalized» уже существует');
     }
     _tagTypes[index] = type.copyWith(name: normalized);
@@ -1003,20 +1021,25 @@ class CatalogStore extends ChangeNotifier {
     return null;
   }
 
+  /// Цвет тега по цвету его вида; неизвестный вид даёт цвет по умолчанию.
+  int colorOfTag(Tag tag) =>
+      tagTypeById(tag.tagTypeId)?.color ?? kDefaultTagTypeColor;
+
   /// Теги одного вида, по алфавиту.
   List<Tag> tagsOfType(String tagTypeId) {
     return List<Tag>.unmodifiable(
-      _tags.where((Tag tag) => tag.tagTypeId == tagTypeId).toList()
-        ..sort((Tag a, Tag b) =>
-            _searchKey(a.name).compareTo(_searchKey(b.name))),
+      _tags.where((Tag tag) => tag.tagTypeId == tagTypeId).toList()..sort(
+        (Tag a, Tag b) => _searchKey(a.name).compareTo(_searchKey(b.name)),
+      ),
     );
   }
 
   Tag addTag({required String tagTypeId, required String name}) {
     _requireTagType(tagTypeId);
     final String normalized = _requireText(name, 'название тега');
-    if (_tags.any((Tag tag) =>
-        tag.tagTypeId == tagTypeId && tag.name == normalized)) {
+    if (_tags.any(
+      (Tag tag) => tag.tagTypeId == tagTypeId && tag.name == normalized,
+    )) {
       throw StateError('Тег «$normalized» уже есть в этом виде');
     }
     final DateTime now = DateTime.now();
@@ -1039,10 +1062,12 @@ class CatalogStore extends ChangeNotifier {
     }
     _requireTagType(tag.tagTypeId);
     final String normalized = _requireText(tag.name, 'название тега');
-    if (_tags.any((Tag t) =>
-        t.id != tag.id &&
-        t.tagTypeId == tag.tagTypeId &&
-        t.name == normalized)) {
+    if (_tags.any(
+      (Tag t) =>
+          t.id != tag.id &&
+          t.tagTypeId == tag.tagTypeId &&
+          t.name == normalized,
+    )) {
       throw StateError('Тег «$normalized» уже есть в этом виде');
     }
     _tags[index] = tag.copyWith(name: normalized);

@@ -2410,6 +2410,15 @@ class $TagTypesTable extends TagTypes with TableInfo<$TagTypesTable, TagType> {
     requiredDuringInsert: true,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2433,7 +2442,7 @@ class $TagTypesTable extends TagTypes with TableInfo<$TagTypesTable, TagType> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, name, createdAt, updatedAt];
+  List<GeneratedColumn> get $columns => [id, name, color, createdAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2458,6 +2467,14 @@ class $TagTypesTable extends TagTypes with TableInfo<$TagTypesTable, TagType> {
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorMeta);
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -2492,6 +2509,10 @@ class $TagTypesTable extends TagTypes with TableInfo<$TagTypesTable, TagType> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2512,11 +2533,13 @@ class $TagTypesTable extends TagTypes with TableInfo<$TagTypesTable, TagType> {
 class TagType extends DataClass implements Insertable<TagType> {
   final String id;
   final String name;
+  final int color;
   final DateTime createdAt;
   final DateTime updatedAt;
   const TagType({
     required this.id,
     required this.name,
+    required this.color,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -2525,6 +2548,7 @@ class TagType extends DataClass implements Insertable<TagType> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
+    map['color'] = Variable<int>(color);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -2534,6 +2558,7 @@ class TagType extends DataClass implements Insertable<TagType> {
     return TagTypesCompanion(
       id: Value(id),
       name: Value(name),
+      color: Value(color),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2547,6 +2572,7 @@ class TagType extends DataClass implements Insertable<TagType> {
     return TagType(
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
+      color: serializer.fromJson<int>(json['color']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -2557,6 +2583,7 @@ class TagType extends DataClass implements Insertable<TagType> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
+      'color': serializer.toJson<int>(color),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -2565,11 +2592,13 @@ class TagType extends DataClass implements Insertable<TagType> {
   TagType copyWith({
     String? id,
     String? name,
+    int? color,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => TagType(
     id: id ?? this.id,
     name: name ?? this.name,
+    color: color ?? this.color,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2577,6 +2606,7 @@ class TagType extends DataClass implements Insertable<TagType> {
     return TagType(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
+      color: data.color.present ? data.color.value : this.color,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2587,6 +2617,7 @@ class TagType extends DataClass implements Insertable<TagType> {
     return (StringBuffer('TagType(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('color: $color, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2594,13 +2625,14 @@ class TagType extends DataClass implements Insertable<TagType> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, name, color, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is TagType &&
           other.id == this.id &&
           other.name == this.name &&
+          other.color == this.color &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2608,12 +2640,14 @@ class TagType extends DataClass implements Insertable<TagType> {
 class TagTypesCompanion extends UpdateCompanion<TagType> {
   final Value<String> id;
   final Value<String> name;
+  final Value<int> color;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const TagTypesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
+    this.color = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2621,16 +2655,19 @@ class TagTypesCompanion extends UpdateCompanion<TagType> {
   TagTypesCompanion.insert({
     required String id,
     required String name,
+    required int color,
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
+       color = Value(color),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<TagType> custom({
     Expression<String>? id,
     Expression<String>? name,
+    Expression<int>? color,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -2638,6 +2675,7 @@ class TagTypesCompanion extends UpdateCompanion<TagType> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
+      if (color != null) 'color': color,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -2647,6 +2685,7 @@ class TagTypesCompanion extends UpdateCompanion<TagType> {
   TagTypesCompanion copyWith({
     Value<String>? id,
     Value<String>? name,
+    Value<int>? color,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -2654,6 +2693,7 @@ class TagTypesCompanion extends UpdateCompanion<TagType> {
     return TagTypesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
+      color: color ?? this.color,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -2668,6 +2708,9 @@ class TagTypesCompanion extends UpdateCompanion<TagType> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -2686,6 +2729,7 @@ class TagTypesCompanion extends UpdateCompanion<TagType> {
     return (StringBuffer('TagTypesCompanion(')
           ..write('id: $id, ')
           ..write('name: $name, ')
+          ..write('color: $color, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -5958,6 +6002,7 @@ typedef $$PhotoBlobsTableProcessedTableManager =
 typedef $$TagTypesTableCreateCompanionBuilder = TagTypesCompanion Function({
   required String id,
   required String name,
+  required int color,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<int> rowid,
@@ -5965,6 +6010,7 @@ typedef $$TagTypesTableCreateCompanionBuilder = TagTypesCompanion Function({
 typedef $$TagTypesTableUpdateCompanionBuilder = TagTypesCompanion Function({
   Value<String> id,
   Value<String> name,
+  Value<int> color,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -6010,6 +6056,11 @@ class $$TagTypesTableFilterComposer
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6068,6 +6119,11 @@ class $$TagTypesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6093,6 +6149,9 @@ class $$TagTypesTableAnnotationComposer
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -6156,12 +6215,14 @@ class $$TagTypesTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<int> color = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => TagTypesCompanion(
                 id: id,
                 name: name,
+                color: color,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -6170,12 +6231,14 @@ class $$TagTypesTableTableManager
               ({
                 required String id,
                 required String name,
+                required int color,
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => TagTypesCompanion.insert(
                 id: id,
                 name: name,
+                color: color,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

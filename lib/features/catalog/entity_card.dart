@@ -87,6 +87,10 @@ class _EntityCardState extends State<EntityCard> {
                 _rename(store, entity, null, description: value),
           ),
         const SizedBox(height: 16),
+        if (widget.footer != null) ...<Widget>[
+          widget.footer!,
+          const SizedBox(height: 16),
+        ],
         _PhotoHeader(
           count: photos.length,
           onAdd: () => _addPhoto(store, entity),
@@ -138,10 +142,6 @@ class _EntityCardState extends State<EntityCard> {
               },
             ),
           ),
-        ],
-        if (widget.footer != null) ...<Widget>[
-          const SizedBox(height: 16),
-          widget.footer!,
         ],
       ],
     );
@@ -299,6 +299,8 @@ class _EntityCardState extends State<EntityCard> {
               onTap: () => Navigator.pop(context, _PhotoAction.caption),
             ),
             ListTile(
+              iconColor: Theme.of(context).colorScheme.error,
+              textColor: Theme.of(context).colorScheme.error,
               leading: const Icon(Icons.delete_outline),
               title: Text(l10n.photoDelete),
               onTap: () => Navigator.pop(context, _PhotoAction.delete),

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:katalogizator/core/tag_colors.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/tag.dart';
 import 'package:katalogizator/data/models/tag_type.dart';
@@ -109,5 +110,80 @@ void main() {
     expect(store.tagTypes, isEmpty);
     expect(store.tags, isEmpty);
     expect(store.catalogTagById(tag.id), isNull);
+  });
+
+  testWidgets('цвет вида тегов выбирается по нажатию на кружок', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final TagType type = store.addTagType('Сезон');
+    await tester.pumpWidget(_wrap(store, const TagsPage()));
+    await tester.pumpAndSettle();
+
+    expect(type.color, kDefaultTagTypeColor);
+    await tester.tap(find.byKey(ValueKey<String>('tag-type-color-${type.id}')));
+    await tester.pumpAndSettle();
+    final int changed = kTagTypeColors[2];
+    await tester.tap(
+      find.byKey(
+        ValueKey<String>('tag-type-color-${changed.toRadixString(16)}'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.tagTypes.single.color, changed);
+    final IconButton button = tester.widget<IconButton>(
+      find.byKey(ValueKey<String>('tag-type-color-${type.id}')),
+    );
+    final Container dot = button.icon as Container;
+    expect((dot.decoration! as BoxDecoration).color, Color(changed));
+
+    // Палитра не попадает в диалог переименования вида.
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
+    expect(
+      find.byKey(
+        ValueKey<String>(
+          'tag-type-color-${kTagTypeColors[0].toRadixString(16)}',
+        ),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets('кружок в строке тега открывает выбор цвета вида', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final TagType type = store.addTagType('Сезон');
+    final Tag tag = store.addTag(tagTypeId: type.id, name: 'Зимняя');
+    await tester.pumpWidget(_wrap(store, const TagsPage()));
+    await tester.pumpAndSettle();
+
+    final Finder tagButton = find.byKey(
+      ValueKey<String>('tag-color-${tag.id}'),
+    );
+    expect(tagButton, findsOneWidget);
+    await tester.tap(tagButton);
+    await tester.pumpAndSettle();
+    final int changed = kTagTypeColors[4];
+    await tester.tap(
+      find.byKey(
+        ValueKey<String>('tag-type-color-${changed.toRadixString(16)}'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.tagTypes.single.color, changed);
+    final IconButton tagCircle = tester.widget<IconButton>(
+      find.byKey(ValueKey<String>('tag-color-${tag.id}')),
+    );
+    final Container tagDot = tagCircle.icon as Container;
+    expect((tagDot.decoration! as BoxDecoration).color, Color(changed));
   });
 }

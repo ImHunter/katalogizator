@@ -247,4 +247,22 @@ void main() {
     expect(store.boxById(anchor.id), isNotNull);
     expect(store.boxById(box.id)!.anchorId, isNull);
   });
+
+  testWidgets('в карточке вещи порядок: описание, привязка, теги, фото', (
+    WidgetTester tester,
+  ) async {
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    final double descriptionY = top('add description');
+    final double bindingY = top('Зимняя обувь');
+    final double tagsY = top('Tags');
+    final double photosY = top('Photos: (none)');
+
+    expect(descriptionY, lessThan(bindingY));
+    expect(bindingY, lessThan(tagsY));
+    expect(tagsY, lessThan(photosY));
+  });
 }

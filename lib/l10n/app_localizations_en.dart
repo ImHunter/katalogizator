@@ -285,6 +285,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addTagType => 'New tag type';
 
   @override
+  String get tagTypeColor => 'Color';
+
+  @override
   String get addTag => 'New tag';
 
   @override

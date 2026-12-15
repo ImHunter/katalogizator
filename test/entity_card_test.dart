@@ -258,6 +258,15 @@ void main() {
     await tester.longPress(find.byType(Image).first);
     await tester.pumpAndSettle();
 
+    final ColorScheme colors = Theme.of(
+      tester.element(find.text('Delete photo')),
+    ).colorScheme;
+    final ListTile deleteTile = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Delete photo'),
+    );
+    expect(deleteTile.textColor, colors.error);
+    expect(deleteTile.iconColor, colors.error);
+
     await tester.tap(find.text('Delete photo'));
     await tester.pumpAndSettle();
 

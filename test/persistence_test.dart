@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:katalogizator/core/settings/settings_storage.dart';
+import 'package:katalogizator/core/tag_colors.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/db/app_database.dart' show AppDatabase;
 import 'package:katalogizator/data/db/catalog_persistence.dart';
@@ -79,6 +80,7 @@ void main() {
     final TagType season = TagType(
       id: 'tt1',
       name: 'Сезон',
+      color: kTagTypeColors[2],
       createdAt: DateTime(2026),
       updatedAt: DateTime(2026),
     );
@@ -108,6 +110,7 @@ void main() {
     expect(loaded.items.single.boxId, 'b1');
     expect(loaded.items.single.tagIds, <String>['t1']);
     expect(loaded.tagTypes.single.name, 'Сезон');
+    expect(loaded.tagTypes.single.color, kTagTypeColors[2]);
     expect(loaded.tags.single.name, 'Летняя');
   });
 
@@ -119,9 +122,7 @@ void main() {
       updatedAt: DateTime(2026),
     );
 
-    await persistence.save(
-      CatalogData(items: <Item>[item]),
-    );
+    await persistence.save(CatalogData(items: <Item>[item]));
 
     final CatalogStore store = CatalogStore(
       items: <Item>[item],
@@ -133,10 +134,10 @@ void main() {
 
     final CatalogData loaded = await persistence.load();
 
-    expect(
-      loaded.items.single.photos.map((ItemPhoto p) => p.path),
-      <String>['photos/a.jpg', 'photos/b.jpg'],
-    );
+    expect(loaded.items.single.photos.map((ItemPhoto p) => p.path), <String>[
+      'photos/a.jpg',
+      'photos/b.jpg',
+    ]);
   });
 
   test('хранилище загружает то, что сохранил предыдущий запуск', () async {

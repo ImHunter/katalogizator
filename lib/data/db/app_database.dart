@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../core/tag_colors.dart';
+
 part 'app_database.g.dart';
 
 /// Якоря.
@@ -92,6 +94,7 @@ class PhotoBlobs extends Table {
 class TagTypes extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().unique()();
+  IntColumn get color => integer()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -154,10 +157,12 @@ class AppDatabase extends _$AppDatabase {
 
   /// База по явному пути — например, на съёмной карте памяти.
   AppDatabase.atPath(String path)
-      : super(driftDatabase(
+    : super(
+        driftDatabase(
           name: 'katalogizator',
           native: DriftNativeOptions(databasePath: () async => path),
-        ));
+        ),
+      );
 
   /// База в памяти — для тестов.
   AppDatabase.forTesting(super.executor);
@@ -167,29 +172,24 @@ class AppDatabase extends _$AppDatabase {
     await customStatement(
       'UPDATE photos SET path = ? || substr(path, ?) '
       'WHERE substr(path, 1, ?) = ?',
-      <Object?>[
-        newPrefix,
-        oldPrefix.length + 1,
-        oldPrefix.length,
-        oldPrefix,
-      ],
+      <Object?>[newPrefix, oldPrefix.length + 1, oldPrefix.length, oldPrefix],
     );
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        beforeOpen: (OpeningDetails details) async {
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
-        onUpgrade: (Migrator m, int from, int to) async {
-          if (from < 2) {
-            // v2: путь к фото стал необязательным. SQLite не умеет менять
-            // NOT NULL на месте, поэтому таблица пересоздаётся.
-            await customStatement('ALTER TABLE photos RENAME TO photos_v1');
-            await customStatement('''
+    beforeOpen: (OpeningDetails details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+    onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 2) {
+        // v2: путь к фото стал необязательным. SQLite не умеет менять
+        // NOT NULL на месте, поэтому таблица пересоздаётся.
+        await customStatement('ALTER TABLE photos RENAME TO photos_v1');
+        await customStatement('''
               CREATE TABLE photos (
                 id TEXT NOT NULL PRIMARY KEY,
                 owner_kind INTEGER NOT NULL,
@@ -199,34 +199,41 @@ class AppDatabase extends _$AppDatabase {
                 path TEXT NULL
               )
             ''');
-            await customStatement(
-              'INSERT INTO photos (id, owner_kind, owner_id, position, caption, path) '
-              'SELECT id, owner_kind, owner_id, position, caption, path FROM photos_v1',
-            );
-            await customStatement('DROP TABLE photos_v1');
-          }
-          if (from < 3) {
-            // v3: происхождение, исходный путь и даты; байты — отдельной таблицей.
-            await customStatement(
-              'ALTER TABLE photos ADD COLUMN origin INTEGER NOT NULL DEFAULT 0',
-            );
-            await customStatement(
-              'ALTER TABLE photos ADD COLUMN source_path TEXT NULL',
-            );
-            await customStatement(
-              'ALTER TABLE photos ADD COLUMN created_at INTEGER NULL',
-            );
-            await customStatement(
-              'ALTER TABLE photos ADD COLUMN modified_at INTEGER NULL',
-            );
-            await customStatement('''
+        await customStatement(
+          'INSERT INTO photos (id, owner_kind, owner_id, position, caption, path) '
+          'SELECT id, owner_kind, owner_id, position, caption, path FROM photos_v1',
+        );
+        await customStatement('DROP TABLE photos_v1');
+      }
+      if (from < 3) {
+        // v3: происхождение, исходный путь и даты; байты — отдельной таблицей.
+        await customStatement(
+          'ALTER TABLE photos ADD COLUMN origin INTEGER NOT NULL DEFAULT 0',
+        );
+        await customStatement(
+          'ALTER TABLE photos ADD COLUMN source_path TEXT NULL',
+        );
+        await customStatement(
+          'ALTER TABLE photos ADD COLUMN created_at INTEGER NULL',
+        );
+        await customStatement(
+          'ALTER TABLE photos ADD COLUMN modified_at INTEGER NULL',
+        );
+        await customStatement('''
               CREATE TABLE photo_blobs (
                 photo_id TEXT NOT NULL PRIMARY KEY
                   REFERENCES photos(id) ON DELETE CASCADE,
                 bytes BLOB NOT NULL
               )
             ''');
-          }
-        },
-      );
+      }
+      if (from < 4) {
+        // v4: у вида тегов появился цвет.
+        await customStatement(
+          'ALTER TABLE tag_types ADD COLUMN color INTEGER NOT NULL '
+          'DEFAULT $kDefaultTagTypeColor',
+        );
+      }
+    },
+  );
 }

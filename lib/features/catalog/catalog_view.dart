@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/tag_colors.dart';
 import '../../data/catalog_store.dart';
 import '../../data/catalog_tree.dart';
 import '../../data/item_sorter.dart';
@@ -195,7 +196,8 @@ class _CatalogViewState extends State<CatalogView> {
                           tree: tree,
                           store: store,
                           controller: _controller,
-                          expandAll: _controller.query.trim().isNotEmpty ||
+                          expandAll:
+                              _controller.query.trim().isNotEmpty ||
                               _controller.tagIds.isNotEmpty,
                           onItemTap: widget.onItemTap,
                           onOpenEntity: widget.onOpenEntity,
@@ -304,11 +306,24 @@ class _TagFilter extends StatelessWidget {
         separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (BuildContext context, int index) {
           final Tag tag = tags[index];
+          final bool isSelected = selected.contains(tag.id);
+          final int argb = store.colorOfTag(tag);
+          final ColorScheme colors = Theme.of(context).colorScheme;
+          final Color background = tagColorBackground(argb);
           return Center(
             child: FilterChip(
               label: Text(tag.name),
-              selected: selected.contains(tag.id),
+              selected: isSelected,
               onSelected: (_) => onToggle(tag.id),
+              backgroundColor: isSelected
+                  ? background
+                  : tagFilterBackground(argb, colors.surface),
+              selectedColor: background,
+              side: BorderSide(color: background),
+              labelStyle: TextStyle(
+                color: isSelected ? tagColorForeground(argb) : colors.onSurface,
+              ),
+              checkmarkColor: tagColorForeground(argb),
             ),
           );
         },
@@ -410,6 +425,8 @@ class _TreeList extends StatelessWidget {
                 onTap: () => Navigator.pop(context, _EntityAction.openCatalog),
               ),
             ListTile(
+              iconColor: Theme.of(context).colorScheme.error,
+              textColor: Theme.of(context).colorScheme.error,
               leading: const Icon(Icons.delete_outline),
               title: Text(l10n.delete),
               onTap: () => Navigator.pop(context, _EntityAction.delete),

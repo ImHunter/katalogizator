@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
 import '../../core/base_screen.dart';
+import '../../core/tag_colors.dart';
 import '../../data/models/tag.dart';
 import '../../data/models/tag_type.dart';
 import '../../l10n/app_localizations.dart';
@@ -63,6 +64,44 @@ class TagsPage extends StatelessWidget {
       return;
     }
     _run(context, () => store.updateTagType(type.copyWith(name: name.trim())));
+  }
+
+  Future<void> _pickColor(
+    BuildContext context,
+    CatalogStore store,
+    TagType type,
+  ) async {
+    final int? color = await showDialog<int>(
+      context: context,
+      builder: (BuildContext context) =>
+          _TagColorDialog(initialColor: type.color),
+    );
+    if (color == null || color == type.color || !context.mounted) {
+      return;
+    }
+    _run(context, () => store.updateTagType(type.copyWith(color: color)));
+  }
+
+  /// Кружок цвета вида тегов, открывающий выбор цвета.
+  Widget _colorButton(
+    BuildContext context, {
+    required Key key,
+    required int color,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      key: key,
+      tooltip: AppLocalizations.of(context).tagTypeColor,
+      onPressed: onPressed,
+      icon: Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          color: tagColorBackground(color),
+          shape: BoxShape.circle,
+        ),
+      ),
+    );
   }
 
   Future<void> _renameTag(
@@ -146,6 +185,12 @@ class TagsPage extends StatelessWidget {
               children: <Widget>[
                 for (final TagType type in types) ...<Widget>[
                   ListTile(
+                    leading: _colorButton(
+                      context,
+                      key: ValueKey<String>('tag-type-color-${type.id}'),
+                      color: type.color,
+                      onPressed: () => _pickColor(context, store, type),
+                    ),
                     title: Text(type.name),
                     subtitle: Text('${store.tagsOfType(type.id).length}'),
                     trailing: Row(
@@ -181,6 +226,12 @@ class TagsPage extends StatelessWidget {
                         right: 16,
                       ),
                       dense: true,
+                      leading: _colorButton(
+                        context,
+                        key: ValueKey<String>('tag-color-${tag.id}'),
+                        color: type.color,
+                        onPressed: () => _pickColor(context, store, type),
+                      ),
                       title: Text(tag.name),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -206,6 +257,91 @@ class TagsPage extends StatelessWidget {
                 ],
               ],
             ),
+    );
+  }
+}
+
+/// Диалог выбора цвета вида тегов: палитра, «Отмена» и «Сохранить».
+class _TagColorDialog extends StatefulWidget {
+  const _TagColorDialog({required this.initialColor});
+
+  final int initialColor;
+
+  @override
+  State<_TagColorDialog> createState() => _TagColorDialogState();
+}
+
+class _TagColorDialogState extends State<_TagColorDialog> {
+  late int _color = widget.initialColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.tagTypeColor),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: <Widget>[
+            for (final int color in kTagTypeColors)
+              _ColorSwatch(
+                color: color,
+                selected: color == _color,
+                onTap: () => setState(() => _color = color),
+              ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _color),
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
+
+/// Кружок цвета вида тегов в палитре диалога.
+class _ColorSwatch extends StatelessWidget {
+  const _ColorSwatch({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return InkWell(
+      key: ValueKey<String>('tag-type-color-${color.toRadixString(16)}'),
+      onTap: onTap,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: tagColorBackground(color),
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected ? theme.colorScheme.onSurface : Colors.transparent,
+            width: 3,
+          ),
+        ),
+        child: selected
+            ? Icon(Icons.check, color: tagColorForeground(color), size: 20)
+            : null,
+      ),
     );
   }
 }

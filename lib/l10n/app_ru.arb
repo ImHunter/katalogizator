@@ -133,6 +133,7 @@
     "tagsTitle":  "Теги",
     "tagsEmpty":  "Видов тегов пока нет",
     "addTagType":  "Новый вид тегов",
+    "tagTypeColor":  "Цвет",
     "addTag":  "Новый тег",
     "tagsSection":  "Теги",
     "editTags":  "Выбрать теги",

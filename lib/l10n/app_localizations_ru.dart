@@ -287,6 +287,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get addTagType => 'Новый вид тегов';
 
   @override
+  String get tagTypeColor => 'Цвет';
+
+  @override
   String get addTag => 'Новый тег';
 
   @override

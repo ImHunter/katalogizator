@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/tag_colors.dart';
 import '../../data/catalog_store.dart';
 import '../../data/models/item.dart';
 import '../../data/models/tag.dart';
@@ -12,6 +13,16 @@ class ItemTags extends StatelessWidget {
   const ItemTags({super.key, required this.item});
 
   final Item item;
+
+  Widget _tagChip(CatalogStore store, Tag tag) {
+    final int color = store.colorOfTag(tag);
+    return Chip(
+      label: Text(tag.name),
+      backgroundColor: tagColorBackground(color),
+      labelStyle: TextStyle(color: tagColorForeground(color)),
+      side: BorderSide.none,
+    );
+  }
 
   Future<void> _edit(BuildContext context) async {
     final List<String>? selected = await showDialog<List<String>>(
@@ -53,7 +64,7 @@ class ItemTags extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: <Widget>[
-              for (final Tag tag in tags) Chip(label: Text(tag.name)),
+              for (final Tag tag in tags) _tagChip(store, tag),
             ],
           ),
       ],
@@ -99,13 +110,16 @@ class _TagSelectorState extends State<_TagSelector> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final List<TagType> types = _store.tagTypes;
+    final bool hasTags = types.any(
+      (TagType type) => _store.tagsOfType(type.id).isNotEmpty,
+    );
 
     return AlertDialog(
       title: Text(l10n.editTags),
       content: SizedBox(
         width: double.maxFinite,
-        child: types.isEmpty
-            ? Text(l10n.tagsEmpty)
+        child: !hasTags
+            ? Text(types.isEmpty ? l10n.tagsEmpty : l10n.noTags)
             : ListView(
                 shrinkWrap: true,
                 children: <Widget>[
@@ -133,7 +147,9 @@ class _TagSelectorState extends State<_TagSelector> {
           child: Text(l10n.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, _selected.toList()),
+          onPressed: hasTags
+              ? () => Navigator.pop(context, _selected.toList())
+              : null,
           child: Text(l10n.save),
         ),
       ],
