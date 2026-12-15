@@ -29,8 +29,16 @@ class _Env {
     anchorB = store.addAnchor(name: 'Right', nfcUid: 'G-B');
     anchorC = store.addAnchor(name: 'Far', nfcUid: 'G-C');
     store.setNeighbors(anchorA.id, <String>[anchorB.id]);
-    boxTarget = store.addBox(name: 'Winter', nfcUid: 'B-1', anchorId: anchorA.id);
-    boxOther = store.addBox(name: 'Summer', nfcUid: 'B-2', anchorId: anchorA.id);
+    boxTarget = store.addBox(
+      name: 'Winter',
+      nfcUid: 'B-1',
+      anchorId: anchorA.id,
+    );
+    boxOther = store.addBox(
+      name: 'Summer',
+      nfcUid: 'B-2',
+      anchorId: anchorA.id,
+    );
     boxNoAnchor = store.addBox(name: 'Loose', nfcUid: 'B-3');
     item = store.addItem(name: 'Sneakers', boxId: boxTarget.id);
     scan = ScanController(scanner: scanner, store: store, now: () => now);
@@ -82,9 +90,8 @@ Widget _wrapWithRoute(CatalogStore store, ScanController scan, Widget page) {
         builder: (BuildContext context) => Scaffold(
           body: Center(
             child: FilledButton(
-              onPressed: () => Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(builder: (_) => page),
-              ),
+              onPressed: () => Navigator.of(context)
+                  .push<void>(MaterialPageRoute<void>(builder: (_) => page)),
               child: const Text('open'),
             ),
           ),
@@ -95,8 +102,9 @@ Widget _wrapWithRoute(CatalogStore store, ScanController scan, Widget page) {
 }
 
 void main() {
-  testWidgets('режим поиска: журнал, вердикты и «Бинго» завершает режим',
-      (WidgetTester tester) async {
+  testWidgets('режим поиска: журнал, вердикты и «Бинго» завершает режим', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 
@@ -105,6 +113,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      find.byKey(const ValueKey<String>('nfc-status-strip')),
+      findsOneWidget,
+    );
     expect(find.text('Find'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('item-find-button')));
     await tester.pumpAndSettle();
@@ -135,8 +147,9 @@ void main() {
     expect(find.text('Summer'), findsOneWidget);
   });
 
-  testWidgets('уход с карточки во время поиска спрашивает подтверждение',
-      (WidgetTester tester) async {
+  testWidgets('уход с карточки во время поиска спрашивает подтверждение', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 
@@ -165,8 +178,9 @@ void main() {
     expect(env.scan.mode, isA<NormalScanMode>());
   });
 
-  testWidgets('режим привязки: скан коробки привязывает и завершает режим',
-      (WidgetTester tester) async {
+  testWidgets('режим привязки: скан коробки привязывает и завершает режим', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 
@@ -196,8 +210,9 @@ void main() {
     expect(env.scan.mode, isA<NormalScanMode>());
   });
 
-  testWidgets('режим привязки: скан якоря спрашивает подтверждение',
-      (WidgetTester tester) async {
+  testWidgets('режим привязки: скан якоря спрашивает подтверждение', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 
@@ -229,8 +244,9 @@ void main() {
     expect(env.scan.mode, isA<NormalScanMode>());
   });
 
-  testWidgets('режим привязки: незнакомая метка → новая коробка → привязка',
-      (WidgetTester tester) async {
+  testWidgets('режим привязки: незнакомая метка → новая коробка → привязка', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 
@@ -261,8 +277,9 @@ void main() {
     expect(find.text('Fresh'), findsWidgets);
   });
 
-  testWidgets('режим привязки: вернулись без имени — режим продолжается',
-      (WidgetTester tester) async {
+  testWidgets('режим привязки: вернулись без имени — режим продолжается', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 
@@ -285,8 +302,9 @@ void main() {
     expect(env.scan.mode, isA<BindingScanMode>());
   });
 
-  testWidgets('определение соседей: статусы, лог и добавление',
-      (WidgetTester tester) async {
+  testWidgets('определение соседей: статусы, лог и добавление', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 
@@ -294,12 +312,18 @@ void main() {
       _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('nfc-status-strip')),
+      findsOneWidget,
+    );
     Icon statusOf(String anchorId) => tester.widget<Icon>(
-          find.byKey(ValueKey<String>('neighbor-status-$anchorId')),
-        );
+      find.byKey(ValueKey<String>('neighbor-status-$anchorId')),
+    );
     expect(statusOf(env.anchorB.id).icon, Icons.help_outline);
 
-    await tester.tap(find.byKey(const ValueKey<String>('neighbors-start-button')));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('neighbors-start-button')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Finish defining neighbors'), findsOneWidget);
 
@@ -341,46 +365,53 @@ void main() {
       isNot(contains(env.anchorA.id)),
     );
 
-    await tester.tap(find.byKey(const ValueKey<String>('neighbors-finish-button')));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('neighbors-finish-button')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Start defining neighbors'), findsOneWidget);
     expect(find.textContaining('confirmed'), findsOneWidget);
   });
 
-  testWidgets('уход с экрана соседей во время определения спрашивает подтверждение',
-      (WidgetTester tester) async {
-    final _Env env = _Env();
-    addTearDown(env.dispose);
+  testWidgets(
+    'уход с экрана соседей во время определения спрашивает подтверждение',
+    (WidgetTester tester) async {
+      final _Env env = _Env();
+      addTearDown(env.dispose);
 
-    await tester.pumpWidget(
-      _wrapWithRoute(
-        env.store,
-        env.scan,
-        NeighborsPage(anchorId: env.anchorA.id),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('neighbors-start-button')));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _wrapWithRoute(
+          env.store,
+          env.scan,
+          NeighborsPage(anchorId: env.anchorA.id),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('neighbors-start-button')),
+      );
+      await tester.pumpAndSettle();
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Stop defining neighbors?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(env.scan.mode, isA<NeighborsScanMode>());
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Stop defining neighbors?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(env.scan.mode, isA<NeighborsScanMode>());
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
-    await tester.pumpAndSettle();
-    expect(find.byType(NeighborsPage), findsNothing);
-    expect(env.scan.mode, isA<NormalScanMode>());
-  });
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NeighborsPage), findsNothing);
+      expect(env.scan.mode, isA<NormalScanMode>());
+    },
+  );
 
-  testWidgets('обычный скан открывает карточку коробки',
-      (WidgetTester tester) async {
+  testWidgets('обычный скан открывает карточку коробки', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 
@@ -406,8 +437,9 @@ void main() {
     expect(find.text('Winter'), findsWidgets);
   });
 
-  testWidgets('обычный скан незнакомой метки: меню и новая коробка',
-      (WidgetTester tester) async {
+  testWidgets('обычный скан незнакомой метки: меню и новая коробка', (
+    WidgetTester tester,
+  ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
 

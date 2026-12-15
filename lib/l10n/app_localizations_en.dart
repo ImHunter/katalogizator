@@ -360,6 +360,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nfcDisabled => 'NFC is off. Turn it on in the phone settings.';
 
   @override
+  String get nfcStatusActive => 'Active';
+
+  @override
+  String get nfcStatusPaused => 'Paused';
+
+  @override
+  String get nfcStatusUnavailable => 'NFC unavailable';
+
+  @override
+  String get nfcModeScanning => 'Scanning';
+
+  @override
+  String get nfcModeBingo => 'Bingo';
+
+  @override
+  String get nfcModeNeighbors => 'Defining neighbors';
+
+  @override
+  String get nfcModeBinding => 'Binding';
+
+  @override
   String get neighborsStart => 'Start defining neighbors';
 
   @override

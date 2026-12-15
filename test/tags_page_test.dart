@@ -2,14 +2,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/tag.dart';
 import 'package:katalogizator/data/models/tag_type.dart';
+import 'package:katalogizator/data/nfc/scan_controller.dart';
 import 'package:katalogizator/features/catalog/tags_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'support/fake_nfc_scanner.dart';
+
 Widget _wrap(CatalogStore store, Widget child) {
-  return ChangeNotifierProvider<CatalogStore>.value(
-    value: store,
+  final ScanController scan = ScanController(
+    scanner: FakeNfcScanner(),
+    store: store,
+  );
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<CatalogStore>.value(value: store),
+      ChangeNotifierProvider<ScanController>.value(value: scan),
+    ],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -19,12 +29,17 @@ Widget _wrap(CatalogStore store, Widget child) {
 }
 
 void main() {
-  testWidgets('вид тегов и значение добавляются и удаляются',
-      (WidgetTester tester) async {
+  testWidgets('вид тегов и значение добавляются и удаляются', (
+    WidgetTester tester,
+  ) async {
     final CatalogStore store = CatalogStore();
     await tester.pumpWidget(_wrap(store, const TagsPage()));
     await tester.pumpAndSettle();
 
+    expect(
+      find.byKey(const ValueKey<String>('nfc-status-strip')),
+      findsOneWidget,
+    );
     expect(find.text('No tag types yet'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.add));

@@ -360,6 +360,27 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nfcDisabled => 'NFC выключен. Включите его в настройках телефона.';
 
   @override
+  String get nfcStatusActive => 'Активен';
+
+  @override
+  String get nfcStatusPaused => 'На паузе';
+
+  @override
+  String get nfcStatusUnavailable => 'NFC недоступен';
+
+  @override
+  String get nfcModeScanning => 'Сканирование';
+
+  @override
+  String get nfcModeBingo => 'Бинго';
+
+  @override
+  String get nfcModeNeighbors => 'Определение соседей';
+
+  @override
+  String get nfcModeBinding => 'Привязка';
+
+  @override
   String get neighborsStart => 'Начать определение соседей';
 
   @override

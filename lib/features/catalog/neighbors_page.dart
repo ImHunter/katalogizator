@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
+import '../../core/base_screen.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/nfc/scan_controller.dart';
@@ -186,8 +187,8 @@ class _NeighborsPageState extends State<NeighborsPage> {
         }
         unawaited(_handleBack());
       },
-      child: Scaffold(
-        appBar: AppBar(title: Text(l10n.entityNeighbors)),
+      child: BaseScreen(
+        title: Text(l10n.entityNeighbors),
         body: Column(
           children: <Widget>[
             Expanded(
@@ -200,8 +201,8 @@ class _NeighborsPageState extends State<NeighborsPage> {
                         final IconData status = _added.contains(neighbor.id)
                             ? Icons.add
                             : _confirmed.contains(neighbor.id)
-                                ? Icons.check
-                                : Icons.help_outline;
+                            ? Icons.check
+                            : Icons.help_outline;
                         return ListTile(
                           leading: const Icon(Icons.hub_outlined),
                           title: Text(neighbor.name),
@@ -279,8 +280,8 @@ class _NeighborsLog extends StatelessWidget {
           final IconData icon = entry.box != null
               ? Icons.inventory_2_outlined
               : (entry.anchor != null
-                  ? Icons.anchor_outlined
-                  : Icons.help_outline);
+                    ? Icons.anchor_outlined
+                    : Icons.help_outline);
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(

@@ -1,0 +1,223 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import 'package:katalogizator/core/base_screen.dart';
+import 'package:katalogizator/core/theme.dart';
+import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/models/anchor.dart';
+import 'package:katalogizator/data/models/item.dart';
+import 'package:katalogizator/data/nfc/nfc_scanner.dart';
+import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/l10n/app_localizations.dart';
+
+import 'support/fake_nfc_scanner.dart';
+
+Widget _wrap(ScanController scan, {Locale? locale}) {
+  return ChangeNotifierProvider<ScanController>.value(
+    value: scan,
+    child: MaterialApp(
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const BaseScreen(title: Text('Screen'), body: Text('Content')),
+    ),
+  );
+}
+
+Color? _dotColor(WidgetTester tester) {
+  final Container dot = tester.widget<Container>(
+    find.byKey(const ValueKey<String>('nfc-status-dot')),
+  );
+  return (dot.decoration! as BoxDecoration).color;
+}
+
+void main() {
+  testWidgets('в шапке виден активный NFC и обычный режим', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+    await scan.refreshAvailability();
+
+    await tester.pumpWidget(_wrap(scan));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('nfc-status-strip')),
+      findsOneWidget,
+    );
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('Scanning'), findsOneWidget);
+    expect(_dotColor(tester), kNfcActiveColor);
+  });
+
+  testWidgets('пауза красит индикатор в жёлтый и не скрывает режим', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final Anchor anchor = store.addAnchor(name: 'A', nfcUid: 'A-1');
+    final Item item = store.addItem(name: 'Sneakers', anchorId: anchor.id);
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+    await scan.refreshAvailability();
+    expect(scan.startSearch(item.id), isTrue);
+
+    await tester.pumpWidget(_wrap(scan));
+    await tester.pumpAndSettle();
+    expect(find.text('Bingo'), findsOneWidget);
+
+    scan.pause();
+    await tester.pump();
+    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('Bingo'), findsOneWidget);
+    expect(_dotColor(tester), kNfcPausedColor);
+
+    scan.resume();
+    await tester.pump();
+    expect(find.text('Active'), findsOneWidget);
+    expect(_dotColor(tester), kNfcActiveColor);
+  });
+
+  testWidgets('недоступный NFC показывается красным', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+
+    await tester.pumpWidget(_wrap(scan));
+    await tester.pump();
+    // До первой проверки состояние неизвестно — показываем «недоступен».
+    expect(find.text('NFC unavailable'), findsOneWidget);
+    expect(_dotColor(tester), kNfcUnavailableColor);
+
+    scanner.availability = NfcAvailability.disabled;
+    await scan.refreshAvailability();
+    await tester.pump();
+    expect(find.text('NFC unavailable'), findsOneWidget);
+    expect(find.text('Scanning'), findsOneWidget);
+    expect(_dotColor(tester), kNfcUnavailableColor);
+
+    scanner.availability = NfcAvailability.available;
+    await scan.refreshAvailability();
+    await tester.pump();
+    expect(find.text('Active'), findsOneWidget);
+    expect(_dotColor(tester), kNfcActiveColor);
+  });
+
+  testWidgets('в шапке перечислены все режимы сканирования', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final Anchor anchor = store.addAnchor(name: 'A', nfcUid: 'A-1');
+    final Item item = store.addItem(name: 'Sneakers', anchorId: anchor.id);
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+    await scan.refreshAvailability();
+
+    await tester.pumpWidget(_wrap(scan));
+    await tester.pumpAndSettle();
+    expect(find.text('Scanning'), findsOneWidget);
+
+    expect(scan.startBinding(item.id), isTrue);
+    await tester.pump();
+    expect(find.text('Binding'), findsOneWidget);
+    scan.stopMode();
+    await tester.pump();
+
+    expect(scan.startNeighbors(anchor.id), isTrue);
+    await tester.pump();
+    expect(find.text('Defining neighbors'), findsOneWidget);
+    scan.stopMode();
+    await tester.pump();
+
+    expect(scan.startSearch(item.id), isTrue);
+    await tester.pump();
+    expect(find.text('Bingo'), findsOneWidget);
+    scan.stopMode();
+    await tester.pump();
+    expect(find.text('Scanning'), findsOneWidget);
+  });
+
+  testWidgets('русские подписи состояний и режимов', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final Anchor anchor = store.addAnchor(name: 'Якорь', nfcUid: 'A-1');
+    final Item item = store.addItem(name: 'Кроссовки', anchorId: anchor.id);
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+    await scan.refreshAvailability();
+
+    await tester.pumpWidget(_wrap(scan, locale: const Locale('ru')));
+    await tester.pumpAndSettle();
+    expect(find.text('Активен'), findsOneWidget);
+    expect(find.text('Сканирование'), findsOneWidget);
+
+    scan.startBinding(item.id);
+    await tester.pump();
+    expect(find.text('Привязка'), findsOneWidget);
+    scan.stopMode();
+    await tester.pump();
+
+    scan.startNeighbors(anchor.id);
+    await tester.pump();
+    expect(find.text('Определение соседей'), findsOneWidget);
+    scan.stopMode();
+    await tester.pump();
+
+    scan.startSearch(item.id);
+    await tester.pump();
+    expect(find.text('Бинго'), findsOneWidget);
+    scan.stopMode();
+    await tester.pump();
+
+    scan.pause();
+    await tester.pump();
+    expect(find.text('На паузе'), findsOneWidget);
+
+    scanner.availability = NfcAvailability.disabled;
+    await scan.refreshAvailability();
+    await tester.pump();
+    expect(find.text('NFC недоступен'), findsOneWidget);
+    expect(find.text('На паузе'), findsNothing);
+    expect(find.text('Сканирование'), findsOneWidget);
+  });
+
+  testWidgets('длинные подписи помещаются на узком экране', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final CatalogStore store = CatalogStore();
+    final Anchor anchor = store.addAnchor(name: 'Якорь', nfcUid: 'A-1');
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+    await scan.refreshAvailability();
+    expect(scan.startNeighbors(anchor.id), isTrue);
+
+    await tester.pumpWidget(_wrap(scan, locale: const Locale('ru')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Активен'), findsOneWidget);
+    expect(find.text('Определение соседей'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

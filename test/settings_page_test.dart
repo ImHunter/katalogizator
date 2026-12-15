@@ -12,21 +12,27 @@ import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
+import 'package:katalogizator/data/nfc/scan_controller.dart';
 import 'package:katalogizator/features/settings/settings_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
+
+import 'support/fake_nfc_scanner.dart';
 
 Widget _wrap({
   required AppSettings settings,
   required CatalogStore store,
   required String root,
 }) {
+  final ScanController scan = ScanController(
+    scanner: FakeNfcScanner(),
+    store: store,
+  );
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AppSettings>.value(value: settings),
       ChangeNotifierProvider<CatalogStore>.value(value: store),
-      Provider<AppStorage>.value(
-        value: AppStorage(root: root, onSd: false),
-      ),
+      ChangeNotifierProvider<ScanController>.value(value: scan),
+      Provider<AppStorage>.value(value: AppStorage(root: root, onSd: false)),
     ],
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -37,21 +43,22 @@ Widget _wrap({
 }
 
 void main() {
-  testWidgets('режим хранения фото переключается и сохраняется',
-      (WidgetTester tester) async {
+  testWidgets('режим хранения фото переключается и сохраняется', (
+    WidgetTester tester,
+  ) async {
     final MemorySettingsStorage storage = MemorySettingsStorage();
     final AppSettings settings = AppSettings(storage: storage);
     await settings.load();
     final CatalogStore store = CatalogStore();
 
     await tester.pumpWidget(
-      _wrap(
-        settings: settings,
-        store: store,
-        root: Directory.systemTemp.path,
-      ),
+      _wrap(settings: settings, store: store, root: Directory.systemTemp.path),
     );
     await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('nfc-status-strip')),
+      findsOneWidget,
+    );
 
     // Раздел с фото ниже первого экрана — прокручиваем.
     await tester.dragUntilVisible(
@@ -81,8 +88,9 @@ void main() {
     );
   });
 
-  testWidgets('смена режима конвертирует фото и показывает отчёт',
-      (WidgetTester tester) async {
+  testWidgets('смена режима конвертирует фото и показывает отчёт', (
+    WidgetTester tester,
+  ) async {
     final MemorySettingsStorage storage = MemorySettingsStorage();
     final AppSettings settings = AppSettings(storage: storage);
     await settings.load();
@@ -93,8 +101,9 @@ void main() {
       bytes: Uint8List.fromList(<int>[1, 2, 3]),
       origin: PhotoOrigin.camera,
     );
-    final Directory temp =
-        Directory.systemTemp.createTempSync('katalogizator_settings_');
+    final Directory temp = Directory.systemTemp.createTempSync(
+      'katalogizator_settings_',
+    );
     addTearDown(() {
       if (temp.existsSync()) {
         temp.deleteSync(recursive: true);

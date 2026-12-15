@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/scan_feedback.dart';
+import '../../core/base_screen.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
@@ -111,23 +112,18 @@ class _EntityPageState extends State<EntityPage> {
       return;
     }
     final String? id = switch (widget.newKind) {
-      EntityKind.item => _store
-          .addItem(
-            name: name,
-            boxId: _liveBoxId(),
-            anchorId: _liveAnchorId(),
-          )
-          .id,
+      EntityKind.item =>
+        _store
+            .addItem(name: name, boxId: _liveBoxId(), anchorId: _liveAnchorId())
+            .id,
       EntityKind.box => _newWithTag(
-          (String uid) => _store.addBox(
-            name: name,
-            nfcUid: uid,
-            anchorId: _liveAnchorId(),
-          ).id,
-        ),
+        (String uid) => _store
+            .addBox(name: name, nfcUid: uid, anchorId: _liveAnchorId())
+            .id,
+      ),
       EntityKind.anchor => _newWithTag(
-          (String uid) => _store.addAnchor(name: name, nfcUid: uid).id,
-        ),
+        (String uid) => _store.addAnchor(name: name, nfcUid: uid).id,
+      ),
     };
     if (id == null) {
       return;
@@ -437,9 +433,8 @@ class _EntityPageState extends State<EntityPage> {
     }
 
     final ScanMode mode = scan.mode;
-    final bool searching = entity != null &&
-        mode is SearchScanMode &&
-        mode.itemId == entity.id;
+    final bool searching =
+        entity != null && mode is SearchScanMode && mode.itemId == entity.id;
 
     return PopScope(
       canPop: !searching,
@@ -449,8 +444,7 @@ class _EntityPageState extends State<EntityPage> {
         }
         unawaited(_handleBackDuringSearch());
       },
-      child: Scaffold(
-      appBar: AppBar(
+      child: BaseScreen(
         title: Row(
           children: <Widget>[
             Icon(
@@ -461,64 +455,63 @@ class _EntityPageState extends State<EntityPage> {
             Expanded(child: Text(entity?.name ?? _newTitle(l10n))),
           ],
         ),
-      ),
-      body: entity == null
-          ? _draft(context, l10n)
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: <Widget>[
-                EntityCard(
-                  entityId: entity.id,
-                  autoEditName: _justCreated,
-                  onEmptyName: _onNameEmptied,
-                  photoService: widget.photoService,
-                  storageMode: widget.storageMode,
-                  footer: _footer(entity, store, scan, l10n),
-                ),
-                const SizedBox(height: 24),
-                if (entity.hasCatalog) ...<Widget>[
-                  FilledButton.tonalIcon(
-                    onPressed: () => _openCatalog(entity),
-                    icon: const Icon(Icons.account_tree_outlined),
-                    label: Text(l10n.entityOpenCatalog),
+        body: entity == null
+            ? _draft(context, l10n)
+            : ListView(
+                padding: const EdgeInsets.all(16),
+                children: <Widget>[
+                  EntityCard(
+                    entityId: entity.id,
+                    autoEditName: _justCreated,
+                    onEmptyName: _onNameEmptied,
+                    photoService: widget.photoService,
+                    storageMode: widget.storageMode,
+                    footer: _footer(entity, store, scan, l10n),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 24),
+                  if (entity.hasCatalog) ...<Widget>[
+                    FilledButton.tonalIcon(
+                      onPressed: () => _openCatalog(entity),
+                      icon: const Icon(Icons.account_tree_outlined),
+                      label: Text(l10n.entityOpenCatalog),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (entity.canHaveNeighbors) ...<Widget>[
+                    OutlinedButton.icon(
+                      onPressed: () => _openNeighbors(entity),
+                      icon: const Icon(Icons.hub_outlined),
+                      label: Text(l10n.entityNeighbors),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (entity.canBecomeBox) ...<Widget>[
+                    OutlinedButton.icon(
+                      onPressed: () => _makeBox(entity),
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: Text(l10n.entityToBox),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  if (entity.canBecomeAnchor) ...<Widget>[
+                    OutlinedButton.icon(
+                      onPressed: () => _makeAnchor(entity),
+                      icon: const Icon(Icons.anchor_outlined),
+                      label: Text(l10n.entityToAnchor),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  FilledButton.icon(
+                    onPressed: () => _delete(entity),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
+                    ),
+                    icon: const Icon(Icons.delete_outline),
+                    label: Text(l10n.delete),
+                  ),
                 ],
-                if (entity.canHaveNeighbors) ...<Widget>[
-                  OutlinedButton.icon(
-                    onPressed: () => _openNeighbors(entity),
-                    icon: const Icon(Icons.hub_outlined),
-                    label: Text(l10n.entityNeighbors),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (entity.canBecomeBox) ...<Widget>[
-                  OutlinedButton.icon(
-                    onPressed: () => _makeBox(entity),
-                    icon: const Icon(Icons.inventory_2_outlined),
-                    label: Text(l10n.entityToBox),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (entity.canBecomeAnchor) ...<Widget>[
-                  OutlinedButton.icon(
-                    onPressed: () => _makeAnchor(entity),
-                    icon: const Icon(Icons.anchor_outlined),
-                    label: Text(l10n.entityToAnchor),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                FilledButton.icon(
-                  onPressed: () => _delete(entity),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.error,
-                    foregroundColor: Theme.of(context).colorScheme.onError,
-                  ),
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(l10n.delete),
-                ),
-              ],
-            ),
+              ),
       ),
     );
   }
@@ -568,11 +561,7 @@ class _EntityPageState extends State<EntityPage> {
   }
 
   /// Кнопки NFC-режимов карточки вещи и журнал поиска (FR-132…FR-150).
-  Widget _nfcControls(
-    Item item,
-    ScanController scan,
-    AppLocalizations l10n,
-  ) {
+  Widget _nfcControls(Item item, ScanController scan, AppLocalizations l10n) {
     final ScanMode mode = scan.mode;
     final bool search = mode is SearchScanMode && mode.itemId == item.id;
     final bool binding = mode is BindingScanMode && mode.itemId == item.id;
@@ -664,7 +653,8 @@ class _SearchJournalRow extends StatelessWidget {
         color = Colors.grey;
     }
     final DateTime time = entry.time;
-    final String clock = '${time.hour.toString().padLeft(2, '0')}:'
+    final String clock =
+        '${time.hour.toString().padLeft(2, '0')}:'
         '${time.minute.toString().padLeft(2, '0')}:'
         '${time.second.toString().padLeft(2, '0')}';
     return Padding(
@@ -698,8 +688,9 @@ class _ItemBinding extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Box? box = item.boxId == null ? null : store.boxById(item.boxId!);
-    final Anchor? anchor =
-        item.anchorId == null ? null : store.anchorById(item.anchorId!);
+    final Anchor? anchor = item.anchorId == null
+        ? null
+        : store.anchorById(item.anchorId!);
 
     final String title;
     final String? subtitle;
@@ -737,8 +728,9 @@ class _BoxAnchor extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final Anchor? anchor =
-        box.anchorId == null ? null : store.anchorById(box.anchorId!);
+    final Anchor? anchor = box.anchorId == null
+        ? null
+        : store.anchorById(box.anchorId!);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.anchor_outlined),

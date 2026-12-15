@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
+import '../../core/base_screen.dart';
 import '../../data/models/tag.dart';
 import '../../data/models/tag_type.dart';
 import '../../l10n/app_localizations.dart';
@@ -41,10 +42,7 @@ class TagsPage extends StatelessWidget {
     if (name == null || name.trim().isEmpty || !context.mounted) {
       return;
     }
-    _run(
-      context,
-      () => store.addTag(tagTypeId: type.id, name: name.trim()),
-    );
+    _run(context, () => store.addTag(tagTypeId: type.id, name: name.trim()));
   }
 
   Future<void> _renameType(
@@ -53,18 +51,18 @@ class TagsPage extends StatelessWidget {
     TagType type,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String? name =
-        await _askName(context, l10n.rename, initial: type.name);
+    final String? name = await _askName(
+      context,
+      l10n.rename,
+      initial: type.name,
+    );
     if (name == null || name.trim().isEmpty || !context.mounted) {
       return;
     }
     if (name.trim() == type.name) {
       return;
     }
-    _run(
-      context,
-      () => store.updateTagType(type.copyWith(name: name.trim())),
-    );
+    _run(context, () => store.updateTagType(type.copyWith(name: name.trim())));
   }
 
   Future<void> _renameTag(
@@ -73,18 +71,18 @@ class TagsPage extends StatelessWidget {
     Tag tag,
   ) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String? name =
-        await _askName(context, l10n.rename, initial: tag.name);
+    final String? name = await _askName(
+      context,
+      l10n.rename,
+      initial: tag.name,
+    );
     if (name == null || name.trim().isEmpty || !context.mounted) {
       return;
     }
     if (name.trim() == tag.name) {
       return;
     }
-    _run(
-      context,
-      () => store.updateTag(tag.copyWith(name: name.trim())),
-    );
+    _run(context, () => store.updateTag(tag.copyWith(name: name.trim())));
   }
 
   /// Показывает ошибку хранилища, не роняя экран (например, повтор названия).
@@ -133,17 +131,15 @@ class TagsPage extends StatelessWidget {
     final CatalogStore store = context.watch<CatalogStore>();
     final List<TagType> types = store.tagTypes;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.tagsTitle),
-        actions: <Widget>[
-          IconButton(
-            tooltip: l10n.addTagType,
-            onPressed: () => _addType(context, store),
-            icon: const Icon(Icons.add),
-          ),
-        ],
-      ),
+    return BaseScreen(
+      title: Text(l10n.tagsTitle),
+      actions: <Widget>[
+        IconButton(
+          tooltip: l10n.addTagType,
+          onPressed: () => _addType(context, store),
+          icon: const Icon(Icons.add),
+        ),
+      ],
       body: types.isEmpty
           ? Center(child: Text(l10n.tagsEmpty))
           : ListView(
@@ -180,7 +176,10 @@ class TagsPage extends StatelessWidget {
                   ),
                   for (final Tag tag in store.tagsOfType(type.id))
                     ListTile(
-                      contentPadding: const EdgeInsets.only(left: 32, right: 16),
+                      contentPadding: const EdgeInsets.only(
+                        left: 32,
+                        right: 16,
+                      ),
                       dense: true,
                       title: Text(tag.name),
                       trailing: Row(

@@ -749,6 +749,48 @@ abstract class AppLocalizations {
   /// **'NFC is off. Turn it on in the phone settings.'**
   String get nfcDisabled;
 
+  /// NFC state in the top bar: scanning is active
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get nfcStatusActive;
+
+  /// NFC state in the top bar: scanning is temporarily paused
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get nfcStatusPaused;
+
+  /// NFC state in the top bar: NFC is off or not supported
+  ///
+  /// In en, this message translates to:
+  /// **'NFC unavailable'**
+  String get nfcStatusUnavailable;
+
+  /// Current scan mode in the top bar: normal scanning
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning'**
+  String get nfcModeScanning;
+
+  /// Current scan mode in the top bar: bingo search
+  ///
+  /// In en, this message translates to:
+  /// **'Bingo'**
+  String get nfcModeBingo;
+
+  /// Current scan mode in the top bar: defining anchor neighbors
+  ///
+  /// In en, this message translates to:
+  /// **'Defining neighbors'**
+  String get nfcModeNeighbors;
+
+  /// Current scan mode in the top bar: binding an item
+  ///
+  /// In en, this message translates to:
+  /// **'Binding'**
+  String get nfcModeBinding;
+
   /// No description provided for @neighborsStart.
   ///
   /// In en, this message translates to:

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/base_screen.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../core/storage/app_storage.dart';
 import '../../data/catalog_store.dart';
@@ -51,8 +52,8 @@ class SettingsPage extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppSettings settings = context.watch<AppSettings>();
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.settingsTitle)),
+    return BaseScreen(
+      title: Text(l10n.settingsTitle),
       body: ListView(
         children: <Widget>[
           _SectionHeader(title: l10n.languageSection),
@@ -93,18 +94,14 @@ class SettingsPage extends StatelessWidget {
           _ChoiceTile(
             title: l10n.photoStorageDatabase,
             selected: settings.photoStorage == PhotoStorageMode.database,
-            onTap: () => _selectPhotoStorage(
-              context,
-              PhotoStorageMode.database,
-            ),
+            onTap: () =>
+                _selectPhotoStorage(context, PhotoStorageMode.database),
           ),
           _ChoiceTile(
             title: l10n.photoStorageFileSystem,
             selected: settings.photoStorage == PhotoStorageMode.fileSystem,
-            onTap: () => _selectPhotoStorage(
-              context,
-              PhotoStorageMode.fileSystem,
-            ),
+            onTap: () =>
+                _selectPhotoStorage(context, PhotoStorageMode.fileSystem),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -180,8 +177,7 @@ class _PhotoConversionDialogState extends State<_PhotoConversionDialog> {
   ) {
     return switch (kind) {
       PhotoConversionErrorKind.fileMissing => l10n.photoConversionErrorMissing,
-      PhotoConversionErrorKind.encodeFailed =>
-        l10n.photoConversionErrorEncode,
+      PhotoConversionErrorKind.encodeFailed => l10n.photoConversionErrorEncode,
       PhotoConversionErrorKind.writeFailed => l10n.photoConversionErrorWrite,
       PhotoConversionErrorKind.other => l10n.photoConversionErrorOther,
     };

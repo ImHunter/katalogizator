@@ -201,6 +201,34 @@
                              },
     "bindToAnchorConfirm":  "Bind",
     "nfcDisabled":  "NFC is off. Turn it on in the phone settings.",
+    "nfcStatusActive":  "Active",
+    "@nfcStatusActive":  {
+                             "description":  "NFC state in the top bar: scanning is active"
+                         },
+    "nfcStatusPaused":  "Paused",
+    "@nfcStatusPaused":  {
+                             "description":  "NFC state in the top bar: scanning is temporarily paused"
+                         },
+    "nfcStatusUnavailable":  "NFC unavailable",
+    "@nfcStatusUnavailable":  {
+                                  "description":  "NFC state in the top bar: NFC is off or not supported"
+                              },
+    "nfcModeScanning":  "Scanning",
+    "@nfcModeScanning":  {
+                             "description":  "Current scan mode in the top bar: normal scanning"
+                         },
+    "nfcModeBingo":  "Bingo",
+    "@nfcModeBingo":  {
+                          "description":  "Current scan mode in the top bar: bingo search"
+                      },
+    "nfcModeNeighbors":  "Defining neighbors",
+    "@nfcModeNeighbors":  {
+                              "description":  "Current scan mode in the top bar: defining anchor neighbors"
+                          },
+    "nfcModeBinding":  "Binding",
+    "@nfcModeBinding":  {
+                            "description":  "Current scan mode in the top bar: binding an item"
+                        },
     "neighborsStart":  "Start defining neighbors",
     "neighborsFinish":  "Finish defining neighbors",
     "neighborsStopTitle":  "Stop defining neighbors?",
