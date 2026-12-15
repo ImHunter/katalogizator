@@ -10,7 +10,7 @@ class Anchors extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
-  TextColumn get nfcUid => text().unique()();
+  TextColumn get nfcUid => text().nullable().unique()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -34,7 +34,7 @@ class Boxes extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
-  TextColumn get nfcUid => text().unique()();
+  TextColumn get nfcUid => text().nullable().unique()();
   TextColumn get anchorId =>
       text().nullable().references(Anchors, #id, onDelete: KeyAction.setNull)();
   DateTimeColumn get createdAt => dateTime()();
@@ -177,7 +177,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -233,6 +233,11 @@ class AppDatabase extends _$AppDatabase {
           'ALTER TABLE tag_types ADD COLUMN color INTEGER NOT NULL '
           'DEFAULT $kDefaultTagTypeColor',
         );
+      }
+      if (from < 5) {
+        // v5: NFC-код стал необязательным у якорей и коробок.
+        await m.alterTable(TableMigration(anchors));
+        await m.alterTable(TableMigration(boxes));
       }
     },
   );

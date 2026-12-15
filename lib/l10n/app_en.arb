@@ -8,6 +8,14 @@
     "@addItem":  {
                      "description":  "Button that opens the item editor for a new item."
                  },
+    "addBox":  "Add box",
+    "@addBox":  {
+                    "description":  "Button that opens the editor for a new box when the catalog depth is Box."
+                },
+    "addAnchor":  "Add anchor",
+    "@addAnchor":  {
+                       "description":  "Button that opens the editor for a new anchor when the catalog depth is Anchor."
+                   },
     "save":  "Save",
     "cancel":  "Cancel",
     "delete":  "Delete",
@@ -43,6 +51,8 @@
     "catalogWithoutBox":  "No box",
     "catalogEmpty":  "Catalog is empty",
     "catalogEmptyHint":  "Add an item — it will appear here.",
+    "catalogEmptyHintBox":  "Add a box — it will appear here.",
+    "catalogEmptyHintAnchor":  "Add an anchor — it will appear here.",
     "catalogNoResults":  "Nothing found",
     "catalogTitle":  "Catalog",
     "itemNewTitle":  "New item",

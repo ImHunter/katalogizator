@@ -114,6 +114,35 @@ void main() {
     expect(loaded.tags.single.name, 'Летняя');
   });
 
+  test('якорь и коробка без NFC сохраняются и читаются', () async {
+    final DateTime moment = DateTime(2026);
+    final Anchor anchor = Anchor(
+      id: 'a1',
+      name: 'Якорь',
+      nfcUid: null,
+      createdAt: moment,
+      updatedAt: moment,
+    );
+    final Box box = Box(
+      id: 'b1',
+      name: 'Коробка',
+      nfcUid: null,
+      anchorId: anchor.id,
+      createdAt: moment,
+      updatedAt: moment,
+    );
+
+    await persistence.save(
+      CatalogData(anchors: <Anchor>[anchor], boxes: <Box>[box]),
+    );
+
+    final CatalogData loaded = await persistence.load();
+
+    expect(loaded.anchors.single.nfcUid, isNull);
+    expect(loaded.boxes.single.nfcUid, isNull);
+    expect(loaded.boxes.single.anchorId, anchor.id);
+  });
+
   test('фотографии сохраняются по порядку', () async {
     final Item item = Item(
       id: 'i1',

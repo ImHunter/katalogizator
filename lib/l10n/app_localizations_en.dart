@@ -16,6 +16,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addItem => 'Add item';
 
   @override
+  String get addBox => 'Add box';
+
+  @override
+  String get addAnchor => 'Add anchor';
+
+  @override
   String get save => 'Save';
 
   @override
@@ -76,6 +82,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogEmptyHint => 'Add an item — it will appear here.';
+
+  @override
+  String get catalogEmptyHintBox => 'Add a box — it will appear here.';
+
+  @override
+  String get catalogEmptyHintAnchor => 'Add an anchor — it will appear here.';
 
   @override
   String get catalogNoResults => 'Nothing found';

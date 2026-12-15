@@ -48,11 +48,11 @@ class EntityPage extends StatefulWidget {
   /// Что подставить новой вещи: якорь и коробку из режима виджета.
   final CatalogPreset preset;
 
-  /// Вид новой сущности. Якорь и коробка заводятся только сканом метки,
-  /// поэтому для них обязателен [nfcUid].
+  /// Вид новой сущности. У якоря и коробки [nfcUid] необязателен: он приходит
+  /// со скана, когда сущность заводят по метке, а по «+» её создают без метки.
   final EntityKind newKind;
 
-  /// NFC-код незнакомой метки, с которой начали новую сущность.
+  /// NFC-код незнакомой метки; `null` — новая сущность без метки.
   final String? nfcUid;
 
   /// Конвейер фото. `null` — добавление фото пока недоступно.
@@ -111,23 +111,22 @@ class _EntityPageState extends State<EntityPage> {
     if (name.isEmpty) {
       return;
     }
-    final String? id = switch (widget.newKind) {
+    final String id = switch (widget.newKind) {
       EntityKind.item =>
         _store
             .addItem(name: name, boxId: _liveBoxId(), anchorId: _liveAnchorId())
             .id,
-      EntityKind.box => _newWithTag(
-        (String uid) => _store
-            .addBox(name: name, nfcUid: uid, anchorId: _liveAnchorId())
+      EntityKind.box =>
+        _store
+            .addBox(
+              name: name,
+              nfcUid: widget.nfcUid,
+              anchorId: _liveAnchorId(),
+            )
             .id,
-      ),
-      EntityKind.anchor => _newWithTag(
-        (String uid) => _store.addAnchor(name: name, nfcUid: uid).id,
-      ),
+      EntityKind.anchor =>
+        _store.addAnchor(name: name, nfcUid: widget.nfcUid).id,
     };
-    if (id == null) {
-      return;
-    }
     setState(() {
       _id = id;
       _justCreated = true;
@@ -306,15 +305,6 @@ class _EntityPageState extends State<EntityPage> {
       _justCreated = false;
       _draftName.clear();
     });
-  }
-
-  /// Якорь и коробка без NFC-кода не создаются: код приходит со скана.
-  String? _newWithTag(String Function(String uid) create) {
-    final String? uid = widget.nfcUid?.trim();
-    if (uid == null || uid.isEmpty) {
-      return null;
-    }
-    return create(uid);
   }
 
   String _newTitle(AppLocalizations l10n) {
@@ -735,7 +725,7 @@ class _BoxAnchor extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.anchor_outlined),
       title: Text(anchor?.name ?? l10n.entityNoAnchor),
-      subtitle: anchor == null ? null : Text(anchor.nfcUid),
+      subtitle: anchor?.nfcUid == null ? null : Text(anchor!.nfcUid!),
     );
   }
 }

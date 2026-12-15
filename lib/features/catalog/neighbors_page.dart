@@ -206,7 +206,9 @@ class _NeighborsPageState extends State<NeighborsPage> {
                         return ListTile(
                           leading: const Icon(Icons.hub_outlined),
                           title: Text(neighbor.name),
-                          subtitle: Text(neighbor.nfcUid),
+                          subtitle: neighbor.nfcUid == null
+                              ? null
+                              : Text(neighbor.nfcUid!),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[

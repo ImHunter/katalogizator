@@ -21,10 +21,17 @@ import 'tags_page.dart';
 /// Экран каталога. Главный экран открывает его без фильтра, карточки коробки
 /// и якоря — с фильтром по этой сущности.
 class CatalogPage extends StatefulWidget {
-  const CatalogPage({super.key, this.initialScope = const CatalogScope.all()});
+  const CatalogPage({
+    super.key,
+    this.initialScope = const CatalogScope.all(),
+    this.depth = EntityKind.item,
+  });
 
   /// Что показать при открытии: всё, один якорь или одна коробка.
   final CatalogScope initialScope;
+
+  /// До какого уровня выводить каталог и какую сущность создаёт «+».
+  final EntityKind depth;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -74,11 +81,12 @@ class _CatalogPageState extends State<CatalogPage> {
     );
   }
 
-  Future<void> _createItem(CatalogPreset preset) async {
+  Future<void> _create(CatalogCreateRequest request) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => EntityPage(
-          preset: preset,
+          newKind: request.kind,
+          preset: request.preset,
           photoService: _photoService,
           storageMode: _storageMode,
         ),
@@ -182,10 +190,11 @@ class _CatalogPageState extends State<CatalogPage> {
           ],
           body: CatalogView(
             controller: _controller,
+            depth: widget.depth,
             onItemTap: _openItem,
             onOpenEntity: _openEntity,
             onOpenCatalog: _openCatalog,
-            onCreate: _createItem,
+            onCreate: _create,
           ),
         );
       },

@@ -43,9 +43,9 @@ class $AnchorsTable extends Anchors with TableInfo<$AnchorsTable, Anchor> {
   late final GeneratedColumn<String> nfcUid = GeneratedColumn<String>(
     'nfc_uid',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
@@ -118,8 +118,6 @@ class $AnchorsTable extends Anchors with TableInfo<$AnchorsTable, Anchor> {
         _nfcUidMeta,
         nfcUid.isAcceptableOrUnknown(data['nfc_uid']!, _nfcUidMeta),
       );
-    } else if (isInserting) {
-      context.missing(_nfcUidMeta);
     }
     if (data.containsKey('created_at')) {
       context.handle(
@@ -161,7 +159,7 @@ class $AnchorsTable extends Anchors with TableInfo<$AnchorsTable, Anchor> {
       nfcUid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}nfc_uid'],
-      )!,
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -183,14 +181,14 @@ class Anchor extends DataClass implements Insertable<Anchor> {
   final String id;
   final String name;
   final String description;
-  final String nfcUid;
+  final String? nfcUid;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Anchor({
     required this.id,
     required this.name,
     required this.description,
-    required this.nfcUid,
+    this.nfcUid,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -200,7 +198,9 @@ class Anchor extends DataClass implements Insertable<Anchor> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['description'] = Variable<String>(description);
-    map['nfc_uid'] = Variable<String>(nfcUid);
+    if (!nullToAbsent || nfcUid != null) {
+      map['nfc_uid'] = Variable<String>(nfcUid);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -211,7 +211,9 @@ class Anchor extends DataClass implements Insertable<Anchor> {
       id: Value(id),
       name: Value(name),
       description: Value(description),
-      nfcUid: Value(nfcUid),
+      nfcUid: nfcUid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nfcUid),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -226,7 +228,7 @@ class Anchor extends DataClass implements Insertable<Anchor> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String>(json['description']),
-      nfcUid: serializer.fromJson<String>(json['nfcUid']),
+      nfcUid: serializer.fromJson<String?>(json['nfcUid']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -238,7 +240,7 @@ class Anchor extends DataClass implements Insertable<Anchor> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String>(description),
-      'nfcUid': serializer.toJson<String>(nfcUid),
+      'nfcUid': serializer.toJson<String?>(nfcUid),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -248,14 +250,14 @@ class Anchor extends DataClass implements Insertable<Anchor> {
     String? id,
     String? name,
     String? description,
-    String? nfcUid,
+    Value<String?> nfcUid = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Anchor(
     id: id ?? this.id,
     name: name ?? this.name,
     description: description ?? this.description,
-    nfcUid: nfcUid ?? this.nfcUid,
+    nfcUid: nfcUid.present ? nfcUid.value : this.nfcUid,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -304,7 +306,7 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> description;
-  final Value<String> nfcUid;
+  final Value<String?> nfcUid;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -321,13 +323,12 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
     required String id,
     required String name,
     this.description = const Value.absent(),
-    required String nfcUid,
+    this.nfcUid = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
-       nfcUid = Value(nfcUid),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<Anchor> custom({
@@ -354,7 +355,7 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? description,
-    Value<String>? nfcUid,
+    Value<String?>? nfcUid,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -678,9 +679,9 @@ class $BoxesTable extends Boxes with TableInfo<$BoxesTable, Boxe> {
   late final GeneratedColumn<String> nfcUid = GeneratedColumn<String>(
     'nfc_uid',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
     defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
   );
   static const VerificationMeta _anchorIdMeta = const VerificationMeta(
@@ -768,8 +769,6 @@ class $BoxesTable extends Boxes with TableInfo<$BoxesTable, Boxe> {
         _nfcUidMeta,
         nfcUid.isAcceptableOrUnknown(data['nfc_uid']!, _nfcUidMeta),
       );
-    } else if (isInserting) {
-      context.missing(_nfcUidMeta);
     }
     if (data.containsKey('anchor_id')) {
       context.handle(
@@ -817,7 +816,7 @@ class $BoxesTable extends Boxes with TableInfo<$BoxesTable, Boxe> {
       nfcUid: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}nfc_uid'],
-      )!,
+      ),
       anchorId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}anchor_id'],
@@ -843,7 +842,7 @@ class Boxe extends DataClass implements Insertable<Boxe> {
   final String id;
   final String name;
   final String description;
-  final String nfcUid;
+  final String? nfcUid;
   final String? anchorId;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -851,7 +850,7 @@ class Boxe extends DataClass implements Insertable<Boxe> {
     required this.id,
     required this.name,
     required this.description,
-    required this.nfcUid,
+    this.nfcUid,
     this.anchorId,
     required this.createdAt,
     required this.updatedAt,
@@ -862,7 +861,9 @@ class Boxe extends DataClass implements Insertable<Boxe> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['description'] = Variable<String>(description);
-    map['nfc_uid'] = Variable<String>(nfcUid);
+    if (!nullToAbsent || nfcUid != null) {
+      map['nfc_uid'] = Variable<String>(nfcUid);
+    }
     if (!nullToAbsent || anchorId != null) {
       map['anchor_id'] = Variable<String>(anchorId);
     }
@@ -876,7 +877,9 @@ class Boxe extends DataClass implements Insertable<Boxe> {
       id: Value(id),
       name: Value(name),
       description: Value(description),
-      nfcUid: Value(nfcUid),
+      nfcUid: nfcUid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nfcUid),
       anchorId: anchorId == null && nullToAbsent
           ? const Value.absent()
           : Value(anchorId),
@@ -894,7 +897,7 @@ class Boxe extends DataClass implements Insertable<Boxe> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String>(json['description']),
-      nfcUid: serializer.fromJson<String>(json['nfcUid']),
+      nfcUid: serializer.fromJson<String?>(json['nfcUid']),
       anchorId: serializer.fromJson<String?>(json['anchorId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -907,7 +910,7 @@ class Boxe extends DataClass implements Insertable<Boxe> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String>(description),
-      'nfcUid': serializer.toJson<String>(nfcUid),
+      'nfcUid': serializer.toJson<String?>(nfcUid),
       'anchorId': serializer.toJson<String?>(anchorId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -918,7 +921,7 @@ class Boxe extends DataClass implements Insertable<Boxe> {
     String? id,
     String? name,
     String? description,
-    String? nfcUid,
+    Value<String?> nfcUid = const Value.absent(),
     Value<String?> anchorId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -926,7 +929,7 @@ class Boxe extends DataClass implements Insertable<Boxe> {
     id: id ?? this.id,
     name: name ?? this.name,
     description: description ?? this.description,
-    nfcUid: nfcUid ?? this.nfcUid,
+    nfcUid: nfcUid.present ? nfcUid.value : this.nfcUid,
     anchorId: anchorId.present ? anchorId.value : this.anchorId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -986,7 +989,7 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> description;
-  final Value<String> nfcUid;
+  final Value<String?> nfcUid;
   final Value<String?> anchorId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -1005,14 +1008,13 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
     required String id,
     required String name,
     this.description = const Value.absent(),
-    required String nfcUid,
+    this.nfcUid = const Value.absent(),
     this.anchorId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
-       nfcUid = Value(nfcUid),
        createdAt = Value(createdAt),
        updatedAt = Value(updatedAt);
   static Insertable<Boxe> custom({
@@ -1041,7 +1043,7 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? description,
-    Value<String>? nfcUid,
+    Value<String?>? nfcUid,
     Value<String?>? anchorId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -3627,7 +3629,7 @@ typedef $$AnchorsTableCreateCompanionBuilder = AnchorsCompanion Function({
   required String id,
   required String name,
   Value<String> description,
-  required String nfcUid,
+  Value<String?> nfcUid,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<int> rowid,
@@ -3636,7 +3638,7 @@ typedef $$AnchorsTableUpdateCompanionBuilder = AnchorsCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<String> description,
-  Value<String> nfcUid,
+  Value<String?> nfcUid,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -3926,7 +3928,7 @@ class $$AnchorsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> description = const Value.absent(),
-                Value<String> nfcUid = const Value.absent(),
+                Value<String?> nfcUid = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3944,7 +3946,7 @@ class $$AnchorsTableTableManager
                 required String id,
                 required String name,
                 Value<String> description = const Value.absent(),
-                required String nfcUid,
+                Value<String?> nfcUid = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -4384,7 +4386,7 @@ typedef $$BoxesTableCreateCompanionBuilder = BoxesCompanion Function({
   required String id,
   required String name,
   Value<String> description,
-  required String nfcUid,
+  Value<String?> nfcUid,
   Value<String?> anchorId,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -4394,7 +4396,7 @@ typedef $$BoxesTableUpdateCompanionBuilder = BoxesCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<String> description,
-  Value<String> nfcUid,
+  Value<String?> nfcUid,
   Value<String?> anchorId,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -4701,7 +4703,7 @@ class $$BoxesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> description = const Value.absent(),
-                Value<String> nfcUid = const Value.absent(),
+                Value<String?> nfcUid = const Value.absent(),
                 Value<String?> anchorId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -4721,7 +4723,7 @@ class $$BoxesTableTableManager
                 required String id,
                 required String name,
                 Value<String> description = const Value.absent(),
-                required String nfcUid,
+                Value<String?> nfcUid = const Value.absent(),
                 Value<String?> anchorId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,

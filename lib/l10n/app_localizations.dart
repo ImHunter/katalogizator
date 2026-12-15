@@ -107,6 +107,18 @@ abstract class AppLocalizations {
   /// **'Add item'**
   String get addItem;
 
+  /// Button that opens the editor for a new box when the catalog depth is Box.
+  ///
+  /// In en, this message translates to:
+  /// **'Add box'**
+  String get addBox;
+
+  /// Button that opens the editor for a new anchor when the catalog depth is Anchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add anchor'**
+  String get addAnchor;
+
   /// No description provided for @save.
   ///
   /// In en, this message translates to:
@@ -226,6 +238,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add an item — it will appear here.'**
   String get catalogEmptyHint;
+
+  /// No description provided for @catalogEmptyHintBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a box — it will appear here.'**
+  String get catalogEmptyHintBox;
+
+  /// No description provided for @catalogEmptyHintAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an anchor — it will appear here.'**
+  String get catalogEmptyHintAnchor;
 
   /// No description provided for @catalogNoResults.
   ///

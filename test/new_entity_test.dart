@@ -30,8 +30,9 @@ Widget _wrap(CatalogStore store, Widget child) {
 }
 
 void main() {
-  testWidgets('незнакомая метка: меню из коробки, якоря и пропуска',
-      (WidgetTester tester) async {
+  testWidgets('незнакомая метка: меню из коробки, якоря и пропуска', (
+    WidgetTester tester,
+  ) async {
     EntityKind? picked;
     await tester.pumpWidget(
       MaterialApp(
@@ -65,15 +66,13 @@ void main() {
     expect(picked, EntityKind.box);
   });
 
-  testWidgets('новая коробка заводится с NFC-кодом скана',
-      (WidgetTester tester) async {
+  testWidgets('новая коробка заводится с NFC-кодом скана', (
+    WidgetTester tester,
+  ) async {
     final CatalogStore store = CatalogStore();
 
     await tester.pumpWidget(
-      _wrap(
-        store,
-        const EntityPage(newKind: EntityKind.box, nfcUid: 'T-1'),
-      ),
+      _wrap(store, const EntityPage(newKind: EntityKind.box, nfcUid: 'T-1')),
     );
     await tester.pumpAndSettle();
 
@@ -87,15 +86,13 @@ void main() {
     expect(store.boxes.single.nfcUid, 'T-1');
   });
 
-  testWidgets('новый якорь заводится с NFC-кодом скана',
-      (WidgetTester tester) async {
+  testWidgets('новый якорь заводится с NFC-кодом скана', (
+    WidgetTester tester,
+  ) async {
     final CatalogStore store = CatalogStore();
 
     await tester.pumpWidget(
-      _wrap(
-        store,
-        const EntityPage(newKind: EntityKind.anchor, nfcUid: 'T-2'),
-      ),
+      _wrap(store, const EntityPage(newKind: EntityKind.anchor, nfcUid: 'T-2')),
     );
     await tester.pumpAndSettle();
 
@@ -108,7 +105,7 @@ void main() {
     expect(store.anchors.single.nfcUid, 'T-2');
   });
 
-  testWidgets('коробка без NFC-кода не создаётся', (WidgetTester tester) async {
+  testWidgets('коробка без NFC-кода создаётся', (WidgetTester tester) async {
     final CatalogStore store = CatalogStore();
 
     await tester.pumpWidget(
@@ -119,6 +116,24 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Коробка');
     await tester.pumpAndSettle();
 
-    expect(store.boxes, isEmpty);
+    expect(store.boxes, hasLength(1));
+    expect(store.boxes.single.name, 'Коробка');
+    expect(store.boxes.single.nfcUid, isNull);
+  });
+
+  testWidgets('якорь без NFC-кода создаётся', (WidgetTester tester) async {
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(store, const EntityPage(newKind: EntityKind.anchor)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Левый отсек');
+    await tester.pumpAndSettle();
+
+    expect(store.anchors, hasLength(1));
+    expect(store.anchors.single.name, 'Левый отсек');
+    expect(store.anchors.single.nfcUid, isNull);
   });
 }

@@ -29,7 +29,7 @@ class CatalogScope {
   bool get isAll => anchorId == null && boxId == null;
 }
 
-/// Что подставить новой вещи, если виджет открыт не «Показать всё».
+/// Что подставить новой сущности, если виджет открыт не «Показать всё».
 @immutable
 class CatalogPreset {
   const CatalogPreset({this.anchorId, this.boxId});
@@ -38,6 +38,15 @@ class CatalogPreset {
   final String? boxId;
 
   bool get isEmpty => anchorId == null && boxId == null;
+}
+
+/// Запрос «+»: сущность какого вида создать и с какой предустановкой.
+@immutable
+class CatalogCreateRequest {
+  const CatalogCreateRequest({required this.kind, required this.preset});
+
+  final EntityKind kind;
+  final CatalogPreset preset;
 }
 
 /// Состояние виджета каталога: что показать и какие фильтры включены.
@@ -58,7 +67,7 @@ class CatalogController extends ChangeNotifier {
   String get query => _query;
   Set<String> get tagIds => Set<String>.unmodifiable(_tagIds);
 
-  /// Что предустановить новой вещи: якорь, коробку или ничего.
+  /// Что предустановить новой сущности: якорь, коробку или ничего.
   CatalogPreset get preset =>
       CatalogPreset(anchorId: _scope.anchorId, boxId: _scope.boxId);
 
@@ -103,7 +112,8 @@ class CatalogController extends ChangeNotifier {
 /// встроенные поиск по слогам и фильтр по тегам.
 ///
 /// Виджет не создаёт `Scaffold` и не знает про навигацию: его вставляют в тело
-/// любого экрана, а шапку, FAB и переходы задаёт хозяин.
+/// любого экрана, шапку и переходы задаёт хозяин. Кнопку «+» рисует сам виджет,
+/// но что и как создать, решает хозяин по [CatalogCreateRequest].
 class CatalogView extends StatefulWidget {
   const CatalogView({
     super.key,
@@ -130,8 +140,9 @@ class CatalogView extends StatefulWidget {
   /// чтобы возврат вёл назад, а не закрывал приложение.
   final ValueChanged<Entity>? onOpenCatalog;
 
-  /// Нажатие на «+». Виджет передаёт предустановку из своего режима.
-  final ValueChanged<CatalogPreset>? onCreate;
+  /// Нажатие на «+». Виджет передаёт вид сущности по глубине и предустановку
+  /// из своего режима.
+  final ValueChanged<CatalogCreateRequest>? onCreate;
 
   /// «+» можно спрятать там, где создание не нужно.
   final bool showCreateButton;
@@ -141,8 +152,8 @@ class CatalogView extends StatefulWidget {
 
   /// Глубина вывода: до вещи (по умолчанию), до коробки или до якоря.
   ///
-  /// Уровни ниже отсекаются у уже отфильтрованного дерева: поиск, фильтр
-  /// тегов и скрытие пустых уровней работают как в полном каталоге.
+  /// На глубинах ниже вещи показываются все сущности соответствующих уровней
+  /// (включая пустые), а поиск и фильтр тегов скрыты — они относятся к вещам.
   final EntityKind depth;
 
   @override
@@ -187,19 +198,21 @@ class _CatalogViewState extends State<CatalogView> {
           children: <Widget>[
             Column(
               children: <Widget>[
-                _SearchField(
-                  hint: l10n.catalogSearchHint,
-                  query: _controller.query,
-                  onChanged: _controller.setQuery,
-                ),
-                _TagFilter(
-                  store: store,
-                  selected: _controller.tagIds,
-                  onToggle: _controller.toggleTag,
-                ),
+                if (widget.depth == EntityKind.item) ...<Widget>[
+                  _SearchField(
+                    hint: l10n.catalogSearchHint,
+                    query: _controller.query,
+                    onChanged: _controller.setQuery,
+                  ),
+                  _TagFilter(
+                    store: store,
+                    selected: _controller.tagIds,
+                    onToggle: _controller.toggleTag,
+                  ),
+                ],
                 Expanded(
                   child: tree.isEmpty
-                      ? _EmptyCatalog(store: store)
+                      ? _EmptyCatalog(store: store, depth: widget.depth)
                       : _TreeList(
                           tree: tree,
                           store: store,
@@ -221,8 +234,17 @@ class _CatalogViewState extends State<CatalogView> {
                 bottom: 16,
                 child: FloatingActionButton(
                   heroTag: 'catalog-add',
-                  onPressed: () => widget.onCreate!(_controller.preset),
-                  tooltip: l10n.addItem,
+                  onPressed: () => widget.onCreate!(
+                    CatalogCreateRequest(
+                      kind: widget.depth,
+                      preset: _controller.preset,
+                    ),
+                  ),
+                  tooltip: switch (widget.depth) {
+                    EntityKind.item => l10n.addItem,
+                    EntityKind.box => l10n.addBox,
+                    EntityKind.anchor => l10n.addAnchor,
+                  },
                   child: const Icon(Icons.add),
                 ),
               ),
@@ -512,19 +534,23 @@ class _TreeList extends StatelessWidget {
       itemBuilder: (BuildContext context, int index) {
         final AnchorNode anchor = tree.anchors[index];
         final Anchor? anchorEntity = anchor.anchor;
+        final Widget title = anchorEntity == null
+            ? Text(l10n.catalogWithoutAnchor)
+            : _entityHeader(
+                context,
+                entity: anchorEntity,
+                title: _anchorLabel(anchorEntity),
+                subtitle: _anchorSubtitle(anchorEntity),
+              );
+        if (depth == EntityKind.box && anchor.boxes.isEmpty) {
+          return ListTile(title: title);
+        }
         return ExpansionTile(
           key: PageStorageKey<String>(
             'anchor-${anchorEntity?.id ?? 'none'}-${expandAll ? 'search' : ''}',
           ),
           initiallyExpanded: expandAll || index == 0,
-          title: anchorEntity == null
-              ? Text(l10n.catalogWithoutAnchor)
-              : _entityHeader(
-                  context,
-                  entity: anchorEntity,
-                  title: _anchorLabel(anchorEntity),
-                  subtitle: _anchorSubtitle(anchorEntity),
-                ),
+          title: title,
           children: <Widget>[
             for (final BoxNode box in anchor.boxes)
               if (depth == EntityKind.box)
@@ -600,14 +626,24 @@ class _ItemTile extends StatelessWidget {
 }
 
 class _EmptyCatalog extends StatelessWidget {
-  const _EmptyCatalog({required this.store});
+  const _EmptyCatalog({required this.store, required this.depth});
 
   final CatalogStore store;
+  final EntityKind depth;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool catalogIsEmpty = store.items.isEmpty;
+    final bool catalogIsEmpty = switch (depth) {
+      EntityKind.item => store.items.isEmpty,
+      EntityKind.box => store.anchors.isEmpty && store.boxes.isEmpty,
+      EntityKind.anchor => store.anchors.isEmpty,
+    };
+    final String hint = switch (depth) {
+      EntityKind.item => l10n.catalogEmptyHint,
+      EntityKind.box => l10n.catalogEmptyHintBox,
+      EntityKind.anchor => l10n.catalogEmptyHintAnchor,
+    };
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -622,7 +658,7 @@ class _EmptyCatalog extends StatelessWidget {
             if (catalogIsEmpty) ...<Widget>[
               const SizedBox(height: 8),
               Text(
-                l10n.catalogEmptyHint,
+                hint,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
@@ -635,9 +671,10 @@ class _EmptyCatalog extends StatelessWidget {
 }
 
 /// Заголовок уровня: наименование, описание, а если их нет — NFC-код.
-String _anchorLabel(Anchor anchor) => anchorTitle(anchor) ?? anchor.nfcUid;
+String _anchorLabel(Anchor anchor) =>
+    anchorTitle(anchor) ?? anchor.nfcUid ?? anchor.id;
 
-String _boxLabel(Box box) => boxTitle(box) ?? box.nfcUid;
+String _boxLabel(Box box) => boxTitle(box) ?? box.nfcUid ?? box.id;
 
 /// Описание показывается второй строкой, только если есть наименование.
 String? _anchorSubtitle(Anchor anchor) =>

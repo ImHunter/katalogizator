@@ -99,6 +99,43 @@ CatalogTree buildCatalogTree({
     visibleBoxes = List<Box>.of(boxes)..sort(_compareBoxes);
   }
 
+  if (depth == EntityKind.anchor) {
+    // На глубине «Якорь» показываем все якоря, без коробок и вещей.
+    return CatalogTree(<AnchorNode>[
+      for (final Anchor anchor in visibleAnchors)
+        AnchorNode(anchor: anchor, boxes: const <BoxNode>[]),
+    ]);
+  }
+  if (depth == EntityKind.box) {
+    // На глубине «Коробка» показываем все якоря и коробки, даже пустые:
+    // в этом режиме вещи не выводятся и не определяют видимость.
+    final List<AnchorNode> shallow = <AnchorNode>[
+      for (final Anchor anchor in visibleAnchors)
+        AnchorNode(
+          anchor: anchor,
+          boxes: <BoxNode>[
+            for (final Box box in visibleBoxes)
+              if (box.anchorId == anchor.id)
+                BoxNode(box: box, items: const <Item>[]),
+          ],
+        ),
+    ];
+    if (onlyAnchorId == null) {
+      final bool onlyBoxAnchored = onlyBox != null && visibleAnchors.isNotEmpty;
+      if (onlyBox == null || !onlyBoxAnchored) {
+        final List<BoxNode> orphans = <BoxNode>[
+          for (final Box box in visibleBoxes)
+            if (box.anchorId == null || !anchorsById.containsKey(box.anchorId))
+              BoxNode(box: box, items: const <Item>[]),
+        ];
+        if (orphans.isNotEmpty) {
+          shallow.add(AnchorNode(anchor: null, boxes: orphans));
+        }
+      }
+    }
+    return CatalogTree(shallow);
+  }
+
   // Вещи раскладываем по коробкам и по якорям; всё, что не попало в выбранную
   // ветку, отбрасываем.
   final Map<String, List<Item>> itemsByBox = <String, List<Item>>{};
@@ -176,35 +213,7 @@ CatalogTree buildCatalogTree({
     );
   }
 
-  return _pruneTree(CatalogTree(result), depth);
-}
-
-/// Отсекает уровни глубже [depth]: вещь → коробка → якорь.
-///
-/// Глубина задаёт, какие виды сущностей вообще выводятся; поиск, фильтр тегов
-/// и скрытие пустых уровней до этого работают как обычно.
-CatalogTree _pruneTree(CatalogTree tree, EntityKind depth) {
-  if (depth == EntityKind.item) {
-    return tree;
-  }
-  if (depth == EntityKind.anchor) {
-    return CatalogTree(<AnchorNode>[
-      for (final AnchorNode anchor in tree.anchors)
-        if (anchor.anchor != null)
-          AnchorNode(anchor: anchor.anchor, boxes: const <BoxNode>[]),
-    ]);
-  }
-  final List<AnchorNode> anchors = <AnchorNode>[];
-  for (final AnchorNode anchor in tree.anchors) {
-    final List<BoxNode> boxes = <BoxNode>[
-      for (final BoxNode box in anchor.boxes)
-        if (box.box != null) BoxNode(box: box.box, items: const <Item>[]),
-    ];
-    if (boxes.isNotEmpty) {
-      anchors.add(AnchorNode(anchor: anchor.anchor, boxes: boxes));
-    }
-  }
-  return CatalogTree(anchors);
+  return CatalogTree(result);
 }
 
 /// Вес группы без совпадений — максимальный, чтобы уйти вниз.
@@ -303,7 +312,7 @@ int _compareAnchors(Anchor a, Anchor b) =>
 int _compareBoxes(Box a, Box b) =>
     _compareLevels(boxTitle(a), a.nfcUid, boxTitle(b), b.nfcUid);
 
-int _compareLevels(String? aTitle, String aUid, String? bTitle, String bUid) {
+int _compareLevels(String? aTitle, String? aUid, String? bTitle, String? bUid) {
   if (aTitle != null && bTitle != null) {
     return _sortKey(aTitle).compareTo(_sortKey(bTitle));
   }
@@ -313,7 +322,7 @@ int _compareLevels(String? aTitle, String aUid, String? bTitle, String bUid) {
   if (bTitle != null) {
     return 1;
   }
-  return _sortKey(aUid).compareTo(_sortKey(bUid));
+  return _sortKey(aUid ?? '').compareTo(_sortKey(bUid ?? ''));
 }
 
 String _sortKey(String value) => value.toLowerCase().replaceAll('ё', 'е');
@@ -338,7 +347,10 @@ extension CatalogTreeBuilder on CatalogStore {
     final String? liveBoxId = onlyBoxId != null && boxById(onlyBoxId) != null
         ? onlyBoxId
         : null;
-    final List<Item> ranked = searchItemsRanked(query, tagIds: tagIds);
+    final bool full = depth == EntityKind.item;
+    final List<Item> ranked = full
+        ? searchItemsRanked(query, tagIds: tagIds)
+        : const <Item>[];
     return buildCatalogTree(
       anchors: anchors,
       boxes: boxes,
@@ -346,7 +358,7 @@ extension CatalogTreeBuilder on CatalogStore {
       onlyAnchorId: liveAnchorId,
       onlyBoxId: liveBoxId,
       sorter: sorter,
-      groupRanker: rankGroups ? GroupRanker(ranked) : null,
+      groupRanker: full && rankGroups ? GroupRanker(ranked) : null,
       depth: depth,
     );
   }

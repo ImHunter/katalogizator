@@ -16,6 +16,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get addItem => 'Добавить запись';
 
   @override
+  String get addBox => 'Добавить коробку';
+
+  @override
+  String get addAnchor => 'Добавить якорь';
+
+  @override
   String get save => 'Сохранить';
 
   @override
@@ -76,6 +82,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get catalogEmptyHint => 'Добавьте вещь — она появится здесь.';
+
+  @override
+  String get catalogEmptyHintBox => 'Добавьте коробку — она появится здесь.';
+
+  @override
+  String get catalogEmptyHintAnchor => 'Добавьте якорь — он появится здесь.';
 
   @override
   String get catalogNoResults => 'Ничего не найдено';

@@ -83,6 +83,18 @@ void main() {
       expect(store.anchorById(store.anchors.first.id)?.nfcUid, 'G-1');
     });
 
+    test('якорь без NFC-кода создаётся', () {
+      final CatalogStore store = _storeWithAnchors();
+
+      final Anchor anchor = store.addAnchor(name: 'Без метки');
+      final Anchor second = store.addAnchor(name: 'Ещё без метки');
+
+      expect(anchor.nfcUid, isNull);
+      expect(second.nfcUid, isNull);
+      expect(store.anchors, hasLength(4));
+      expect(store.anchorByNfcUid('G-1')?.name, 'Левый отсек');
+    });
+
     test('повтор NFC-кода якоря запрещён', () {
       final CatalogStore store = _storeWithAnchors();
       expect(
@@ -135,8 +147,7 @@ void main() {
       final CatalogStore store = _storeWithAnchors();
       final Anchor target = store.anchors.first;
       final Anchor neighbor = store.anchors.last;
-      final Anchor stranger =
-          store.addAnchor(name: 'Третий', nfcUid: 'G-3');
+      final Anchor stranger = store.addAnchor(name: 'Третий', nfcUid: 'G-3');
       store.setNeighbors(target.id, <String>[neighbor.id]);
 
       expect(store.relationTo(target.id, target.id), GeoTagRelation.target);
@@ -185,7 +196,7 @@ void main() {
       // Эта вещь привязана прямо к якорю — привязка теряется.
       final Item onAnchor = store.addItem(name: 'Кеды', anchorId: anchor.id);
       store.addPhoto(anchor.id, path: 'photos/anchor.jpg');
-      final String uid = anchor.nfcUid;
+      final String? uid = anchor.nfcUid;
 
       final Box box = store.convertAnchorToBox(anchor.id);
 
@@ -269,6 +280,15 @@ void main() {
       expect(store.boxById(box.id)?.id, box.id);
     });
 
+    test('коробка без NFC-кода создаётся', () {
+      final Box box = store.addBox(name: 'Без метки', anchorId: anchor.id);
+
+      expect(box.nfcUid, isNull);
+      expect(box.anchorId, anchor.id);
+      expect(store.boxById(box.id)?.id, box.id);
+      expect(store.boxByNfcUid(''), isNull);
+    });
+
     test('коробка с несуществующим якорем не создаётся', () {
       expect(
         () => store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: 'нет'),
@@ -287,19 +307,25 @@ void main() {
     });
 
     test('коробки группируются по якорю', () {
-      final Box box =
-          store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
 
       expect(store.boxesInAnchor(anchor.id).single.id, box.id);
       expect(store.boxesInAnchor(store.anchors.last.id), isEmpty);
     });
 
     test('коробка превращается в якорь без фото и без вещей', () {
-      final Box box =
-          store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
       store.addPhoto(box.id, path: 'photos/box.jpg');
       final Item item = store.addItem(name: 'Кроссовки', boxId: box.id);
-      final String uid = box.nfcUid;
+      final String? uid = box.nfcUid;
 
       final Anchor converted = store.convertBoxToAnchor(box.id);
 
@@ -312,8 +338,11 @@ void main() {
     });
 
     test('удаление коробки оставляет вещи без коробки', () {
-      final Box box =
-          store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
       final Item item = store.addItem(name: 'Кроссовки', boxId: box.id);
 
       store.removeBox(box.id);
@@ -323,8 +352,11 @@ void main() {
     });
 
     test('пустую коробку удалить можно', () {
-      final Box box =
-          store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
 
       store.removeBox(box.id);
 
@@ -333,8 +365,11 @@ void main() {
 
     test('updateBox меняет якорь и снимает его флагом', () {
       final Anchor second = store.anchors.last;
-      final Box box =
-          store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
 
       store.updateBox(box.copyWith(anchorId: second.id));
       expect(store.boxById(box.id)!.anchorId, second.id);
@@ -345,8 +380,11 @@ void main() {
     });
 
     test('updateBox не принимает несуществующий якорь и чужой код', () {
-      final Box box =
-          store.addBox(name: 'Коробка', nfcUid: 'B-1', anchorId: anchor.id);
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
 
       expect(
         () => store.updateBox(box.copyWith(anchorId: 'нет-такого')),
@@ -430,18 +468,15 @@ void main() {
     test('равенство — по идентификатору и дате изменения', () {
       final DateTime moment = _moment();
       Item make(DateTime updatedAt) => Item(
-            id: 'i1',
-            name: 'Кроссовки',
-            createdAt: moment,
-            updatedAt: updatedAt,
-          );
+        id: 'i1',
+        name: 'Кроссовки',
+        createdAt: moment,
+        updatedAt: updatedAt,
+      );
 
       expect(make(moment), make(moment));
       expect(make(moment).hashCode, make(moment).hashCode);
-      expect(
-        make(moment),
-        isNot(make(moment.add(const Duration(seconds: 1)))),
-      );
+      expect(make(moment), isNot(make(moment.add(const Duration(seconds: 1)))));
 
       final Box box = Box(
         id: 'i1',
@@ -478,10 +513,16 @@ void main() {
     setUp(() {
       store = _storeWithAnchors();
       anchor = store.anchors.first;
-      firstBox =
-          store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: anchor.id);
-      secondBox =
-          store.addBox(name: 'Коробка 2', nfcUid: 'B-2', anchorId: anchor.id);
+      firstBox = store.addBox(
+        name: 'Коробка 1',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
+      secondBox = store.addBox(
+        name: 'Коробка 2',
+        nfcUid: 'B-2',
+        anchorId: anchor.id,
+      );
     });
 
     test('вещь может быть без привязки', () {
@@ -535,8 +576,7 @@ void main() {
     });
 
     test('setItemAnchor затирает коробку', () {
-      final Item item =
-          store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+      final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
 
       store.setItemAnchor(item.id, anchor.id);
 
@@ -546,8 +586,7 @@ void main() {
     });
 
     test('перекладывание меняет коробку', () {
-      final Item item =
-          store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+      final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
 
       store.setItemBox(item.id, secondBox.id);
 
@@ -557,8 +596,7 @@ void main() {
     });
 
     test('снятие привязки оставляет вещь без коробки', () {
-      final Item item =
-          store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+      final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
 
       store.setItemBox(item.id, null);
 
@@ -575,8 +613,7 @@ void main() {
     });
 
     test('bindItemByNfcUid привязывает вещь к коробке по коду', () {
-      final Item item =
-          store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+      final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
 
       store.bindItemByNfcUid(item.id, 'B-2');
 
@@ -585,8 +622,7 @@ void main() {
     });
 
     test('bindItemByNfcUid привязывает вещь к якорю по коду', () {
-      final Item item =
-          store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+      final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
 
       store.bindItemByNfcUid(item.id, 'G-1');
 
@@ -595,8 +631,7 @@ void main() {
     });
 
     test('bindItemByNfcUid неизвестной метки бросает StateError', () {
-      final Item item =
-          store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+      final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
 
       expect(
         () => store.bindItemByNfcUid(item.id, 'НЕИЗВЕСТНАЯ'),
@@ -642,15 +677,17 @@ void main() {
       store.addPhoto(anchor.id, path: 'photos/anchor.jpg');
       store.addPhoto(box.id, path: 'photos/box.jpg');
 
-      expect(store.anchorById(anchor.id)!.defaultPhoto?.path, 'photos/anchor.jpg');
+      expect(
+        store.anchorById(anchor.id)!.defaultPhoto?.path,
+        'photos/anchor.jpg',
+      );
       expect(store.boxById(box.id)!.defaultPhoto?.path, 'photos/box.jpg');
     });
 
     test('главное фото — первое, нумерация у каждой сущности своя', () {
       final Anchor anchor = store.anchors.first;
       store.addPhoto(anchor.id, path: 'photos/a1.jpg');
-      final String a2 =
-          store.addPhoto(anchor.id, path: 'photos/a2.jpg').id;
+      final String a2 = store.addPhoto(anchor.id, path: 'photos/a2.jpg').id;
       store.addPhoto(item.id, path: 'photos/i1.jpg');
 
       expect(store.anchorById(anchor.id)!.defaultPhoto?.path, 'photos/a1.jpg');
@@ -664,8 +701,7 @@ void main() {
 
     test('смена основного перемещает фото в начало массива', () {
       store.addPhoto(item.id, path: 'photos/a.jpg');
-      final String bId =
-          store.addPhoto(item.id, path: 'photos/b.jpg').id;
+      final String bId = store.addPhoto(item.id, path: 'photos/b.jpg').id;
 
       store.setDefaultPhoto(item.id, bId);
 
@@ -676,8 +712,7 @@ void main() {
     });
 
     test('удаление основного делает основным первое оставшееся', () {
-      final String aId =
-          store.addPhoto(item.id, path: 'photos/a.jpg').id;
+      final String aId = store.addPhoto(item.id, path: 'photos/a.jpg').id;
       store.addPhoto(item.id, path: 'photos/b.jpg');
 
       store.removePhoto(item.id, aId);
@@ -731,10 +766,7 @@ void main() {
     });
 
     test('нужен ровно один источник: путь или байты', () {
-      expect(
-        () => store.addPhoto(item.id),
-        throwsStateError,
-      );
+      expect(() => store.addPhoto(item.id), throwsStateError);
       expect(
         () => store.addPhoto(
           item.id,
@@ -799,17 +831,17 @@ void main() {
     });
 
     test('виды тегов идут по алфавиту', () {
-      expect(
-        store.tagTypes.map((TagType type) => type.name),
-        <String>['Владелец', 'Сезон'],
-      );
+      expect(store.tagTypes.map((TagType type) => type.name), <String>[
+        'Владелец',
+        'Сезон',
+      ]);
     });
 
     test('порядок видов не настраивается: он всегда алфавитный', () {
-      expect(
-        store.tagTypes.map((TagType type) => type.name),
-        <String>['Владелец', 'Сезон'],
-      );
+      expect(store.tagTypes.map((TagType type) => type.name), <String>[
+        'Владелец',
+        'Сезон',
+      ]);
     });
 
     test('теги внутри вида по алфавиту', () {
@@ -837,10 +869,10 @@ void main() {
         tagIds: <String>[summer.id, sveta.id],
       );
 
-      expect(
-        store.tagsOfItem(item.id).map((Tag tag) => tag.name),
-        <String>['Летняя', 'Светина'],
-      );
+      expect(store.tagsOfItem(item.id).map((Tag tag) => tag.name), <String>[
+        'Летняя',
+        'Светина',
+      ]);
     });
 
     test('два тега одного вида у вещи запрещены', () {

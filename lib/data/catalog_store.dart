@@ -132,10 +132,10 @@ class CatalogStore extends ChangeNotifier {
 
   // --- Якоря ---------------------------------------------------------------
 
-  /// Все якоря по NFC-коду.
+  /// Все якоря по NFC-коду; якоря без метки идут в конце.
   List<Anchor> get anchors {
     final List<Anchor> sorted = List<Anchor>.of(_anchors)
-      ..sort((Anchor a, Anchor b) => a.nfcUid.compareTo(b.nfcUid));
+      ..sort((Anchor a, Anchor b) => _compareUids(a.nfcUid, b.nfcUid));
     return List<Anchor>.unmodifiable(sorted);
   }
 
@@ -158,14 +158,15 @@ class CatalogStore extends ChangeNotifier {
     return null;
   }
 
-  /// Создаёт якорь с NFC-кодом. Код уникален среди якорей и коробок.
+  /// Создаёт якорь. NFC-код необязателен; если задан — уникален среди
+  /// якорей и коробок.
   Anchor addAnchor({
     required String name,
-    required String nfcUid,
+    String? nfcUid,
     String description = '',
   }) {
     final String cleanName = _requireText(name, 'наименование якоря');
-    final String cleanUid = _requireText(nfcUid, 'NFC-код якоря');
+    final String? cleanUid = _cleanUid(nfcUid);
     _requireUniqueUid(cleanUid);
     final DateTime now = DateTime.now();
     final Anchor anchor = Anchor(
@@ -188,9 +189,13 @@ class CatalogStore extends ChangeNotifier {
       throw StateError('Якорь ${anchor.id} не найден');
     }
     final String cleanName = _requireText(anchor.name, 'наименование якоря');
-    final String cleanUid = _requireText(anchor.nfcUid, 'NFC-код якоря');
+    final String? cleanUid = _cleanUid(anchor.nfcUid);
     _requireUniqueUid(cleanUid, exceptId: anchor.id);
-    _anchors[index] = anchor.copyWith(name: cleanName, nfcUid: cleanUid);
+    _anchors[index] = anchor.copyWith(
+      name: cleanName,
+      nfcUid: cleanUid,
+      clearNfcUid: cleanUid == null,
+    );
     notifyListeners();
   }
 
@@ -388,10 +393,10 @@ class CatalogStore extends ChangeNotifier {
 
   // --- Коробки -------------------------------------------------------------
 
-  /// Все коробки по NFC-коду.
+  /// Все коробки по NFC-коду; коробки без метки идут в конце.
   List<Box> get boxes {
     final List<Box> sorted = List<Box>.of(_boxes)
-      ..sort((Box a, Box b) => a.nfcUid.compareTo(b.nfcUid));
+      ..sort((Box a, Box b) => _compareUids(a.nfcUid, b.nfcUid));
     return List<Box>.unmodifiable(sorted);
   }
 
@@ -417,12 +422,12 @@ class CatalogStore extends ChangeNotifier {
   /// Создаёт коробку. Якорь необязателен: коробка без якоря допустима.
   Box addBox({
     required String name,
-    required String nfcUid,
+    String? nfcUid,
     String? anchorId,
     String description = '',
   }) {
     final String cleanName = _requireText(name, 'наименование коробки');
-    final String cleanUid = _requireText(nfcUid, 'NFC-код коробки');
+    final String? cleanUid = _cleanUid(nfcUid);
     _requireAnchor(anchorId);
     _requireUniqueUid(cleanUid);
     final DateTime now = DateTime.now();
@@ -448,10 +453,14 @@ class CatalogStore extends ChangeNotifier {
       throw StateError('Коробка ${box.id} не найдена');
     }
     final String cleanName = _requireText(box.name, 'наименование коробки');
-    final String cleanUid = _requireText(box.nfcUid, 'NFC-код коробки');
+    final String? cleanUid = _cleanUid(box.nfcUid);
     _requireUniqueUid(cleanUid, exceptId: box.id);
     _requireAnchor(box.anchorId);
-    _boxes[index] = box.copyWith(name: cleanName, nfcUid: cleanUid);
+    _boxes[index] = box.copyWith(
+      name: cleanName,
+      nfcUid: cleanUid,
+      clearNfcUid: cleanUid == null,
+    );
     notifyListeners();
   }
 
@@ -466,16 +475,19 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Коробки якоря по NFC-коду.
+  /// Коробки якоря по NFC-коду; коробки без метки идут в конце.
   List<Box> boxesInAnchor(String anchorId) {
     final List<Box> sorted =
         _boxes.where((Box box) => box.anchorId == anchorId).toList()
-          ..sort((Box a, Box b) => a.nfcUid.compareTo(b.nfcUid));
+          ..sort((Box a, Box b) => _compareUids(a.nfcUid, b.nfcUid));
     return List<Box>.unmodifiable(sorted);
   }
 
-  /// Общий NFC-код уникален среди якорей и коробок.
-  void _requireUniqueUid(String uid, {String? exceptId}) {
+  /// Общий NFC-код уникален среди якорей и коробок; отсутствие кода — не код.
+  void _requireUniqueUid(String? uid, {String? exceptId}) {
+    if (uid == null) {
+      return;
+    }
     final bool taken =
         _anchors.any(
           (Anchor anchor) => anchor.id != exceptId && anchor.nfcUid == uid,
@@ -484,6 +496,20 @@ class CatalogStore extends ChangeNotifier {
     if (taken) {
       throw StateError('Метка $uid уже есть в реестре');
     }
+  }
+
+  /// Сравнение NFC-кодов: заданные — по возрастанию, отсутствующие — в конце.
+  int _compareUids(String? a, String? b) {
+    if (a == null && b == null) {
+      return 0;
+    }
+    if (a == null) {
+      return 1;
+    }
+    if (b == null) {
+      return -1;
+    }
+    return a.compareTo(b);
   }
 
   // --- Вещи ----------------------------------------------------------------
@@ -1154,11 +1180,12 @@ class CatalogStore extends ChangeNotifier {
   List<String> repairIntegrity() {
     final List<String> issues = <String>[];
 
-    // 1. NFC-код уникален и не пуст — и у якорей, и у коробок.
+    // 1. Заданный NFC-код уникален — и у якорей, и у коробок.
     final Set<String> seenUids = <String>{};
     for (int i = 0; i < _anchors.length; i++) {
       final Anchor anchor = _anchors[i];
-      if (anchor.nfcUid.trim().isEmpty || !seenUids.add(anchor.nfcUid)) {
+      final String? uid = anchor.nfcUid;
+      if (uid != null && (uid.trim().isEmpty || !seenUids.add(uid))) {
         issues.add('Удалён якорь с пустым или повторным NFC-кодом');
         _anchors.removeAt(i);
         i--;
@@ -1166,7 +1193,8 @@ class CatalogStore extends ChangeNotifier {
     }
     for (int i = 0; i < _boxes.length; i++) {
       final Box box = _boxes[i];
-      if (box.nfcUid.trim().isEmpty || !seenUids.add(box.nfcUid)) {
+      final String? uid = box.nfcUid;
+      if (uid != null && (uid.trim().isEmpty || !seenUids.add(uid))) {
         issues.add('Удалена коробка с пустым или повторным NFC-кодом');
         _boxes.removeAt(i);
         i--;
@@ -1182,7 +1210,9 @@ class CatalogStore extends ChangeNotifier {
       final Box box = _boxes[i];
       final String? anchorId = box.anchorId;
       if (anchorId != null && !anchorsById.containsKey(anchorId)) {
-        issues.add('У коробки ${box.nfcUid} снят несуществующий якорь');
+        issues.add(
+          'У коробки ${box.nfcUid ?? box.id} снят несуществующий якорь',
+        );
         _boxes[i] = box.copyWith(clearAnchor: true);
       }
     }
@@ -1194,7 +1224,9 @@ class CatalogStore extends ChangeNotifier {
       final Set<String> cleaned = <String>{};
       for (final String neighborId in anchor.neighborIds) {
         if (neighborId == anchor.id || !anchorsById.containsKey(neighborId)) {
-          issues.add('У якоря ${anchor.nfcUid} убрана битая соседняя ссылка');
+          issues.add(
+            'У якоря ${anchor.nfcUid ?? anchor.id} убрана битая соседняя ссылка',
+          );
           continue;
         }
         cleaned.add(neighborId);
@@ -1219,7 +1251,9 @@ class CatalogStore extends ChangeNotifier {
       final Anchor anchor = _anchors[i];
       final Set<String> next = symmetric[anchor.id] ?? <String>{};
       if (!setEquals(next, anchor.neighborIds.toSet())) {
-        issues.add('Восстановлена симметрия соседства у ${anchor.nfcUid}');
+        issues.add(
+          'Восстановлена симметрия соседства у ${anchor.nfcUid ?? anchor.id}',
+        );
         _anchors[i] = anchor.copyWith(
           neighborIds: List<String>.unmodifiable(next),
         );
@@ -1352,6 +1386,11 @@ class CatalogStore extends ChangeNotifier {
       throw ArgumentError.value(value, field, 'не может быть пустым');
     }
     return trimmed;
+  }
+
+  String? _cleanUid(String? uid) {
+    final String? trimmed = uid?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
 
   String _newId(String prefix) {

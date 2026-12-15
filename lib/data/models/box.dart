@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'entity.dart';
 import 'item_photo.dart';
 
-/// Коробка — сущность с NFC-кодом и необязательной ссылкой на якорь.
+/// Коробка — сущность с необязательным NFC-кодом и ссылкой на якорь.
 ///
 /// Коробка без якоря допустима: в каталоге она попадает в уровень «Без якоря».
 @immutable
@@ -19,8 +19,10 @@ class Box extends Entity {
     super.photos = const <ItemPhoto>[],
   });
 
-  /// UID физической метки. Уникален среди якорей и коробок.
-  final String nfcUid;
+  /// UID физической метки; `null` — коробка без метки.
+  ///
+  /// Заданный код уникален среди якорей и коробок.
+  final String? nfcUid;
 
   /// Якорь коробки; `null` — коробка без якоря.
   final String? anchorId;
@@ -29,6 +31,7 @@ class Box extends Entity {
     String? name,
     String? description,
     String? nfcUid,
+    bool clearNfcUid = false,
     String? anchorId,
     bool clearAnchor = false,
     List<ItemPhoto>? photos,
@@ -38,7 +41,7 @@ class Box extends Entity {
       id: id,
       name: name ?? this.name,
       description: description ?? this.description,
-      nfcUid: nfcUid ?? this.nfcUid,
+      nfcUid: clearNfcUid ? null : (nfcUid ?? this.nfcUid),
       anchorId: clearAnchor ? null : (anchorId ?? this.anchorId),
       photos: photos ?? this.photos,
       createdAt: createdAt,

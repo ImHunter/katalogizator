@@ -44,12 +44,7 @@ Box _box(
   );
 }
 
-Item _item(
-  String id, {
-  String? boxId,
-  String? anchorId,
-  String name = '',
-}) {
+Item _item(String id, {String? boxId, String? anchorId, String name = ''}) {
   return Item(
     id: id,
     name: name.isEmpty ? 'Вещь $id' : name,
@@ -105,10 +100,10 @@ void main() {
     expect(tree.anchors.last.anchor, isNull);
 
     final AnchorNode orphans = tree.anchors.last;
-    expect(
-      orphans.boxes.map((BoxNode node) => node.box?.id),
-      <String?>['b-orphan', null],
-    );
+    expect(orphans.boxes.map((BoxNode node) => node.box?.id), <String?>[
+      'b-orphan',
+      null,
+    ]);
     expect(orphans.boxes.last.items.single.id, 'i3');
   });
 
@@ -135,13 +130,13 @@ void main() {
       ],
     );
 
-    final List<String> uids = tree.anchors
+    final List<String?> uids = tree.anchors
         .where((AnchorNode node) => node.anchor != null)
         .map((AnchorNode node) => node.anchor!.nfcUid)
         .toList();
 
     // Названные раньше безымянных, внутри названных — по алфавиту.
-    expect(uids, <String>['B-2', 'A-1', 'C-3']);
+    expect(uids, <String?>['B-2', 'A-1', 'C-3']);
 
     final List<String?> boxUids = tree.anchors
         .firstWhere((AnchorNode node) => node.anchor?.id == 'g1')
@@ -156,14 +151,8 @@ void main() {
   test('C32: «Показать по якорю» оставляет только его ветку', () {
     final CatalogStore store = _store(
       <Anchor>[_anchor('g1'), _anchor('g2')],
-      <Box>[
-        _box('b1', anchorId: 'g1'),
-        _box('b2', anchorId: 'g2'),
-      ],
-      <Item>[
-        _item('i1', boxId: 'b1'),
-        _item('i2', boxId: 'b2'),
-      ],
+      <Box>[_box('b1', anchorId: 'g1'), _box('b2', anchorId: 'g2')],
+      <Item>[_item('i1', boxId: 'b1'), _item('i2', boxId: 'b2')],
     );
 
     final CatalogTree tree = store.catalogTree(onlyAnchorId: 'g1');
@@ -177,14 +166,8 @@ void main() {
   test('C33: «Показать по коробке» оставляет якорь и эту коробку', () {
     final CatalogStore store = _store(
       <Anchor>[_anchor('g1')],
-      <Box>[
-        _box('b1', anchorId: 'g1'),
-        _box('b2', anchorId: 'g1'),
-      ],
-      <Item>[
-        _item('i1', boxId: 'b1'),
-        _item('i2', boxId: 'b2'),
-      ],
+      <Box>[_box('b1', anchorId: 'g1'), _box('b2', anchorId: 'g1')],
+      <Item>[_item('i1', boxId: 'b1'), _item('i2', boxId: 'b2')],
     );
 
     final CatalogTree tree = store.catalogTree(onlyBoxId: 'b2');

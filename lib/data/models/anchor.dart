@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'entity.dart';
 import 'item_photo.dart';
 
-/// Якорь — сущность с NFC-кодом и соседними якорями.
+/// Якорь — сущность с необязательным NFC-кодом и соседними якорями.
 ///
 /// Якорь задаёт район: на него ссылаются коробки, а вещь может быть привязана
 /// прямо к якорю, если коробка неизвестна. Соседство симметрично: если A сосед B,
@@ -21,8 +21,10 @@ class Anchor extends Entity {
     this.neighborIds = const <String>[],
   });
 
-  /// UID физической метки. Уникален среди якорей и коробок.
-  final String nfcUid;
+  /// UID физической метки; `null` — якорь без метки.
+  ///
+  /// Заданный код уникален среди якорей и коробок.
+  final String? nfcUid;
 
   /// Соседние якоря. Связь симметрична.
   final List<String> neighborIds;
@@ -31,6 +33,7 @@ class Anchor extends Entity {
     String? name,
     String? description,
     String? nfcUid,
+    bool clearNfcUid = false,
     List<String>? neighborIds,
     List<ItemPhoto>? photos,
     DateTime? updatedAt,
@@ -39,7 +42,7 @@ class Anchor extends Entity {
       id: id,
       name: name ?? this.name,
       description: description ?? this.description,
-      nfcUid: nfcUid ?? this.nfcUid,
+      nfcUid: clearNfcUid ? null : (nfcUid ?? this.nfcUid),
       neighborIds: neighborIds ?? this.neighborIds,
       photos: photos ?? this.photos,
       createdAt: createdAt,
