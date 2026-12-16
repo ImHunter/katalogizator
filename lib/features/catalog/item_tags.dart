@@ -7,8 +7,12 @@ import '../../data/models/item.dart';
 import '../../data/models/tag.dart';
 import '../../data/models/tag_type.dart';
 import '../../l10n/app_localizations.dart';
+import 'tags_page.dart';
 
 /// Блок тегов в карточке вещи: чипсы и кнопка выбора.
+///
+/// Если в системе нет ни одного значения тега, вся область открывает экран
+/// работы с тегами (FR-171).
 class ItemTags extends StatelessWidget {
   const ItemTags({super.key, required this.item});
 
@@ -25,6 +29,12 @@ class ItemTags extends StatelessWidget {
   }
 
   Future<void> _edit(BuildContext context) async {
+    if (context.read<CatalogStore>().tags.isEmpty) {
+      await Navigator.of(
+        context,
+      ).push<void>(MaterialPageRoute<void>(builder: (_) => const TagsPage()));
+      return;
+    }
     final List<String>? selected = await showDialog<List<String>>(
       context: context,
       builder: (BuildContext context) => _TagSelector(item: item),
@@ -40,34 +50,40 @@ class ItemTags extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
     final List<Tag> tags = store.tagsOfItem(item.id);
+    final bool noTags = store.tags.isEmpty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Text(
-              l10n.tagsSection,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const Spacer(),
-            TextButton(
-              onPressed: () => _edit(context),
-              child: Text(l10n.editTags),
-            ),
-          ],
-        ),
-        if (tags.isEmpty)
-          Text(l10n.noTags)
-        else
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+    return InkWell(
+      key: const ValueKey<String>('item-tags-area'),
+      onTap: noTags ? () => _edit(context) : null,
+      borderRadius: BorderRadius.circular(8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
             children: <Widget>[
-              for (final Tag tag in tags) _tagChip(store, tag),
+              Text(
+                l10n.tagsSection,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () => _edit(context),
+                child: Text(l10n.editTags),
+              ),
             ],
           ),
-      ],
+          if (tags.isEmpty)
+            Text(l10n.noTags)
+          else
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: <Widget>[
+                for (final Tag tag in tags) _tagChip(store, tag),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }

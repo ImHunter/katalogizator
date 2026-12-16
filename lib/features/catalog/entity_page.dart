@@ -190,11 +190,46 @@ class _EntityPageState extends State<EntityPage> {
     return item.anchorId;
   }
 
+  /// Открывает карточку коробки из меню выборщика коробки.
+  Future<void> _openBoxCard(Box box) async {
+    if (!mounted || _store.boxById(box.id) == null) {
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EntityPage(
+          entityId: box.id,
+          photoService: widget.photoService,
+          storageMode: widget.storageMode,
+        ),
+      ),
+    );
+  }
+
+  /// Открывает карточку якоря из меню выборщика якоря.
+  Future<void> _openAnchorCard(Anchor anchor) async {
+    if (!mounted || _store.anchorById(anchor.id) == null) {
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => EntityPage(
+          entityId: anchor.id,
+          photoService: widget.photoService,
+          storageMode: widget.storageMode,
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickItemBox(Item item) async {
     _scan.stopMode();
     final PickerResult? result = await Navigator.of(context).push<PickerResult>(
       MaterialPageRoute<PickerResult>(
-        builder: (_) => BoxPickerPage(anchorId: _effectiveAnchorId(item)),
+        builder: (_) => BoxPickerPage(
+          anchorId: _effectiveAnchorId(item),
+          onOpenBox: _openBoxCard,
+        ),
       ),
     );
     if (!mounted || result == null || _store.itemById(item.id) == null) {
@@ -207,7 +242,10 @@ class _EntityPageState extends State<EntityPage> {
     _scan.stopMode();
     final PickerResult? result = await Navigator.of(context).push<PickerResult>(
       MaterialPageRoute<PickerResult>(
-        builder: (_) => AnchorPickerPage(disableClear: item.boxId != null),
+        builder: (_) => AnchorPickerPage(
+          disableClear: item.boxId != null,
+          onOpenAnchor: _openAnchorCard,
+        ),
       ),
     );
     if (!mounted || result == null || _store.itemById(item.id) == null) {
@@ -219,7 +257,9 @@ class _EntityPageState extends State<EntityPage> {
   Future<void> _pickBoxAnchor(Box box) async {
     _scan.stopMode();
     final PickerResult? result = await Navigator.of(context).push<PickerResult>(
-      MaterialPageRoute<PickerResult>(builder: (_) => const AnchorPickerPage()),
+      MaterialPageRoute<PickerResult>(
+        builder: (_) => AnchorPickerPage(onOpenAnchor: _openAnchorCard),
+      ),
     );
     if (!mounted || result == null || _store.boxById(box.id) == null) {
       return;

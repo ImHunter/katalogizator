@@ -25,10 +25,15 @@ class PickerResult {
 ///
 /// Если [anchorId] задан, показываются только коробки этого якоря. Иначе —
 /// все коробки. В конце списка всегда есть «Без коробки» (FR-166).
+///
+/// Длинный тап по коробке открывает меню «Открыть карточку» (FR-170).
+/// Открытая из меню коробка остаётся в списке до конца выбора, даже если
+/// перестала подходить под фильтр или поиск.
 class BoxPickerPage extends StatefulWidget {
-  const BoxPickerPage({super.key, this.anchorId});
+  const BoxPickerPage({super.key, this.anchorId, required this.onOpenBox});
 
   final String? anchorId;
+  final Future<void> Function(Box box) onOpenBox;
 
   @override
   State<BoxPickerPage> createState() => _BoxPickerPageState();
@@ -36,6 +41,7 @@ class BoxPickerPage extends StatefulWidget {
 
 class _BoxPickerPageState extends State<BoxPickerPage> {
   final TextEditingController _search = TextEditingController();
+  final Set<String> _keptBoxIds = <String>{};
   String _query = '';
 
   @override
@@ -70,22 +76,30 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
         : null;
   }
 
+  Future<void> _showMenu(Box box) async {
+    final bool open = await _showOpenCardMenu(context);
+    if (!open || !mounted) {
+      return;
+    }
+    setState(() => _keptBoxIds.add(box.id));
+    await widget.onOpenBox(box);
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
     final String? anchorId = _liveAnchorId(store);
-    final Iterable<Box> source = anchorId == null
-        ? store.boxes
-        : store.boxes.where((Box box) => box.anchorId == anchorId);
     final String query = _fold(_query.trim());
-    final List<Box> boxes =
-        source
-            .where(
-              (Box box) => query.isEmpty || _fold(box.name).contains(query),
-            )
-            .toList()
-          ..sort((Box a, Box b) => _fold(a.name).compareTo(_fold(b.name)));
+    final List<Box> boxes = store.boxes.where((Box box) {
+      if (_keptBoxIds.contains(box.id)) {
+        return true;
+      }
+      final bool matchesAnchor = anchorId == null || box.anchorId == anchorId;
+      final bool matchesQuery =
+          query.isEmpty || _fold(box.name).contains(query);
+      return matchesAnchor && matchesQuery;
+    }).toList()..sort((Box a, Box b) => _fold(a.name).compareTo(_fold(b.name)));
 
     return BaseScreen(
       nfcActive: false,
@@ -135,6 +149,7 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
                         onTap: () =>
                             Navigator.of(context)
                                 .pop(PickerResult.selected(box.id)),
+                        onLongPress: () => _showMenu(box),
                       ),
                     ListTile(
                       key: const ValueKey<String>('picker-clear-box'),
@@ -169,11 +184,17 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
 /// Выбор якоря из карточки вещи или коробки.
 ///
 /// В конце списка — «Без якоря». Для вещи в коробке этот пункт недоступен
-/// (FR-167).
+/// (FR-167). Длинный тап по якорю открывает меню «Открыть карточку»
+/// (FR-170); открытый якорь остаётся в списке до конца выбора.
 class AnchorPickerPage extends StatefulWidget {
-  const AnchorPickerPage({super.key, this.disableClear = false});
+  const AnchorPickerPage({
+    super.key,
+    this.disableClear = false,
+    required this.onOpenAnchor,
+  });
 
   final bool disableClear;
+  final Future<void> Function(Anchor anchor) onOpenAnchor;
 
   @override
   State<AnchorPickerPage> createState() => _AnchorPickerPageState();
@@ -181,6 +202,7 @@ class AnchorPickerPage extends StatefulWidget {
 
 class _AnchorPickerPageState extends State<AnchorPickerPage> {
   final TextEditingController _search = TextEditingController();
+  final Set<String> _keptAnchorIds = <String>{};
   String _query = '';
 
   @override
@@ -206,6 +228,15 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
     Navigator.of(context).pop(PickerResult.selected(created.id));
   }
 
+  Future<void> _showMenu(Anchor anchor) async {
+    final bool open = await _showOpenCardMenu(context);
+    if (!open || !mounted) {
+      return;
+    }
+    setState(() => _keptAnchorIds.add(anchor.id));
+    await widget.onOpenAnchor(anchor);
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -215,7 +246,9 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
         store.anchors
             .where(
               (Anchor anchor) =>
-                  query.isEmpty || _fold(anchor.name).contains(query),
+                  _keptAnchorIds.contains(anchor.id) ||
+                  query.isEmpty ||
+                  _fold(anchor.name).contains(query),
             )
             .toList()
           ..sort(
@@ -269,6 +302,7 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
                         onTap: () =>
                             Navigator.of(context)
                                 .pop(PickerResult.selected(anchor.id)),
+                        onLongPress: () => _showMenu(anchor),
                       ),
                     ListTile(
                       key: const ValueKey<String>('picker-clear-anchor'),
@@ -301,6 +335,30 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
       ),
     );
   }
+}
+
+enum _PickerMenuAction { openCard }
+
+/// Нижнее меню сущности в выборщике. Пока в нём только «Открыть карточку».
+Future<bool> _showOpenCardMenu(BuildContext context) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final _PickerMenuAction? action =
+      await showModalBottomSheet<_PickerMenuAction>(
+        context: context,
+        builder: (BuildContext context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.article_outlined),
+                title: Text(l10n.entityOpenCard),
+                onTap: () => Navigator.pop(context, _PickerMenuAction.openCard),
+              ),
+            ],
+          ),
+        ),
+      );
+  return action == _PickerMenuAction.openCard;
 }
 
 class _NameDialog extends StatefulWidget {

@@ -7,6 +7,7 @@ import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/nfc/scan_controller.dart';
 import 'package:katalogizator/features/catalog/entity_page.dart';
+import 'package:katalogizator/features/catalog/tags_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 
 import 'support/fake_nfc_scanner.dart';
@@ -515,5 +516,126 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('picker-clear-anchor')));
     await tester.pumpAndSettle();
     expect(store.boxById(box.id)!.anchorId, isNull);
+  });
+
+  testWidgets('без тегов из карточки открывается экран тегов и возвращает', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore empty = CatalogStore();
+    final item = empty.addItem(name: 'Кроссовки');
+    await tester.pumpWidget(_wrap(empty, EntityPage(entityId: item.id)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Tags'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TagsPage), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(TagsPage), findsNothing);
+    expect(find.byType(EntityPage), findsOneWidget);
+  });
+
+  testWidgets('длинный тап в выборе коробки открывает карточку и возвращает', (
+    WidgetTester tester,
+  ) async {
+    final Anchor other = store.addAnchor(name: 'Правый отсек');
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-box-pick')));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(
+      find.byKey(ValueKey<String>('picker-box-${box.id}')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Open card'), findsOneWidget);
+    await tester.tap(find.text('Open card'));
+    await tester.pumpAndSettle();
+    expect(find.text('Open catalog'), findsOneWidget);
+
+    store.setBoxAnchor(box.id, other.id);
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Choose box'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('picker-box-${box.id}')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(ValueKey<String>('picker-box-${box.id}')));
+    await tester.pumpAndSettle();
+    final item = store.itemById(itemId)!;
+    expect(item.boxId, box.id);
+    expect(item.anchorId, isNull);
+    expect(store.boxById(box.id)!.anchorId, other.id);
+  });
+
+  testWidgets('открытая коробка остаётся в выборке при несовпадении поиска', (
+    WidgetTester tester,
+  ) async {
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-box-pick')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('picker-box-search')),
+      'Зим',
+    );
+    await tester.pump();
+    await tester.longPress(
+      find.byKey(ValueKey<String>('picker-box-${box.id}')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open card'));
+    await tester.pumpAndSettle();
+
+    store.updateBox(box.copyWith(name: 'Летняя обувь'));
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose box'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('picker-box-${box.id}')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('длинный тап в выборе якоря открывает карточку и возвращает', (
+    WidgetTester tester,
+  ) async {
+    final Anchor other = store.addAnchor(name: 'Правый отсек');
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-anchor-pick')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('picker-anchor-search')),
+      'Прав',
+    );
+    await tester.pump();
+    await tester.longPress(
+      find.byKey(ValueKey<String>('picker-anchor-${other.id}')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open card'));
+    await tester.pumpAndSettle();
+    expect(find.text('Make box'), findsOneWidget);
+
+    store.updateAnchor(other.copyWith(name: 'Центральный отсек'));
+    await tester.pump();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose anchor'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('picker-anchor-${other.id}')),
+      findsOneWidget,
+    );
   });
 }

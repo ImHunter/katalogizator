@@ -4,10 +4,32 @@ import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/tag.dart';
 import 'package:katalogizator/data/models/tag_type.dart';
+import 'package:katalogizator/data/nfc/scan_controller.dart';
 import 'package:katalogizator/features/catalog/item_tags.dart';
+import 'package:katalogizator/features/catalog/tags_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
+import 'support/fake_nfc_scanner.dart';
+
+Widget _wrap(CatalogStore store, Widget child) {
+  final ScanController scan = ScanController(
+    scanner: FakeNfcScanner(),
+    store: store,
+  );
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<CatalogStore>.value(value: store),
+      ChangeNotifierProvider<ScanController>.value(value: scan),
+    ],
+    child: MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: child),
+    ),
+  );
+}
 
 void main() {
   testWidgets('в карточке вещи тег выбирается и снимается', (
@@ -20,14 +42,7 @@ void main() {
     final Item item = store.addItem(name: 'Сапоги');
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<CatalogStore>.value(
-        value: store,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ItemTags(item: store.itemById(item.id)!)),
-        ),
-      ),
+      _wrap(store, ItemTags(item: store.itemById(item.id)!)),
     );
     await tester.pumpAndSettle();
 
@@ -52,34 +67,26 @@ void main() {
     expect(store.tagsOfItem(item.id).single.name, 'Летняя');
   });
 
-  testWidgets('в окне выбора тегов без видов тегов «Сохранить» недоступна', (
+  testWidgets('без тегов в системе область «Теги» открывает экран тегов', (
     WidgetTester tester,
   ) async {
     final CatalogStore store = CatalogStore();
     final Item item = store.addItem(name: 'Сапоги');
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<CatalogStore>.value(
-        value: store,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ItemTags(item: store.itemById(item.id)!)),
-        ),
-      ),
+      _wrap(store, ItemTags(item: store.itemById(item.id)!)),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose tags'));
     await tester.pumpAndSettle();
+    expect(find.byType(TagsPage), findsOneWidget);
 
-    expect(find.text('No tag types yet'), findsOneWidget);
-    final FilledButton save = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Save'),
-    );
-    expect(save.onPressed, isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemTags), findsOneWidget);
   });
 
-  testWidgets('в окне выбора тегов с видом без тегов «Сохранить» недоступна', (
+  testWidgets('вид без значений: область «Теги» открывает экран тегов', (
     WidgetTester tester,
   ) async {
     final CatalogStore store = CatalogStore();
@@ -87,30 +94,16 @@ void main() {
     final Item item = store.addItem(name: 'Сапоги');
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<CatalogStore>.value(
-        value: store,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ItemTags(item: store.itemById(item.id)!)),
-        ),
-      ),
+      _wrap(store, ItemTags(item: store.itemById(item.id)!)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Choose tags'));
+    await tester.tap(find.text('Tags'));
     await tester.pumpAndSettle();
+    expect(find.byType(TagsPage), findsOneWidget);
 
-    expect(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('No tags'),
-      ),
-      findsOneWidget,
-    );
-    final FilledButton save = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Save'),
-    );
-    expect(save.onPressed, isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemTags), findsOneWidget);
   });
 
   testWidgets('тег в карточке окрашен в цвет своего вида', (
@@ -126,14 +119,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      ChangeNotifierProvider<CatalogStore>.value(
-        value: store,
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ItemTags(item: store.itemById(item.id)!)),
-        ),
-      ),
+      _wrap(store, ItemTags(item: store.itemById(item.id)!)),
     );
     await tester.pumpAndSettle();
 
