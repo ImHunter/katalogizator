@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katalogizator/core/tag_colors.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/tag.dart';
 import 'package:katalogizator/data/models/tag_type.dart';
 import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/data/nfc/scan_outcome.dart';
 import 'package:katalogizator/features/catalog/tags_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
@@ -123,7 +126,7 @@ void main() {
     expect(type.color, kDefaultTagTypeColor);
     await tester.tap(find.byKey(ValueKey<String>('tag-type-color-${type.id}')));
     await tester.pumpAndSettle();
-    final int changed = kTagTypeColors[2];
+    final int changed = kTagTypeColors.last;
     await tester.tap(
       find.byKey(
         ValueKey<String>('tag-type-color-${changed.toRadixString(16)}'),
@@ -154,7 +157,7 @@ void main() {
     );
   });
 
-  testWidgets('кружок в строке тега открывает выбор цвета вида', (
+  testWidgets('кружок цвета только у вида тегов и стоит после названия', (
     WidgetTester tester,
   ) async {
     final CatalogStore store = CatalogStore();
@@ -163,27 +166,64 @@ void main() {
     await tester.pumpWidget(_wrap(store, const TagsPage()));
     await tester.pumpAndSettle();
 
-    final Finder tagButton = find.byKey(
-      ValueKey<String>('tag-color-${tag.id}'),
+    final Finder typeButton = find.byKey(
+      ValueKey<String>('tag-type-color-${type.id}'),
     );
-    expect(tagButton, findsOneWidget);
-    await tester.tap(tagButton);
-    await tester.pumpAndSettle();
-    final int changed = kTagTypeColors[4];
-    await tester.tap(
-      find.byKey(
-        ValueKey<String>('tag-type-color-${changed.toRadixString(16)}'),
+    expect(typeButton, findsOneWidget);
+    expect(find.byKey(ValueKey<String>('tag-color-${tag.id}')), findsNothing);
+    expect(
+      tester.getCenter(typeButton).dx,
+      greaterThan(tester.getCenter(find.text('Сезон')).dx),
+    );
+  });
+
+  test('в палитре есть светлые цвета', () {
+    final int light = kTagTypeColors
+        .where((int color) => tagColorForeground(color) == Colors.black)
+        .length;
+
+    expect(light, greaterThanOrEqualTo(2));
+  });
+
+  testWidgets('на экране тегов NFC на паузе и возобновляется после ухода', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    final List<ScanOutcome> outcomes = <ScanOutcome>[];
+    final StreamSubscription<ScanOutcome> subscription = scan.outcomes.listen(
+      outcomes.add,
+    );
+    addTearDown(subscription.cancel);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CatalogStore>.value(value: store),
+          ChangeNotifierProvider<ScanController>.value(value: scan),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const TagsPage(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
 
-    expect(store.tagTypes.single.color, changed);
-    final IconButton tagCircle = tester.widget<IconButton>(
-      find.byKey(ValueKey<String>('tag-color-${tag.id}')),
-    );
-    final Container tagDot = tagCircle.icon as Container;
-    expect((tagDot.decoration! as BoxDecoration).color, Color(changed));
+    expect(scan.isPaused, isTrue);
+    scanner.scan('A-1');
+    await tester.pump();
+    expect(outcomes, isEmpty);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+    expect(scan.isPaused, isFalse);
+
+    scanner.scan('A-2');
+    await tester.pump();
+    expect(outcomes, hasLength(1));
+    expect(outcomes.single, isA<NewTagOutcome>());
   });
 }

@@ -22,16 +22,15 @@ Widget _wrap({
   required AppSettings settings,
   required CatalogStore store,
   required String root,
+  ScanController? scan,
 }) {
-  final ScanController scan = ScanController(
-    scanner: FakeNfcScanner(),
-    store: store,
-  );
+  final ScanController effective =
+      scan ?? ScanController(scanner: FakeNfcScanner(), store: store);
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AppSettings>.value(value: settings),
       ChangeNotifierProvider<CatalogStore>.value(value: store),
-      ChangeNotifierProvider<ScanController>.value(value: scan),
+      ChangeNotifierProvider<ScanController>.value(value: effective),
       Provider<AppStorage>.value(value: AppStorage(root: root, onSd: false)),
     ],
     child: MaterialApp(
@@ -43,6 +42,31 @@ Widget _wrap({
 }
 
 void main() {
+  testWidgets('на экране настроек NFC на паузе', (WidgetTester tester) async {
+    final AppSettings settings = AppSettings(storage: MemorySettingsStorage());
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+
+    await tester.pumpWidget(
+      _wrap(
+        settings: settings,
+        store: store,
+        root: Directory.systemTemp.path,
+        scan: scan,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(scan.isPaused, isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(scan.isPaused, isFalse);
+  });
+
   testWidgets('режим хранения фото переключается и сохраняется', (
     WidgetTester tester,
   ) async {

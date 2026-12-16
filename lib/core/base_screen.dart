@@ -12,12 +12,13 @@ import 'theme.dart';
 /// Строка показывает доступность NFC, паузу сканирования и текущий режим.
 /// Все экраны приложения строятся на этом каркасе, поэтому состояние NFC видно
 /// на каждом экране.
-class BaseScreen extends StatelessWidget {
+class BaseScreen extends StatefulWidget {
   const BaseScreen({
     super.key,
     required this.title,
     required this.body,
     this.actions,
+    this.nfcActive = true,
   });
 
   /// Заголовок экрана; может быть составным виджетом (например, с иконкой).
@@ -29,18 +30,87 @@ class BaseScreen extends StatelessWidget {
   /// Кнопки в AppBar.
   final List<Widget>? actions;
 
+  /// Нужно ли на этом экране обрабатывать NFC-сканы.
+  ///
+  /// `false` — сканы на паузе, пока открыт экран; при уходе пауза снимается.
+  /// Особые режимы поиска/привязки/соседей включают сканирование сами.
+  final bool nfcActive;
+
+  @override
+  State<BaseScreen> createState() => _BaseScreenState();
+}
+
+class _BaseScreenState extends State<BaseScreen> {
+  late final ScanController _scan;
+  bool _pausedByScreen = false;
+  bool _reconcileScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scan = context.read<ScanController>();
+    _scheduleReconcile();
+  }
+
+  @override
+  void didUpdateWidget(BaseScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.nfcActive != widget.nfcActive) {
+      _scheduleReconcile();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_pausedByScreen) {
+      _pausedByScreen = false;
+      final ScanController scan = _scan;
+      WidgetsBinding.instance.addPostFrameCallback((_) => scan.resume());
+    }
+    super.dispose();
+  }
+
+  /// Пауза меняет состояние провайдера, поэтому применяем её после кадра:
+  /// иначе notifyListeners из initState/didUpdateWidget попадёт в сборку.
+  void _scheduleReconcile() {
+    if (_reconcileScheduled) {
+      return;
+    }
+    _reconcileScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _reconcileScheduled = false;
+      if (!mounted) {
+        return;
+      }
+      _reconcile();
+    });
+  }
+
+  void _reconcile() {
+    final bool shouldPause = !widget.nfcActive;
+    if (shouldPause == _pausedByScreen) {
+      return;
+    }
+    _pausedByScreen = shouldPause;
+    if (shouldPause) {
+      _scan.pause();
+    } else {
+      _scan.resume();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: title,
-        actions: actions,
+        title: widget.title,
+        actions: widget.actions,
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(_NfcStatusStrip.height),
           child: _NfcStatusStrip(),
         ),
       ),
-      body: body,
+      body: widget.body,
     );
   }
 }

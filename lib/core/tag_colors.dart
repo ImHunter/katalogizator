@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// Палитра цветов видов тегов (ARGB).
 ///
-/// Все цвета достаточно тёмные, чтобы белый текст на них читался.
+/// Тёмные цвета дают светлый текст, светлые — тёмный; контраст считает
+/// [tagColorForeground].
 const List<int> kTagTypeColors = <int>[
   0xFF1565C0,
   0xFF2E7D32,
@@ -14,6 +15,10 @@ const List<int> kTagTypeColors = <int>[
   0xFFBF360C,
   0xFF4E342E,
   0xFF37474F,
+  0xFF90CAF9,
+  0xFFA5D6A7,
+  0xFFFFE082,
+  0xFFF48FB1,
 ];
 
 /// Цвет вида тегов по умолчанию.

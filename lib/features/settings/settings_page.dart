@@ -53,6 +53,7 @@ class SettingsPage extends StatelessWidget {
     final AppSettings settings = context.watch<AppSettings>();
 
     return BaseScreen(
+      nfcActive: false,
       title: Text(l10n.settingsTitle),
       body: ListView(
         children: <Widget>[

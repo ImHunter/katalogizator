@@ -89,7 +89,7 @@ void main() {
 
     expect(find.byIcon(Icons.anchor_outlined), findsOneWidget);
     expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.checkroom), findsNothing);
+    expect(find.byIcon(Icons.toys_outlined), findsNothing);
   });
 
   testWidgets(

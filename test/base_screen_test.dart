@@ -13,14 +13,18 @@ import 'package:katalogizator/l10n/app_localizations.dart';
 
 import 'support/fake_nfc_scanner.dart';
 
-Widget _wrap(ScanController scan, {Locale? locale}) {
+Widget _wrap(ScanController scan, {Locale? locale, bool nfcActive = true}) {
   return ChangeNotifierProvider<ScanController>.value(
     value: scan,
     child: MaterialApp(
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const BaseScreen(title: Text('Screen'), body: Text('Content')),
+      home: BaseScreen(
+        title: const Text('Screen'),
+        body: const Text('Content'),
+        nfcActive: nfcActive,
+      ),
     ),
   );
 }
@@ -33,6 +37,24 @@ Color? _dotColor(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('nfcActive: false ставит паузу, уход её снимает', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+
+    await tester.pumpWidget(_wrap(scan, nfcActive: false));
+    await tester.pumpAndSettle();
+    expect(scan.isPaused, isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+    expect(scan.isPaused, isFalse);
+  });
+
   testWidgets('в шапке виден активный NFC и обычный режим', (
     WidgetTester tester,
   ) async {

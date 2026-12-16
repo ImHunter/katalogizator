@@ -38,6 +38,7 @@ class ScanController extends ChangeNotifier {
   ScanMode _mode = const NormalScanMode();
   int _pauseDepth = 0;
   NfcAvailability? _availability;
+  bool _disposed = false;
 
   /// Текущий режим обработки сканов.
   ScanMode get mode => _mode;
@@ -79,6 +80,9 @@ class ScanController extends ChangeNotifier {
   /// Вызовы считаются: диалог сам приостанавливает сканы, а экран может
   /// приостановить их дополнительно на время своего сценария.
   void pause() {
+    if (_disposed) {
+      return;
+    }
     _pauseDepth++;
     if (_pauseDepth == 1) {
       notifyListeners();
@@ -87,6 +91,9 @@ class ScanController extends ChangeNotifier {
 
   /// Возобновить обработку сканов после [pause].
   void resume() {
+    if (_disposed) {
+      return;
+    }
     if (_pauseDepth == 0) {
       return;
     }
@@ -159,6 +166,9 @@ class ScanController extends ChangeNotifier {
   }
 
   void _setMode(ScanMode mode) {
+    if (_disposed) {
+      return;
+    }
     _mode = mode;
     _pauseDepth = 0;
     notifyListeners();
@@ -364,6 +374,7 @@ class ScanController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _subscription.cancel();
     _outcomes.close();
     super.dispose();

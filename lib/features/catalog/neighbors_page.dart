@@ -188,6 +188,7 @@ class _NeighborsPageState extends State<NeighborsPage> {
         unawaited(_handleBack());
       },
       child: BaseScreen(
+        nfcActive: active,
         title: Text(l10n.entityNeighbors),
         body: Column(
           children: <Widget>[

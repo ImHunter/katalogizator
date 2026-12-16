@@ -9,6 +9,8 @@ import '../../data/models/tag_type.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Экран тегов: виды и значения, добавление и удаление.
+///
+/// Пока он открыт, NFC-сканы на паузе (через [BaseScreen.nfcActive]).
 class TagsPage extends StatelessWidget {
   const TagsPage({super.key});
 
@@ -93,6 +95,8 @@ class TagsPage extends StatelessWidget {
       key: key,
       tooltip: AppLocalizations.of(context).tagTypeColor,
       onPressed: onPressed,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+      padding: EdgeInsets.zero,
       icon: Container(
         width: 22,
         height: 22,
@@ -171,6 +175,7 @@ class TagsPage extends StatelessWidget {
     final List<TagType> types = store.tagTypes;
 
     return BaseScreen(
+      nfcActive: false,
       title: Text(l10n.tagsTitle),
       actions: <Widget>[
         IconButton(
@@ -185,13 +190,18 @@ class TagsPage extends StatelessWidget {
               children: <Widget>[
                 for (final TagType type in types) ...<Widget>[
                   ListTile(
-                    leading: _colorButton(
-                      context,
-                      key: ValueKey<String>('tag-type-color-${type.id}'),
-                      color: type.color,
-                      onPressed: () => _pickColor(context, store, type),
+                    title: Row(
+                      children: <Widget>[
+                        Flexible(child: Text(type.name)),
+                        const SizedBox(width: 4),
+                        _colorButton(
+                          context,
+                          key: ValueKey<String>('tag-type-color-${type.id}'),
+                          color: type.color,
+                          onPressed: () => _pickColor(context, store, type),
+                        ),
+                      ],
                     ),
-                    title: Text(type.name),
                     subtitle: Text('${store.tagsOfType(type.id).length}'),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -226,12 +236,6 @@ class TagsPage extends StatelessWidget {
                         right: 16,
                       ),
                       dense: true,
-                      leading: _colorButton(
-                        context,
-                        key: ValueKey<String>('tag-color-${tag.id}'),
-                        color: type.color,
-                        onPressed: () => _pickColor(context, store, type),
-                      ),
                       title: Text(tag.name),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,

@@ -196,7 +196,7 @@ void main() {
 
     expect((await kindIcon(anchor.id)).icon, Icons.anchor_outlined);
     expect((await kindIcon(box.id)).icon, Icons.inventory_2_outlined);
-    expect((await kindIcon(store.items.single.id)).icon, Icons.checkroom);
+    expect((await kindIcon(store.items.single.id)).icon, Icons.toys_outlined);
   });
 
   testWidgets('удаление спрашивает подтверждение и удаляет сущность', (

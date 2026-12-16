@@ -10,6 +10,7 @@ import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
+import 'package:katalogizator/data/models/entity.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/nfc/scan_controller.dart';
 import 'package:katalogizator/data/nfc/scan_mode.dart';
@@ -312,6 +313,7 @@ void main() {
       _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
     );
     await tester.pumpAndSettle();
+    expect(env.scan.isPaused, isTrue);
     expect(
       find.byKey(const ValueKey<String>('nfc-status-strip')),
       findsOneWidget,
@@ -325,6 +327,7 @@ void main() {
       find.byKey(const ValueKey<String>('neighbors-start-button')),
     );
     await tester.pumpAndSettle();
+    expect(env.scan.isPaused, isFalse);
     expect(find.text('Finish defining neighbors'), findsOneWidget);
 
     env.scanner.scan('G-B');
@@ -371,6 +374,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Start defining neighbors'), findsOneWidget);
     expect(find.textContaining('confirmed'), findsOneWidget);
+    expect(env.scan.isPaused, isTrue);
+  });
+
+  testWidgets('черновик новой сущности на паузе, существующая карточка — нет', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, const EntityPage(newKind: EntityKind.item)),
+    );
+    await tester.pumpAndSettle();
+    expect(env.scan.isPaused, isTrue);
+
+    await tester.enterText(find.byType(TextField).first, 'Boots');
+    await tester.pumpAndSettle();
+    expect(env.scan.isPaused, isFalse);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
+    );
+    await tester.pumpAndSettle();
+    expect(env.scan.isPaused, isFalse);
   });
 
   testWidgets(

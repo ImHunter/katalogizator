@@ -435,6 +435,7 @@ class _EntityPageState extends State<EntityPage> {
         unawaited(_handleBackDuringSearch());
       },
       child: BaseScreen(
+        nfcActive: entity != null,
         title: Row(
           children: <Widget>[
             Icon(
