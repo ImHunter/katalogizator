@@ -102,7 +102,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemDescriptionLabel => 'Description';
 
   @override
-  String get itemNoBox => 'No box';
+  String get itemNoBox => 'Item without box';
+
+  @override
+  String get itemBoxField => 'Box';
+
+  @override
+  String get itemAnchorField => 'Anchor';
 
   @override
   String get entityAddDescription => 'add description';
@@ -333,7 +339,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get itemFind => 'Find';
 
   @override
-  String get itemBind => 'Bind';
+  String get pickBoxTitle => 'Choose box';
+
+  @override
+  String get pickAnchorTitle => 'Choose anchor';
+
+  @override
+  String get pickBoxSearchHint => 'Search boxes by name';
+
+  @override
+  String get pickAnchorSearchHint => 'Search anchors by name';
+
+  @override
+  String get quickScanBoxTooltip => 'Scan a box tag';
+
+  @override
+  String get quickScanAnchorTooltip => 'Scan an anchor tag';
+
+  @override
+  String get quickScanNeedBox => 'This is not a box. Tap a box tag.';
+
+  @override
+  String get quickScanNeedAnchor => 'This is not an anchor. Tap an anchor tag.';
 
   @override
   String get searchFinish => 'Finish search';
@@ -364,27 +391,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchMiss => 'Miss';
-
-  @override
-  String itemBoundToBox(String name) {
-    return 'Bound to box \"$name\"';
-  }
-
-  @override
-  String itemBoundToAnchor(String name) {
-    return 'Bound to anchor \"$name\"';
-  }
-
-  @override
-  String get bindToAnchorTitle => 'Bind to anchor?';
-
-  @override
-  String bindToAnchorMessage(String name) {
-    return 'The item will be bound to the anchor \"$name\"; the box will be cleared.';
-  }
-
-  @override
-  String get bindToAnchorConfirm => 'Bind';
 
   @override
   String get nfcDisabled => 'NFC is off. Turn it on in the phone settings.';

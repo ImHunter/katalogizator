@@ -23,7 +23,7 @@ import 'entity_card.dart';
 import 'entity_icons.dart';
 import 'item_tags.dart';
 import 'neighbors_page.dart';
-import 'new_entity_sheet.dart';
+import 'picker_page.dart';
 
 /// Единый экран карточки сущности: вещи, коробки или якоря.
 ///
@@ -39,7 +39,6 @@ class EntityPage extends StatefulWidget {
     this.nfcUid,
     this.photoService,
     this.storageMode = PhotoStorageMode.database,
-    this.onCreated,
   });
 
   /// Сущность для правки. `null` — заводим новую.
@@ -61,11 +60,6 @@ class EntityPage extends StatefulWidget {
   /// Куда сохранять новые фото.
   final PhotoStorageMode storageMode;
 
-  /// Вызывается, когда черновик впервые получил имя и сущность создана.
-  ///
-  /// Нужен режиму привязки: новая сущность сразу привязывается к вещи.
-  final ValueChanged<Entity>? onCreated;
-
   @override
   State<EntityPage> createState() => _EntityPageState();
 }
@@ -80,7 +74,6 @@ class _EntityPageState extends State<EntityPage> {
   String? _id;
   bool _justCreated = false;
   bool _journalOpen = false;
-  bool _bindingStarted = false;
 
   @override
   void initState() {
@@ -96,7 +89,7 @@ class _EntityPageState extends State<EntityPage> {
     final String? id = _id;
     if (id != null &&
         ((mode is SearchScanMode && mode.itemId == id) ||
-            (mode is BindingScanMode && mode.itemId == id))) {
+            (mode is QuickScanMode && mode.targetId == id))) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scan.stopMode());
     }
     _draftName.dispose();
@@ -131,10 +124,6 @@ class _EntityPageState extends State<EntityPage> {
       _id = id;
       _justCreated = true;
     });
-    final Entity? created = _store.entityById(id);
-    if (created != null) {
-      widget.onCreated?.call(created);
-    }
   }
 
   void _onOutcome(ScanOutcome outcome) {
@@ -154,16 +143,16 @@ class _EntityPageState extends State<EntityPage> {
       unawaited(_feedback.play(outcome.heat));
       return;
     }
-    if (!_bindingStarted) {
-      return;
-    }
-    if (outcome is BindingBoxOutcome) {
-      _bindingStarted = false;
-      _showSnack(AppLocalizations.of(context).itemBoundToBox(outcome.box.name));
-    } else if (outcome is BindingAnchorAskOutcome) {
-      unawaited(_askAnchorBinding(outcome.anchor));
-    } else if (outcome is BindingUnknownTagOutcome) {
-      unawaited(_createForBinding(outcome.uid));
+    if (outcome is QuickScanMissOutcome) {
+      final ScanMode mode = _scan.mode;
+      if (mode is QuickScanMode && mode == outcome.mode) {
+        final AppLocalizations l10n = AppLocalizations.of(context);
+        _showSnack(
+          outcome.mode.target == QuickScanTarget.itemBox
+              ? l10n.quickScanNeedBox
+              : l10n.quickScanNeedAnchor,
+        );
+      }
     }
   }
 
@@ -185,72 +174,57 @@ class _EntityPageState extends State<EntityPage> {
     });
   }
 
-  void _startBinding(Item item) {
-    if (!_scan.startBinding(item.id)) {
+  void _toggleQuickScan(QuickScanMode mode) {
+    if (_scan.mode == mode) {
+      _scan.stopMode();
       return;
     }
-    _bindingStarted = true;
+    _scan.startQuickScan(mode);
   }
 
-  Future<void> _askAnchorBinding(Anchor anchor) async {
-    if (!mounted) {
-      return;
+  /// Якорь вещи: ручной или взятый из её коробки.
+  String? _effectiveAnchorId(Item item) {
+    if (item.boxId != null) {
+      return _store.boxById(item.boxId!)?.anchorId;
     }
-    _scan.pause();
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool confirmed = await _confirm(
-      title: l10n.bindToAnchorTitle,
-      message: l10n.bindToAnchorMessage(anchor.name),
-      confirm: l10n.bindToAnchorConfirm,
-    );
-    if (!mounted) {
-      return;
-    }
-    if (confirmed) {
-      _bindingStarted = false;
-      _scan.completeBinding(anchor);
-      _showSnack(AppLocalizations.of(context).itemBoundToAnchor(anchor.name));
-    } else {
-      _scan.resume();
-    }
+    return item.anchorId;
   }
 
-  Future<void> _createForBinding(String uid) async {
-    if (!mounted) {
-      return;
-    }
-    // Пока открыто меню и карточка новой сущности, сканы не обрабатываем.
-    _scan.pause();
-    final EntityKind? kind = await showNewTagMenu(context);
-    if (!mounted) {
-      return;
-    }
-    if (kind == null) {
-      _scan.resume();
-      return;
-    }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => EntityPage(
-          newKind: kind,
-          nfcUid: uid,
-          photoService: widget.photoService,
-          storageMode: widget.storageMode,
-          onCreated: (Entity entity) {
-            _bindingStarted = false;
-            _scan.completeBinding(entity);
-          },
-        ),
+  Future<void> _pickItemBox(Item item) async {
+    _scan.stopMode();
+    final PickerResult? result = await Navigator.of(context).push<PickerResult>(
+      MaterialPageRoute<PickerResult>(
+        builder: (_) => BoxPickerPage(anchorId: _effectiveAnchorId(item)),
       ),
     );
-    if (!mounted) {
+    if (!mounted || result == null || _store.itemById(item.id) == null) {
       return;
     }
-    // Вернулись, не создав сущность, — режим привязки продолжается (FR-146).
-    final ScanMode mode = _scan.mode;
-    if (mode is BindingScanMode && mode.itemId == _id) {
-      _scan.resume();
+    _store.setItemBox(item.id, result.cleared ? null : result.id);
+  }
+
+  Future<void> _pickItemAnchor(Item item) async {
+    _scan.stopMode();
+    final PickerResult? result = await Navigator.of(context).push<PickerResult>(
+      MaterialPageRoute<PickerResult>(
+        builder: (_) => AnchorPickerPage(disableClear: item.boxId != null),
+      ),
+    );
+    if (!mounted || result == null || _store.itemById(item.id) == null) {
+      return;
     }
+    _store.setItemAnchor(item.id, result.cleared ? null : result.id);
+  }
+
+  Future<void> _pickBoxAnchor(Box box) async {
+    _scan.stopMode();
+    final PickerResult? result = await Navigator.of(context).push<PickerResult>(
+      MaterialPageRoute<PickerResult>(builder: (_) => const AnchorPickerPage()),
+    );
+    if (!mounted || result == null || _store.boxById(box.id) == null) {
+      return;
+    }
+    _store.setBoxAnchor(box.id, result.cleared ? null : result.id);
   }
 
   Future<void> _handleBackDuringSearch() async {
@@ -537,7 +511,7 @@ class _EntityPageState extends State<EntityPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _ItemBinding(item: item, store: store),
+            _itemFields(item, store, scan, l10n),
             const SizedBox(height: 12),
             _nfcControls(item, scan, l10n),
             const SizedBox(height: 8),
@@ -545,17 +519,110 @@ class _EntityPageState extends State<EntityPage> {
           ],
         );
       case EntityKind.box:
-        return _BoxAnchor(box: entity as Box, store: store);
+        return _boxAnchorField(entity as Box, store, scan, l10n);
       case EntityKind.anchor:
         return _AnchorNeighbors(anchor: entity as Anchor, store: store);
     }
+  }
+
+  /// Строки «Коробка» и «Якорь» с быстрыми действиями (FR-143…FR-145).
+  Widget _itemFields(
+    Item item,
+    CatalogStore store,
+    ScanController scan,
+    AppLocalizations l10n,
+  ) {
+    final Box? box = item.boxId == null ? null : store.boxById(item.boxId!);
+    final Anchor? anchor;
+    if (item.anchorId != null) {
+      anchor = store.anchorById(item.anchorId!);
+    } else if (box?.anchorId != null) {
+      anchor = store.anchorById(box!.anchorId!);
+    } else {
+      anchor = null;
+    }
+    final ScanMode mode = scan.mode;
+    final bool searching = mode is SearchScanMode && mode.itemId == item.id;
+    final bool nfcAvailable = scan.canScan;
+    final QuickScanMode boxMode = QuickScanMode(
+      QuickScanTarget.itemBox,
+      item.id,
+    );
+    final QuickScanMode anchorMode = QuickScanMode(
+      QuickScanTarget.itemAnchor,
+      item.id,
+    );
+
+    return Column(
+      children: <Widget>[
+        _QuickField(
+          icon: Icons.inventory_2_outlined,
+          label: l10n.itemBoxField,
+          value: box == null
+              ? l10n.itemNoBox
+              : _entityLabel(box.name, box.nfcUid, box.id),
+          nfcKey: const ValueKey<String>('item-box-scan'),
+          pickKey: const ValueKey<String>('item-box-pick'),
+          nfcTooltip: l10n.quickScanBoxTooltip,
+          pickTooltip: l10n.pickBoxTitle,
+          onNfc: nfcAvailable && !searching
+              ? () => _toggleQuickScan(boxMode)
+              : null,
+          onPick: searching ? null : () => _pickItemBox(item),
+          nfcActive: mode == boxMode,
+        ),
+        _QuickField(
+          icon: Icons.anchor_outlined,
+          label: l10n.itemAnchorField,
+          value: anchor == null
+              ? l10n.entityNoAnchor
+              : _entityLabel(anchor.name, anchor.nfcUid, anchor.id),
+          nfcKey: const ValueKey<String>('item-anchor-scan'),
+          pickKey: const ValueKey<String>('item-anchor-pick'),
+          nfcTooltip: l10n.quickScanAnchorTooltip,
+          pickTooltip: l10n.pickAnchorTitle,
+          onNfc: nfcAvailable && !searching
+              ? () => _toggleQuickScan(anchorMode)
+              : null,
+          onPick: searching ? null : () => _pickItemAnchor(item),
+          nfcActive: mode == anchorMode,
+        ),
+      ],
+    );
+  }
+
+  /// Строка «Якорь» карточки коробки с быстрыми действиями (FR-143, FR-145).
+  Widget _boxAnchorField(
+    Box box,
+    CatalogStore store,
+    ScanController scan,
+    AppLocalizations l10n,
+  ) {
+    final Anchor? anchor = box.anchorId == null
+        ? null
+        : store.anchorById(box.anchorId!);
+    final QuickScanMode mode = QuickScanMode(QuickScanTarget.boxAnchor, box.id);
+    return _QuickField(
+      icon: Icons.anchor_outlined,
+      label: l10n.itemAnchorField,
+      value: anchor == null
+          ? l10n.entityNoAnchor
+          : _entityLabel(anchor.name, anchor.nfcUid, anchor.id),
+      nfcKey: const ValueKey<String>('box-anchor-scan'),
+      pickKey: const ValueKey<String>('box-anchor-pick'),
+      nfcTooltip: l10n.quickScanAnchorTooltip,
+      pickTooltip: l10n.pickAnchorTitle,
+      onNfc: scan.canScan ? () => _toggleQuickScan(mode) : null,
+      onPick: () => _pickBoxAnchor(box),
+      nfcActive: scan.mode == mode,
+    );
   }
 
   /// Кнопки NFC-режимов карточки вещи и журнал поиска (FR-132…FR-150).
   Widget _nfcControls(Item item, ScanController scan, AppLocalizations l10n) {
     final ScanMode mode = scan.mode;
     final bool search = mode is SearchScanMode && mode.itemId == item.id;
-    final bool binding = mode is BindingScanMode && mode.itemId == item.id;
+    final bool quickScan = mode is QuickScanMode && mode.targetId == item.id;
     final bool ready = scan.canScan && item.name.trim().isNotEmpty;
     final Widget buttons;
     if (search) {
@@ -570,28 +637,13 @@ class _EntityPageState extends State<EntityPage> {
         label: Text(l10n.searchFinish),
       );
     } else {
-      buttons = Row(
-        children: <Widget>[
-          Expanded(
-            child: FilledButton.tonalIcon(
-              key: const ValueKey<String>('item-find-button'),
-              onPressed: ready && !binding && scan.canSearch(item.id)
-                  ? () => _startSearch(item)
-                  : null,
-              icon: const Icon(Icons.search),
-              label: Text(l10n.itemFind),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: FilledButton.icon(
-              key: const ValueKey<String>('item-bind-button'),
-              onPressed: ready && !binding ? () => _startBinding(item) : null,
-              icon: const Icon(Icons.link),
-              label: Text(l10n.itemBind),
-            ),
-          ),
-        ],
+      buttons = FilledButton.tonalIcon(
+        key: const ValueKey<String>('item-find-button'),
+        onPressed: ready && !quickScan && scan.canSearch(item.id)
+            ? () => _startSearch(item)
+            : null,
+        icon: const Icon(Icons.search),
+        label: Text(l10n.itemFind),
       );
     }
     return Column(
@@ -668,67 +720,80 @@ class _SearchJournalRow extends StatelessWidget {
   }
 }
 
-/// Вещь: коробка, якорь или «Без коробки».
-class _ItemBinding extends StatelessWidget {
-  const _ItemBinding({required this.item, required this.store});
+/// Строка поля карточки: подпись, значение и быстрые действия NFC и выбора.
+class _QuickField extends StatelessWidget {
+  const _QuickField({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.nfcKey,
+    required this.pickKey,
+    required this.nfcTooltip,
+    required this.pickTooltip,
+    required this.onNfc,
+    required this.onPick,
+    this.nfcActive = false,
+  });
 
-  final Item item;
-  final CatalogStore store;
+  final IconData icon;
+  final String label;
+  final String value;
+  final Key nfcKey;
+  final Key pickKey;
+  final String nfcTooltip;
+  final String pickTooltip;
+  final VoidCallback? onNfc;
+  final VoidCallback? onPick;
+  final bool nfcActive;
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final Box? box = item.boxId == null ? null : store.boxById(item.boxId!);
-    final Anchor? anchor = item.anchorId == null
-        ? null
-        : store.anchorById(item.anchorId!);
-
-    final String title;
-    final String? subtitle;
-    final IconData icon;
-    if (box != null) {
-      title = box.name;
-      subtitle = box.nfcUid;
-      icon = Icons.inventory_2_outlined;
-    } else if (anchor != null) {
-      title = anchor.name;
-      subtitle = anchor.nfcUid;
-      icon = Icons.anchor_outlined;
-    } else {
-      title = l10n.itemNoBox;
-      subtitle = null;
-      icon = Icons.link_off;
-    }
-
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon),
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(value),
+        ],
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          IconButton(
+            key: nfcKey,
+            tooltip: nfcTooltip,
+            onPressed: onNfc,
+            icon: Icon(Icons.nfc, color: nfcActive ? colors.primary : null),
+          ),
+          IconButton(
+            key: pickKey,
+            tooltip: pickTooltip,
+            onPressed: onPick,
+            icon: const Icon(Icons.search),
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// Коробка: её якорь или «Без якоря».
-class _BoxAnchor extends StatelessWidget {
-  const _BoxAnchor({required this.box, required this.store});
-
-  final Box box;
-  final CatalogStore store;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final Anchor? anchor = box.anchorId == null
-        ? null
-        : store.anchorById(box.anchorId!);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.anchor_outlined),
-      title: Text(anchor?.name ?? l10n.entityNoAnchor),
-      subtitle: anchor?.nfcUid == null ? null : Text(anchor!.nfcUid!),
-    );
+String _entityLabel(String name, String? nfcUid, String id) {
+  final String trimmed = name.trim();
+  if (trimmed.isNotEmpty) {
+    return trimmed;
   }
+  return nfcUid ?? id;
 }
 
 /// Якорь: сколько у него соседей и какие.

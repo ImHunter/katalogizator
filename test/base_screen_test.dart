@@ -9,6 +9,7 @@ import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/nfc/nfc_scanner.dart';
 import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/data/nfc/scan_mode.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 
 import 'support/fake_nfc_scanner.dart';
@@ -154,7 +155,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Scanning'), findsOneWidget);
 
-    expect(scan.startBinding(item.id), isTrue);
+    expect(
+      scan.startQuickScan(QuickScanMode(QuickScanTarget.itemBox, item.id)),
+      isTrue,
+    );
     await tester.pump();
     expect(find.text('Binding'), findsOneWidget);
     scan.stopMode();
@@ -190,7 +194,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Сканирование'), findsOneWidget);
 
-    scan.startBinding(item.id);
+    scan.startQuickScan(QuickScanMode(QuickScanTarget.itemBox, item.id));
     await tester.pump();
     expect(find.text('Привязка'), findsOneWidget);
     scan.stopMode();

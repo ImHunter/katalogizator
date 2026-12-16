@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 /// Режим обработки сканов NFC.
 ///
 /// Одновременно действует только один режим (FR-150): обычный, поиск «Бинго»,
-/// определение соседей или привязка вещи.
+/// определение соседей или быстрый выбор поля карточки.
 @immutable
 sealed class ScanMode {
   const ScanMode();
@@ -48,16 +48,33 @@ final class NeighborsScanMode extends ScanMode {
   int get hashCode => Object.hash(runtimeType, anchorId);
 }
 
-/// Режим привязки вещи к коробке или якорю (FR-143…FR-149).
-final class BindingScanMode extends ScanMode {
-  const BindingScanMode(this.itemId);
+/// Куда попадёт успешный быстрый скан (FR-143…FR-149).
+enum QuickScanTarget {
+  /// Коробка вещи.
+  itemBox,
 
-  final String itemId;
+  /// Якорь вещи.
+  itemAnchor,
+
+  /// Якорь коробки в её карточке.
+  boxAnchor,
+}
+
+/// Быстрый выбор одного поля карточки сканированием (FR-143…FR-149).
+///
+/// [targetId] — идентификатор вещи или коробки, чьё поле заполняется.
+final class QuickScanMode extends ScanMode {
+  const QuickScanMode(this.target, this.targetId);
+
+  final QuickScanTarget target;
+  final String targetId;
 
   @override
   bool operator ==(Object other) =>
-      other is BindingScanMode && other.itemId == itemId;
+      other is QuickScanMode &&
+      other.target == target &&
+      other.targetId == targetId;
 
   @override
-  int get hashCode => Object.hash(runtimeType, itemId);
+  int get hashCode => Object.hash(runtimeType, target, targetId);
 }

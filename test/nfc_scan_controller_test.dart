@@ -270,55 +270,92 @@ void main() {
     });
   });
 
-  group('привязка', () {
-    test('скан известной коробки привязывает сразу и завершает режим', () async {
-      expect(controller.startBinding(itemOnAnchorA.id), isTrue);
-      await scan('B-C1');
-      final BindingBoxOutcome o = outcomes.single as BindingBoxOutcome;
-      expect(o.box.id, boxC.id);
-      final Item item = store.itemById(itemOnAnchorA.id)!;
-      expect(item.boxId, boxC.id);
-      expect(item.anchorId, isNull);
-      expect(controller.mode, const NormalScanMode());
-    });
+  group('быстрый выбор', () {
+    test(
+      'скан коробки в поле коробки вещи ставит её и завершает режим',
+      () async {
+        expect(
+          controller.startQuickScan(
+            QuickScanMode(QuickScanTarget.itemBox, itemOnAnchorA.id),
+          ),
+          isTrue,
+        );
+        await scan('B-C1');
+        final Item item = store.itemById(itemOnAnchorA.id)!;
+        expect(item.boxId, boxC.id);
+        expect(item.anchorId, isNull);
+        expect(controller.mode, const NormalScanMode());
+      },
+    );
 
-    test('скан якоря спрашивает, привязка — по completeBinding', () async {
-      controller.startBinding(itemInBoxA1.id);
+    test('скан не того вида ждёт подходящую метку', () async {
+      final QuickScanMode mode = QuickScanMode(
+        QuickScanTarget.itemBox,
+        itemOnAnchorA.id,
+      );
+      controller.startQuickScan(mode);
       await scan('G-C');
-      final BindingAnchorAskOutcome o =
-          outcomes.single as BindingAnchorAskOutcome;
-      expect(o.anchor.id, anchorC.id);
-      final Item unchanged = store.itemById(itemInBoxA1.id)!;
-      expect(unchanged.boxId, boxA1.id);
-      expect(unchanged.anchorId, isNull);
-      expect(controller.mode, BindingScanMode(itemInBoxA1.id));
-      controller.completeBinding(anchorC);
-      final Item bound = store.itemById(itemInBoxA1.id)!;
-      expect(bound.anchorId, anchorC.id);
-      expect(bound.boxId, isNull);
-      expect(controller.mode, const NormalScanMode());
-    });
-
-    test('незнакомая метка — меню, режим остаётся', () async {
-      controller.startBinding(itemInBoxA1.id);
+      expect(outcomes.single, isA<QuickScanMissOutcome>());
+      expect((outcomes.single as QuickScanMissOutcome).mode, mode);
       await scan('UNKNOWN');
-      expect(outcomes.single, isA<BindingUnknownTagOutcome>());
-      expect(controller.mode, BindingScanMode(itemInBoxA1.id));
+      expect(outcomes, hasLength(2));
+      final Item item = store.itemById(itemOnAnchorA.id)!;
+      expect(item.anchorId, anchorA.id);
+      expect(item.boxId, isNull);
+      expect(controller.mode, mode);
     });
 
-    test('после создания сущности completeBinding привязывает её', () {
-      controller.startBinding(itemInBoxA1.id);
-      final Box created = store.addBox(name: 'Новая', nfcUid: 'B-NEW');
-      controller.completeBinding(created);
-      expect(store.itemById(itemInBoxA1.id)!.boxId, created.id);
+    test('скан другого якоря в поле якоря вещи снимает коробку', () async {
+      controller.startQuickScan(
+        QuickScanMode(QuickScanTarget.itemAnchor, itemInBoxA1.id),
+      );
+      await scan('G-C');
+      final Item item = store.itemById(itemInBoxA1.id)!;
+      expect(item.anchorId, anchorC.id);
+      expect(item.boxId, isNull);
       expect(controller.mode, const NormalScanMode());
     });
 
-    test('completeBinding вне режима привязки ничего не меняет', () {
-      controller.completeBinding(anchorC);
+    test('скан того же якоря в поле якоря вещи оставляет коробку', () async {
+      controller.startQuickScan(
+        QuickScanMode(QuickScanTarget.itemAnchor, itemInBoxA1.id),
+      );
+      await scan('G-A');
       final Item item = store.itemById(itemInBoxA1.id)!;
       expect(item.boxId, boxA1.id);
       expect(item.anchorId, isNull);
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('скан якоря в поле якоря коробки ставит его коробке', () async {
+      controller.startQuickScan(
+        QuickScanMode(QuickScanTarget.boxAnchor, boxWithoutAnchor.id),
+      );
+      await scan('G-C');
+      expect(store.boxById(boxWithoutAnchor.id)!.anchorId, anchorC.id);
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('в поле коробки якорь не принимается', () async {
+      final QuickScanMode mode = QuickScanMode(
+        QuickScanTarget.itemBox,
+        itemInBoxA1.id,
+      );
+      controller.startQuickScan(mode);
+      await scan('G-A');
+      expect((outcomes.single as QuickScanMissOutcome).mode, mode);
+      expect(controller.mode, mode);
+    });
+
+    test('быстрый выбор недоступен для удалённой сущности', () {
+      store.removeItem(itemInBoxA1.id);
+      expect(
+        controller.startQuickScan(
+          QuickScanMode(QuickScanTarget.itemBox, itemInBoxA1.id),
+        ),
+        isFalse,
+      );
+      expect(controller.mode, const NormalScanMode());
     });
   });
 
@@ -334,7 +371,12 @@ void main() {
     expect(controller.canScan, isFalse);
     expect(controller.startSearch(itemInBoxA1.id), isFalse);
     expect(controller.startNeighbors(anchorA.id), isFalse);
-    expect(controller.startBinding(itemInBoxA1.id), isFalse);
+    expect(
+      controller.startQuickScan(
+        QuickScanMode(QuickScanTarget.itemBox, itemInBoxA1.id),
+      ),
+      isFalse,
+    );
     expect(controller.mode, const NormalScanMode());
   });
 }

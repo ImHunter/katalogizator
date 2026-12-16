@@ -102,7 +102,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get itemDescriptionLabel => 'Описание';
 
   @override
-  String get itemNoBox => 'Без коробки';
+  String get itemNoBox => 'Вещь без коробки';
+
+  @override
+  String get itemBoxField => 'Коробка';
+
+  @override
+  String get itemAnchorField => 'Якорь';
 
   @override
   String get entityAddDescription => 'ввести описание';
@@ -335,7 +341,28 @@ class AppLocalizationsRu extends AppLocalizations {
   String get itemFind => 'Найти';
 
   @override
-  String get itemBind => 'Привязать';
+  String get pickBoxTitle => 'Выбрать коробку';
+
+  @override
+  String get pickAnchorTitle => 'Выбрать якорь';
+
+  @override
+  String get pickBoxSearchHint => 'Поиск по названию коробки';
+
+  @override
+  String get pickAnchorSearchHint => 'Поиск по названию якоря';
+
+  @override
+  String get quickScanBoxTooltip => 'Сканировать коробку';
+
+  @override
+  String get quickScanAnchorTooltip => 'Сканировать якорь';
+
+  @override
+  String get quickScanNeedBox => 'Это не коробка. Приложите метку коробки.';
+
+  @override
+  String get quickScanNeedAnchor => 'Это не якорь. Приложите метку якоря.';
 
   @override
   String get searchFinish => 'Завершить поиск';
@@ -366,27 +393,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get searchMiss => 'Промах';
-
-  @override
-  String itemBoundToBox(String name) {
-    return 'Привязано к коробке «$name»';
-  }
-
-  @override
-  String itemBoundToAnchor(String name) {
-    return 'Привязано к якорю «$name»';
-  }
-
-  @override
-  String get bindToAnchorTitle => 'Привязать к якорю?';
-
-  @override
-  String bindToAnchorMessage(String name) {
-    return 'Вещь будет привязана к якорю «$name», коробка снимется.';
-  }
-
-  @override
-  String get bindToAnchorConfirm => 'Привязать';
 
   @override
   String get nfcDisabled => 'NFC выключен. Включите его в настройках телефона.';

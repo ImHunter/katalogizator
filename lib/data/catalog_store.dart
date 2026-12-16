@@ -275,10 +275,22 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Отвязывает от коробки вещи, которые в ней лежали.
-  void _detachBoxLinks(String boxId, DateTime now) {
+  ///
+  /// [preservedAnchorId] — якорь удаляемой коробки: его вещи забирают себе как
+  /// ручной. При превращении коробки в якорь якорь не сохраняется (FR-116).
+  void _detachBoxLinks(
+    String boxId,
+    DateTime now, {
+    String? preservedAnchorId,
+  }) {
     for (int i = 0; i < _items.length; i++) {
       if (_items[i].boxId == boxId) {
-        _items[i] = _items[i].copyWith(clearBox: true, updatedAt: now);
+        _items[i] = _items[i].copyWith(
+          clearBox: true,
+          anchorId: preservedAnchorId,
+          clearAnchor: preservedAnchorId == null,
+          updatedAt: now,
+        );
       }
     }
   }
@@ -464,14 +476,33 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Удаляет коробку. Вещи остаются, но без коробки.
+  /// Удаляет коробку. Вещи остаются без коробки, но сохраняют её якорь как
+  /// ручной — «удержать хоть что-то» (FR-169).
   void removeBox(String id) {
     final Box? box = boxById(id);
     if (box == null) {
       return;
     }
+    final String? preservedAnchorId = _liveAnchorOfBox(id);
     _boxes.removeWhere((Box b) => b.id == id);
-    _detachBoxLinks(id, DateTime.now());
+    _detachBoxLinks(id, DateTime.now(), preservedAnchorId: preservedAnchorId);
+    notifyListeners();
+  }
+
+  /// Устанавливает якорь коробки. `null` — «Без якоря».
+  ///
+  /// Вещи, лежащие в коробке, показывают новый якорь как вычисляемый:
+  /// отдельной записи у вещи нет.
+  void setBoxAnchor(String boxId, String? anchorId) {
+    _requireAnchor(anchorId);
+    final int index = _boxes.indexWhere((Box b) => b.id == boxId);
+    if (index == -1) {
+      throw StateError('Коробка $boxId не найдена');
+    }
+    _boxes[index] = _boxes[index].copyWith(
+      anchorId: anchorId,
+      clearAnchor: anchorId == null,
+    );
     notifyListeners();
   }
 
@@ -572,36 +603,78 @@ class CatalogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Меняет коробку у вещи. `null` — снять привязку. Якорь затирается.
+  /// Выбирает или снимает коробку вещи.
+  ///
+  /// При выборе коробки ручной якорь снимается: якорь вещи теперь берётся из
+  /// коробки. `null` — «Без коробки»: коробка снимается, а её якорь
+  /// сохраняется у вещи как ручной.
   void setItemBox(String itemId, String? boxId) {
     _requireBox(boxId);
     final int index = _items.indexWhere((Item i) => i.id == itemId);
     if (index == -1) {
       throw StateError('Вещь $itemId не найдена');
     }
-    _items[index] = boxId == null
-        ? _items[index].copyWith(clearBox: true, clearAnchor: true)
-        : _items[index].copyWith(boxId: boxId, clearAnchor: true);
+    final Item current = _items[index];
+    if (boxId != null) {
+      _items[index] = current.copyWith(boxId: boxId, clearAnchor: true);
+    } else {
+      final String? oldBoxId = current.boxId;
+      if (oldBoxId == null) {
+        return;
+      }
+      final String? boxAnchorId = _liveAnchorOfBox(oldBoxId);
+      _items[index] = current.copyWith(
+        clearBox: true,
+        anchorId: boxAnchorId,
+        clearAnchor: boxAnchorId == null,
+      );
+    }
     notifyListeners();
   }
 
-  /// Меняет якорь у вещи. `null` — снять привязку. Коробка затирается.
+  /// Якорь коробки, если он задан и существует; иначе `null`.
+  String? _liveAnchorOfBox(String boxId) {
+    final String? anchorId = boxById(boxId)?.anchorId;
+    return anchorId != null && anchorById(anchorId) != null ? anchorId : null;
+  }
+
+  /// Выбирает или снимает якорь вещи.
+  ///
+  /// Если у вещи есть коробка с тем же якорем, ничего не меняется: коробка
+  /// остаётся. Иначе коробка снимается, а якорь записывается как ручной.
+  /// `null` — «Без якоря»: коробка и ручной якорь снимаются.
   void setItemAnchor(String itemId, String? anchorId) {
     _requireAnchor(anchorId);
     final int index = _items.indexWhere((Item i) => i.id == itemId);
     if (index == -1) {
       throw StateError('Вещь $itemId не найдена');
     }
-    _items[index] = anchorId == null
-        ? _items[index].copyWith(clearBox: true, clearAnchor: true)
-        : _items[index].copyWith(anchorId: anchorId, clearBox: true);
+    final Item current = _items[index];
+    if (anchorId == null) {
+      _items[index] = current.copyWith(
+        clearAnchor: true,
+        clearBox: current.boxId != null,
+      );
+    } else if (current.boxId != null) {
+      final Box? box = boxById(current.boxId!);
+      if (box?.anchorId == anchorId) {
+        return;
+      }
+      _items[index] = current.copyWith(anchorId: anchorId, clearBox: true);
+    } else {
+      if (current.anchorId == anchorId) {
+        return;
+      }
+      _items[index] = current.copyWith(anchorId: anchorId);
+    }
     notifyListeners();
   }
 
   /// Привязывает вещь по UID отсканированной метки.
   ///
   /// Работает без подтверждений. Метка коробки привязывает вещь к коробке,
-  /// метка якоря — к якорю; привязка, которая была, затирается.
+  /// метка якоря — к якорю; привязка, которая была, затирается. Якорь,
+  /// совпадающий с якорем коробки, оставляет коробку (FR-106).
   void bindItemByNfcUid(String itemId, String uid) {
     final String cleanUid = uid.trim();
     final Box? box = boxByNfcUid(cleanUid);

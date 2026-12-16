@@ -33,7 +33,7 @@ class BaseScreen extends StatefulWidget {
   /// Нужно ли на этом экране обрабатывать NFC-сканы.
   ///
   /// `false` — сканы на паузе, пока открыт экран; при уходе пауза снимается.
-  /// Особые режимы поиска/привязки/соседей включают сканирование сами.
+  /// Особые режимы поиска, быстрого выбора и соседей включают сканирование сами.
   final bool nfcActive;
 
   @override
@@ -182,7 +182,7 @@ class _NfcStatusStrip extends StatelessWidget {
       NormalScanMode() => l10n.nfcModeScanning,
       SearchScanMode() => l10n.nfcModeBingo,
       NeighborsScanMode() => l10n.nfcModeNeighbors,
-      BindingScanMode() => l10n.nfcModeBinding,
+      QuickScanMode() => l10n.nfcModeBinding,
     };
   }
 }

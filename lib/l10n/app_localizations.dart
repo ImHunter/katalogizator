@@ -278,8 +278,20 @@ abstract class AppLocalizations {
   /// No description provided for @itemNoBox.
   ///
   /// In en, this message translates to:
-  /// **'No box'**
+  /// **'Item without box'**
   String get itemNoBox;
+
+  /// No description provided for @itemBoxField.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get itemBoxField;
+
+  /// No description provided for @itemAnchorField.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor'**
+  String get itemAnchorField;
 
   /// No description provided for @entityAddDescription.
   ///
@@ -689,11 +701,53 @@ abstract class AppLocalizations {
   /// **'Find'**
   String get itemFind;
 
-  /// No description provided for @itemBind.
+  /// No description provided for @pickBoxTitle.
   ///
   /// In en, this message translates to:
-  /// **'Bind'**
-  String get itemBind;
+  /// **'Choose box'**
+  String get pickBoxTitle;
+
+  /// No description provided for @pickAnchorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose anchor'**
+  String get pickAnchorTitle;
+
+  /// No description provided for @pickBoxSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search boxes by name'**
+  String get pickBoxSearchHint;
+
+  /// No description provided for @pickAnchorSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search anchors by name'**
+  String get pickAnchorSearchHint;
+
+  /// No description provided for @quickScanBoxTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a box tag'**
+  String get quickScanBoxTooltip;
+
+  /// No description provided for @quickScanAnchorTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan an anchor tag'**
+  String get quickScanAnchorTooltip;
+
+  /// No description provided for @quickScanNeedBox.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a box. Tap a box tag.'**
+  String get quickScanNeedBox;
+
+  /// No description provided for @quickScanNeedAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not an anchor. Tap an anchor tag.'**
+  String get quickScanNeedAnchor;
 
   /// No description provided for @searchFinish.
   ///
@@ -755,36 +809,6 @@ abstract class AppLocalizations {
   /// **'Miss'**
   String get searchMiss;
 
-  /// No description provided for @itemBoundToBox.
-  ///
-  /// In en, this message translates to:
-  /// **'Bound to box \"{name}\"'**
-  String itemBoundToBox(String name);
-
-  /// No description provided for @itemBoundToAnchor.
-  ///
-  /// In en, this message translates to:
-  /// **'Bound to anchor \"{name}\"'**
-  String itemBoundToAnchor(String name);
-
-  /// No description provided for @bindToAnchorTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Bind to anchor?'**
-  String get bindToAnchorTitle;
-
-  /// No description provided for @bindToAnchorMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The item will be bound to the anchor \"{name}\"; the box will be cleared.'**
-  String bindToAnchorMessage(String name);
-
-  /// No description provided for @bindToAnchorConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Bind'**
-  String get bindToAnchorConfirm;
-
   /// No description provided for @nfcDisabled.
   ///
   /// In en, this message translates to:
@@ -815,7 +839,7 @@ abstract class AppLocalizations {
   /// **'Defining neighbors'**
   String get nfcModeNeighbors;
 
-  /// Current scan mode in the top bar: binding an item
+  /// Current scan mode in the top bar: quick selection of a card field
   ///
   /// In en, this message translates to:
   /// **'Binding'**

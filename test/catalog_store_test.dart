@@ -337,7 +337,7 @@ void main() {
       expect(store.itemById(item.id)!.boxId, isNull);
     });
 
-    test('удаление коробки оставляет вещи без коробки', () {
+    test('удаление коробки оставляет вещи без коробки с её якорем', () {
       final Box box = store.addBox(
         name: 'Коробка',
         nfcUid: 'B-1',
@@ -349,6 +349,7 @@ void main() {
 
       expect(store.boxById(box.id), isNull);
       expect(store.itemById(item.id)!.boxId, isNull);
+      expect(store.itemById(item.id)!.anchorId, anchor.id);
     });
 
     test('пустую коробку удалить можно', () {
@@ -575,14 +576,35 @@ void main() {
       expect(store.itemById(item.id)!.anchorId, isNull);
     });
 
-    test('setItemAnchor затирает коробку', () {
+    test('выбор другого якоря затирает коробку', () {
+      final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+      final Anchor other = store.anchors.last;
+
+      store.setItemAnchor(item.id, other.id);
+
+      expect(store.itemById(item.id)!.anchorId, other.id);
+      expect(store.itemById(item.id)!.boxId, isNull);
+      expect(store.itemsInBox(firstBox.id), isEmpty);
+    });
+
+    test('выбор того же якоря, что у коробки, оставляет коробку', () {
       final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
 
       store.setItemAnchor(item.id, anchor.id);
 
-      expect(store.itemById(item.id)!.anchorId, anchor.id);
-      expect(store.itemById(item.id)!.boxId, isNull);
-      expect(store.itemsInBox(firstBox.id), isEmpty);
+      expect(store.itemById(item.id)!.boxId, firstBox.id);
+      expect(store.itemById(item.id)!.anchorId, isNull);
+      expect(store.itemsInBox(firstBox.id), hasLength(1));
+    });
+
+    test('выбор коробки снимает ручной якорь', () {
+      final Anchor other = store.anchors.last;
+      final Item item = store.addItem(name: 'Кроссовки', anchorId: other.id);
+
+      store.setItemBox(item.id, firstBox.id);
+
+      expect(store.itemById(item.id)!.boxId, firstBox.id);
+      expect(store.itemById(item.id)!.anchorId, isNull);
     });
 
     test('перекладывание меняет коробку', () {
@@ -595,8 +617,18 @@ void main() {
       expect(store.itemsInBox(secondBox.id), hasLength(1));
     });
 
-    test('снятие привязки оставляет вещь без коробки', () {
+    test('снятие коробки сохраняет её якорь', () {
       final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+
+      store.setItemBox(item.id, null);
+
+      expect(store.itemById(item.id)!.boxId, isNull);
+      expect(store.itemById(item.id)!.anchorId, anchor.id);
+    });
+
+    test('снятие коробки без якоря не оставляет якорь', () {
+      final Box emptyBox = store.addBox(name: 'Пустая', nfcUid: 'B-3');
+      final Item item = store.addItem(name: 'Ботинки', boxId: emptyBox.id);
 
       store.setItemBox(item.id, null);
 
@@ -622,7 +654,7 @@ void main() {
     });
 
     test('bindItemByNfcUid привязывает вещь к якорю по коду', () {
-      final Item item = store.addItem(name: 'Кроссовки', boxId: firstBox.id);
+      final Item item = store.addItem(name: 'Кроссовки');
 
       store.bindItemByNfcUid(item.id, 'G-1');
 

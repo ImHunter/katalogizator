@@ -104,7 +104,7 @@ void main() {
     expect(find.text('Make box'), findsOneWidget);
   });
 
-  testWidgets('у вещи нет «Каталог» и «Сделать коробкой», есть привязка', (
+  testWidgets('у вещи две строки привязки и нет кнопки «Привязать»', (
     WidgetTester tester,
   ) async {
     final String itemId = store.items.single.id;
@@ -112,7 +112,12 @@ void main() {
     await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
     await tester.pumpAndSettle();
 
+    expect(find.text('Box'), findsOneWidget);
+    expect(find.text('Anchor'), findsOneWidget);
     expect(find.text('Зимняя обувь'), findsOneWidget);
+    expect(find.text('Левый отсек'), findsOneWidget);
+    expect(find.text('Find'), findsOneWidget);
+    expect(find.text('Bind'), findsNothing);
     expect(find.text('Open catalog'), findsNothing);
     expect(find.text('Make box'), findsNothing);
     await tester.dragUntilVisible(
@@ -264,5 +269,251 @@ void main() {
     expect(descriptionY, lessThan(bindingY));
     expect(bindingY, lessThan(tagsY));
     expect(tagsY, lessThan(photosY));
+  });
+
+  testWidgets('якорь вещи без коробки показывается вручную', (
+    WidgetTester tester,
+  ) async {
+    final item = store.addItem(name: 'Ботинки', anchorId: anchor.id);
+
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: item.id)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Item without box'), findsOneWidget);
+    expect(find.text('Anchor'), findsOneWidget);
+    expect(find.text('Левый отсек'), findsOneWidget);
+  });
+
+  testWidgets('лупа коробки показывает коробки якоря, ищет и выбирает', (
+    WidgetTester tester,
+  ) async {
+    final Box otherInAnchor = store.addBox(
+      name: 'Летняя обувь',
+      nfcUid: 'B-2',
+      anchorId: anchor.id,
+    );
+    final Anchor otherAnchor = store.addAnchor(name: 'Правый отсек');
+    final Box foreign = store.addBox(
+      name: 'Чужая коробка',
+      nfcUid: 'B-3',
+      anchorId: otherAnchor.id,
+    );
+    final String itemId = store.items.single.id;
+
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-box-pick')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose box'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('picker-box-${box.id}')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey<String>('picker-box-${otherInAnchor.id}')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey<String>('picker-box-${foreign.id}')),
+      findsNothing,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('picker-box-search')),
+      'Летняя',
+    );
+    await tester.pump();
+    expect(
+      find.byKey(ValueKey<String>('picker-box-${otherInAnchor.id}')),
+      findsOneWidget,
+    );
+    expect(find.byKey(ValueKey<String>('picker-box-${box.id}')), findsNothing);
+
+    await tester.tap(
+      find.byKey(ValueKey<String>('picker-box-${otherInAnchor.id}')),
+    );
+    await tester.pumpAndSettle();
+    expect(store.itemById(itemId)!.boxId, otherInAnchor.id);
+    expect(find.text('Choose box'), findsNothing);
+  });
+
+  testWidgets('«Без коробки» сохраняет якорь вещи', (
+    WidgetTester tester,
+  ) async {
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-box-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('picker-clear-box')));
+    await tester.pumpAndSettle();
+
+    final item = store.itemById(itemId)!;
+    expect(item.boxId, isNull);
+    expect(item.anchorId, anchor.id);
+    expect(find.text('Item without box'), findsOneWidget);
+    expect(find.text('Левый отсек'), findsOneWidget);
+  });
+
+  testWidgets('без якоря выбор коробки показывает все коробки', (
+    WidgetTester tester,
+  ) async {
+    final Box boxOther = store.addBox(name: 'Летняя обувь', nfcUid: 'B-2');
+    final Anchor otherAnchor = store.addAnchor(name: 'Правый отсек');
+    final Box boxForeign = store.addBox(
+      name: 'Чужая коробка',
+      nfcUid: 'B-3',
+      anchorId: otherAnchor.id,
+    );
+    final item = store.addItem(name: 'Ботинки');
+
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: item.id)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-box-pick')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(ValueKey<String>('picker-box-${boxOther.id}')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey<String>('picker-box-${boxForeign.id}')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('лупа якоря: другой якорь снимает коробку', (
+    WidgetTester tester,
+  ) async {
+    final Anchor other = store.addAnchor(name: 'Правый отсек');
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-anchor-pick')));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose anchor'), findsOneWidget);
+    final ListTile clearRow = tester.widget<ListTile>(
+      find.byKey(const ValueKey<String>('picker-clear-anchor')),
+    );
+    expect(clearRow.enabled, isFalse);
+
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('picker-anchor-search')),
+      'Прав',
+    );
+    await tester.pump();
+    expect(
+      find.byKey(ValueKey<String>('picker-anchor-${anchor.id}')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(ValueKey<String>('picker-anchor-${other.id}')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(ValueKey<String>('picker-anchor-${other.id}')));
+    await tester.pumpAndSettle();
+    final item = store.itemById(itemId)!;
+    expect(item.boxId, isNull);
+    expect(item.anchorId, other.id);
+  });
+
+  testWidgets('лупа якоря: тот же якорь оставляет коробку', (
+    WidgetTester tester,
+  ) async {
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-anchor-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(ValueKey<String>('picker-anchor-${anchor.id}')),
+    );
+    await tester.pumpAndSettle();
+
+    final item = store.itemById(itemId)!;
+    expect(item.boxId, box.id);
+    expect(item.anchorId, isNull);
+  });
+
+  testWidgets('новая коробка из выборщика получает якорь и выбирается', (
+    WidgetTester tester,
+  ) async {
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-box-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('picker-add-box')));
+    await tester.pumpAndSettle();
+    expect(find.text('New box'), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Новая коробка',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    final Box created = store.boxes.firstWhere(
+      (Box value) => value.name == 'Новая коробка',
+    );
+    expect(created.anchorId, anchor.id);
+    final item = store.itemById(itemId)!;
+    expect(item.boxId, created.id);
+    expect(item.anchorId, isNull);
+    expect(find.text('Choose box'), findsNothing);
+  });
+
+  testWidgets('новый якорь из выборщика выбирается', (
+    WidgetTester tester,
+  ) async {
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-anchor-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('picker-add-anchor')));
+    await tester.pumpAndSettle();
+    expect(find.text('New anchor'), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Новый якорь',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    final Anchor created = store.anchors.firstWhere(
+      (Anchor value) => value.name == 'Новый якорь',
+    );
+    final item = store.itemById(itemId)!;
+    expect(item.anchorId, created.id);
+    expect(item.boxId, isNull);
+    expect(find.text('Choose anchor'), findsNothing);
+  });
+
+  testWidgets('в карточке коробки якорь выбирается и очищается', (
+    WidgetTester tester,
+  ) async {
+    final Anchor other = store.addAnchor(name: 'Правый отсек');
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: box.id)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('box-anchor-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey<String>('picker-anchor-${other.id}')));
+    await tester.pumpAndSettle();
+    expect(store.boxById(box.id)!.anchorId, other.id);
+
+    await tester.tap(find.byKey(const ValueKey<String>('box-anchor-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('picker-clear-anchor')));
+    await tester.pumpAndSettle();
+    expect(store.boxById(box.id)!.anchorId, isNull);
   });
 }

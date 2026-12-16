@@ -252,14 +252,17 @@ void main() {
 
     final CatalogTree tree = store.catalogTree(onlyBoxId: 'b1');
 
-    // Коробки больше нет — фильтр игнорируется, показываем всё, что осталось.
+    // Коробки больше нет — фильтр игнорируется. Её вещь сохранила якорь
+    // коробки и осталась под тем же якорем, но уже без коробки.
     expect(tree.anchors.map((AnchorNode node) => node.anchor?.id), <String?>[
       'g1',
-      null,
     ]);
-    expect(tree.anchors.first.boxes.single.box, isNull);
-    expect(tree.anchors.first.boxes.single.items.single.id, 'i2');
-    // Бывшая вещь коробки осталась без привязки и попала в «Без якоря».
-    expect(tree.anchors.last.boxes.single.items.single.id, 'i1');
+    expect(tree.anchors.single.boxes.single.box, isNull);
+    expect(
+      tree.anchors.single.boxes.single.items
+          .map((Item item) => item.id)
+          .toSet(),
+      <String>{'i1', 'i2'},
+    );
   });
 }

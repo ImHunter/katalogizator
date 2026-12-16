@@ -1,6 +1,7 @@
 import '../models/anchor.dart';
 import '../models/box.dart';
 import '../models/entity.dart';
+import 'scan_mode.dart';
 
 /// Вердикт скана в режиме поиска «Бинго» (FR-21…FR-26).
 enum SearchHeat { bingo, hot, warm, cold, miss }
@@ -83,23 +84,11 @@ final class NeighborsScanOutcome extends ScanOutcome {
   final Box? box;
 }
 
-/// Режим привязки: вещь привязана к коробке, режим завершён (FR-144).
-final class BindingBoxOutcome extends ScanOutcome {
-  const BindingBoxOutcome(this.box);
+/// Быстрый скан поля получил не тот вид метки или неизвестную метку.
+///
+/// Режим продолжает ждать подходящую метку (FR-144, FR-145, FR-147).
+final class QuickScanMissOutcome extends ScanOutcome {
+  const QuickScanMissOutcome(this.mode);
 
-  final Box box;
-}
-
-/// Режим привязки: нужно спросить «Привязать к якорю?» (FR-145).
-final class BindingAnchorAskOutcome extends ScanOutcome {
-  const BindingAnchorAskOutcome(this.anchor);
-
-  final Anchor anchor;
-}
-
-/// Режим привязки: незнакомая метка — меню (FR-146).
-final class BindingUnknownTagOutcome extends ScanOutcome {
-  const BindingUnknownTagOutcome(this.uid);
-
-  final String uid;
+  final QuickScanMode mode;
 }

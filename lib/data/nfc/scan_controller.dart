@@ -136,34 +136,25 @@ class ScanController extends ChangeNotifier {
     return true;
   }
 
-  /// Включает режим привязки вещи (FR-143).
-  bool startBinding(String itemId) {
-    if (!canScan || store.itemById(itemId) == null) {
+  /// Включает быстрый выбор одного поля карточки (FR-143).
+  bool startQuickScan(QuickScanMode mode) {
+    if (!canScan) {
       return false;
     }
-    _setMode(BindingScanMode(itemId));
+    final bool exists = switch (mode.target) {
+      QuickScanTarget.itemBox ||
+      QuickScanTarget.itemAnchor => store.itemById(mode.targetId) != null,
+      QuickScanTarget.boxAnchor => store.boxById(mode.targetId) != null,
+    };
+    if (!exists) {
+      return false;
+    }
+    _setMode(mode);
     return true;
   }
 
   /// Возвращает обычный режим сканирования.
   void stopMode() => _setMode(const NormalScanMode());
-
-  /// Завершает привязку к [entity]: «да» в вопросе про якорь или созданная
-  /// сущность из режима привязки. Режим становится обычным (FR-144…FR-146).
-  void completeBinding(Entity entity) {
-    final ScanMode mode = _mode;
-    if (mode is! BindingScanMode) {
-      return;
-    }
-    if (entity is Box) {
-      store.setItemBox(mode.itemId, entity.id);
-    } else if (entity is Anchor) {
-      store.setItemAnchor(mode.itemId, entity.id);
-    } else {
-      return;
-    }
-    _setMode(const NormalScanMode());
-  }
 
   void _setMode(ScanMode mode) {
     if (_disposed) {
@@ -208,8 +199,8 @@ class ScanController extends ChangeNotifier {
     if (mode is NeighborsScanMode) {
       return _handleNeighbors(mode.anchorId, uid);
     }
-    if (mode is BindingScanMode) {
-      return _handleBinding(mode.itemId, uid);
+    if (mode is QuickScanMode) {
+      return _handleQuickScan(mode, uid);
     }
     return _handleNormal(uid);
   }
@@ -353,23 +344,45 @@ class ScanController extends ChangeNotifier {
     );
   }
 
-  ScanOutcome? _handleBinding(String itemId, String uid) {
-    final Item? item = store.itemById(itemId);
-    if (item == null) {
+  ScanOutcome? _handleQuickScan(QuickScanMode mode, String uid) {
+    final Item? item = switch (mode.target) {
+      QuickScanTarget.itemBox ||
+      QuickScanTarget.itemAnchor => store.itemById(mode.targetId),
+      QuickScanTarget.boxAnchor => null,
+    };
+    if ((mode.target == QuickScanTarget.itemBox ||
+            mode.target == QuickScanTarget.itemAnchor) &&
+        item == null) {
       _setMode(const NormalScanMode());
       return null;
     }
-    final Box? box = store.boxByNfcUid(uid);
-    if (box != null) {
-      store.setItemBox(item.id, box.id);
+    if (mode.target == QuickScanTarget.boxAnchor &&
+        store.boxById(mode.targetId) == null) {
       _setMode(const NormalScanMode());
-      return BindingBoxOutcome(box);
+      return null;
     }
+
+    if (mode.target == QuickScanTarget.itemBox) {
+      final Box? box = store.boxByNfcUid(uid);
+      if (box == null) {
+        return QuickScanMissOutcome(mode);
+      }
+      store.setItemBox(item!.id, box.id);
+      _setMode(const NormalScanMode());
+      return null;
+    }
+
     final Anchor? anchor = store.anchorByNfcUid(uid);
-    if (anchor != null) {
-      return BindingAnchorAskOutcome(anchor);
+    if (anchor == null) {
+      return QuickScanMissOutcome(mode);
     }
-    return BindingUnknownTagOutcome(uid);
+    if (mode.target == QuickScanTarget.itemAnchor) {
+      store.setItemAnchor(item!.id, anchor.id);
+    } else {
+      store.setBoxAnchor(mode.targetId, anchor.id);
+    }
+    _setMode(const NormalScanMode());
+    return null;
   }
 
   @override

@@ -12,6 +12,7 @@ import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/entity.dart';
 import 'package:katalogizator/data/models/item.dart';
+import 'package:katalogizator/data/nfc/nfc_scanner.dart';
 import 'package:katalogizator/data/nfc/scan_controller.dart';
 import 'package:katalogizator/data/nfc/scan_mode.dart';
 import 'package:katalogizator/features/catalog/entity_page.dart';
@@ -179,7 +180,7 @@ void main() {
     expect(env.scan.mode, isA<NormalScanMode>());
   });
 
-  testWidgets('режим привязки: скан коробки привязывает и завершает режим', (
+  testWidgets('быстрый выбор коробки ждёт коробку и принимает любую', (
     WidgetTester tester,
   ) async {
     final _Env env = _Env();
@@ -189,9 +190,13 @@ void main() {
       _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('item-bind-button')));
+    await tester.tap(find.byKey(const ValueKey<String>('item-box-scan')));
     await tester.pumpAndSettle();
-    expect(env.scan.mode, isA<BindingScanMode>());
+    final QuickScanMode mode = QuickScanMode(
+      QuickScanTarget.itemBox,
+      env.item.id,
+    );
+    expect(env.scan.mode, mode);
     expect(
       tester
           .widget<FilledButton>(
@@ -201,17 +206,22 @@ void main() {
       isNull,
     );
 
-    env.scanner.scan('B-2');
+    env.scanner.scan('G-A');
     await tester.pump();
     await tester.pumpAndSettle();
-    final Item bound = env.store.itemById(env.item.id)!;
-    expect(bound.boxId, env.boxOther.id);
-    expect(bound.anchorId, isNull);
-    expect(find.textContaining('Bound to box'), findsOneWidget);
+    expect(find.text('This is not a box. Tap a box tag.'), findsOneWidget);
+    expect(env.scan.mode, mode);
+
+    env.scanner.scan('B-3');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    final Item item = env.store.itemById(env.item.id)!;
+    expect(item.boxId, env.boxNoAnchor.id);
+    expect(item.anchorId, isNull);
     expect(env.scan.mode, isA<NormalScanMode>());
   });
 
-  testWidgets('режим привязки: скан якоря спрашивает подтверждение', (
+  testWidgets('быстрый выбор якоря: другой якорь снимает коробку', (
     WidgetTester tester,
   ) async {
     final _Env env = _Env();
@@ -221,86 +231,71 @@ void main() {
       _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('item-bind-button')));
+    await tester.tap(find.byKey(const ValueKey<String>('item-anchor-scan')));
     await tester.pumpAndSettle();
+    expect(
+      env.scan.mode,
+      QuickScanMode(QuickScanTarget.itemAnchor, env.item.id),
+    );
+
+    env.scanner.scan('B-2');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(
+      find.text('This is not an anchor. Tap an anchor tag.'),
+      findsOneWidget,
+    );
 
     env.scanner.scan('G-C');
     await tester.pump();
     await tester.pumpAndSettle();
-    expect(find.text('Bind to anchor?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    final Item item = env.store.itemById(env.item.id)!;
+    expect(item.anchorId, env.anchorC.id);
+    expect(item.boxId, isNull);
+    expect(env.scan.mode, isA<NormalScanMode>());
+  });
+
+  testWidgets('быстрый выбор якоря в карточке коробки', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: env.boxTarget.id)),
+    );
     await tester.pumpAndSettle();
-    expect(env.store.itemById(env.item.id)!.anchorId, isNull);
-    expect(env.scan.mode, isA<BindingScanMode>());
+    await tester.tap(find.byKey(const ValueKey<String>('box-anchor-scan')));
+    await tester.pumpAndSettle();
 
     env.scanner.scan('G-B');
     await tester.pump();
     await tester.pumpAndSettle();
-    expect(find.text('Bind to anchor?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Bind').last);
-    await tester.pumpAndSettle();
-    final Item bound = env.store.itemById(env.item.id)!;
-    expect(bound.anchorId, env.anchorB.id);
-    expect(bound.boxId, isNull);
+    expect(env.store.boxById(env.boxTarget.id)!.anchorId, env.anchorB.id);
+    expect(env.store.itemById(env.item.id)!.anchorId, isNull);
     expect(env.scan.mode, isA<NormalScanMode>());
   });
 
-  testWidgets('режим привязки: незнакомая метка → новая коробка → привязка', (
+  testWidgets('без NFC быстрые действия недоступны, лупа работает', (
     WidgetTester tester,
   ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
+    env.scanner.availability = NfcAvailability.disabled;
+    await env.scan.refreshAvailability();
 
     await tester.pumpWidget(
       _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('item-bind-button')));
-    await tester.pumpAndSettle();
-
-    env.scanner.scan('NEW-1');
-    await tester.pump();
-    await tester.pumpAndSettle();
-    expect(find.text('This is a box'), findsOneWidget);
-    await tester.tap(find.text('This is a box'));
-    await tester.pumpAndSettle();
-    expect(find.text('New box'), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField).first, 'Fresh');
-    await tester.pumpAndSettle();
-    final Box? created = env.store.boxByNfcUid('NEW-1');
-    expect(created, isNotNull);
-    expect(env.store.itemById(env.item.id)!.boxId, created!.id);
-    expect(env.scan.mode, isA<NormalScanMode>());
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('Fresh'), findsWidgets);
-  });
-
-  testWidgets('режим привязки: вернулись без имени — режим продолжается', (
-    WidgetTester tester,
-  ) async {
-    final _Env env = _Env();
-    addTearDown(env.dispose);
-
-    await tester.pumpWidget(
-      _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
+    final IconButton scanButton = tester.widget<IconButton>(
+      find.byKey(const ValueKey<String>('item-box-scan')),
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey<String>('item-bind-button')));
-    await tester.pumpAndSettle();
-    env.scanner.scan('NEW-2');
-    await tester.pump();
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('This is an anchor'));
-    await tester.pumpAndSettle();
-    expect(find.text('New anchor'), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(env.store.itemById(env.item.id)!.boxId, env.boxTarget.id);
-    expect(env.scan.mode, isA<BindingScanMode>());
+    final IconButton pickButton = tester.widget<IconButton>(
+      find.byKey(const ValueKey<String>('item-box-pick')),
+    );
+    expect(scanButton.onPressed, isNull);
+    expect(pickButton.onPressed, isNotNull);
   });
 
   testWidgets('определение соседей: статусы, лог и добавление', (

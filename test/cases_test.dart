@@ -93,7 +93,7 @@ void main() {
     expect(store.itemsInBox(box.id), isEmpty);
   });
 
-  test('C6: удаление коробки оставляет вещи без коробки', () {
+  test('C6: удаление коробки оставляет вещи без коробки с её якорем', () {
     final Box boxA =
         store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
     final Item item = store.addItem(name: 'Кеды', boxId: boxA.id);
@@ -102,6 +102,7 @@ void main() {
 
     expect(store.boxById(boxA.id), isNull);
     expect(store.itemById(item.id)!.boxId, isNull);
+    expect(store.itemById(item.id)!.anchorId, first.id);
     expect(store.itemById(item.id)!.name, 'Кеды');
   });
 

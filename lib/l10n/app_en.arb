@@ -57,7 +57,9 @@
     "catalogTitle":  "Catalog",
     "itemNewTitle":  "New item",
     "itemDescriptionLabel":  "Description",
-    "itemNoBox":  "No box",
+    "itemNoBox":  "Item without box",
+    "itemBoxField":  "Box",
+    "itemAnchorField":  "Anchor",
     "entityAddDescription":  "add description",
     "entityNoPhoto":  "No photo",
     "photoMakeDefault":  "Make main",
@@ -190,7 +192,14 @@
     "rename":  "Rename",
     "nameTaken":  "This name already exists",
     "itemFind":  "Find",
-    "itemBind":  "Bind",
+    "pickBoxTitle":  "Choose box",
+    "pickAnchorTitle":  "Choose anchor",
+    "pickBoxSearchHint":  "Search boxes by name",
+    "pickAnchorSearchHint":  "Search anchors by name",
+    "quickScanBoxTooltip":  "Scan a box tag",
+    "quickScanAnchorTooltip":  "Scan an anchor tag",
+    "quickScanNeedBox":  "This is not a box. Tap a box tag.",
+    "quickScanNeedAnchor":  "This is not an anchor. Tap an anchor tag.",
     "searchFinish":  "Finish search",
     "searchExitTitle":  "Finish search?",
     "searchExitMessage":  "The search will be stopped.",
@@ -201,32 +210,6 @@
     "searchWarm":  "Warm",
     "searchCold":  "Cold",
     "searchMiss":  "Miss",
-    "itemBoundToBox":  "Bound to box \"{name}\"",
-    "@itemBoundToBox":  {
-                            "placeholders":  {
-                                                 "name":  {
-                                                              "type":  "String"
-                                                          }
-                                             }
-                        },
-    "itemBoundToAnchor":  "Bound to anchor \"{name}\"",
-    "@itemBoundToAnchor":  {
-                               "placeholders":  {
-                                                    "name":  {
-                                                                 "type":  "String"
-                                                             }
-                                                }
-                           },
-    "bindToAnchorTitle":  "Bind to anchor?",
-    "bindToAnchorMessage":  "The item will be bound to the anchor \"{name}\"; the box will be cleared.",
-    "@bindToAnchorMessage":  {
-                                 "placeholders":  {
-                                                      "name":  {
-                                                                   "type":  "String"
-                                                               }
-                                                  }
-                             },
-    "bindToAnchorConfirm":  "Bind",
     "nfcDisabled":  "NFC is off. Turn it on in the phone settings.",
     "nfcStatusUnavailable":  "Unavailable",
     "@nfcStatusUnavailable":  {
@@ -246,7 +229,7 @@
                           },
     "nfcModeBinding":  "Binding",
     "@nfcModeBinding":  {
-                            "description":  "Current scan mode in the top bar: binding an item"
+                            "description":  "Current scan mode in the top bar: quick selection of a card field"
                         },
     "neighborsStart":  "Start defining neighbors",
     "neighborsFinish":  "Finish defining neighbors",
