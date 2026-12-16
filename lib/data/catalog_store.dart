@@ -641,8 +641,9 @@ class CatalogStore extends ChangeNotifier {
   /// Выбирает или снимает якорь вещи.
   ///
   /// Если у вещи есть коробка с тем же якорем, ничего не меняется: коробка
-  /// остаётся. Иначе коробка снимается, а якорь записывается как ручной.
-  /// `null` — «Без якоря»: коробка и ручной якорь снимаются.
+  /// остаётся. Если у коробки якоря нет, якорь записывается коробке, а вещь
+  /// остаётся в ней (FR-173). Иначе коробка снимается, а якорь записывается
+  /// как ручной. `null` — «Без якоря»: коробка и ручной якорь снимаются.
   void setItemAnchor(String itemId, String? anchorId) {
     _requireAnchor(anchorId);
     final int index = _items.indexWhere((Item i) => i.id == itemId);
@@ -657,10 +658,16 @@ class CatalogStore extends ChangeNotifier {
       );
     } else if (current.boxId != null) {
       final Box? box = boxById(current.boxId!);
-      if (box?.anchorId == anchorId) {
+      if (box == null) {
+        _items[index] = current.copyWith(anchorId: anchorId, clearBox: true);
+      } else if (box.anchorId == anchorId) {
         return;
+      } else if (box.anchorId == null) {
+        setBoxAnchor(box.id, anchorId);
+        return;
+      } else {
+        _items[index] = current.copyWith(anchorId: anchorId, clearBox: true);
       }
-      _items[index] = current.copyWith(anchorId: anchorId, clearBox: true);
     } else {
       if (current.anchorId == anchorId) {
         return;

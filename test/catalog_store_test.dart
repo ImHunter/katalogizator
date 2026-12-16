@@ -597,6 +597,20 @@ void main() {
       expect(store.itemsInBox(firstBox.id), hasLength(1));
     });
 
+    test('якорь вещи в коробке без якоря записывается коробке', () {
+      final Box emptyBox = store.addBox(name: 'Без якоря', nfcUid: 'B-3');
+      final Item item = store.addItem(name: 'Кроссовки', boxId: emptyBox.id);
+      final Anchor other = store.anchors.last;
+
+      store.setItemAnchor(item.id, other.id);
+
+      final Item updated = store.itemById(item.id)!;
+      expect(updated.boxId, emptyBox.id);
+      expect(updated.anchorId, isNull);
+      expect(store.boxById(emptyBox.id)!.anchorId, other.id);
+      expect(store.itemsInBox(emptyBox.id), hasLength(1));
+    });
+
     test('выбор коробки снимает ручной якорь', () {
       final Anchor other = store.anchors.last;
       final Item item = store.addItem(name: 'Кроссовки', anchorId: other.id);

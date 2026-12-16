@@ -388,6 +388,7 @@ class _NameDialogState extends State<_NameDialog> {
       content: TextField(
         controller: _controller,
         autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
         decoration: const InputDecoration(border: OutlineInputBorder()),
       ),
       actions: <Widget>[

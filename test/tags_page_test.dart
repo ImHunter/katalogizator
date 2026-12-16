@@ -48,6 +48,10 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
+    final TextField typeName = tester.widget<TextField>(
+      find.byType(TextField),
+    );
+    expect(typeName.textCapitalization, TextCapitalization.sentences);
     await tester.enterText(find.byType(TextField), 'Сезон');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();

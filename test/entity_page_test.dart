@@ -172,6 +172,10 @@ void main() {
     final CatalogStore empty = CatalogStore();
     await tester.pumpWidget(_wrap(empty, const EntityPage()));
     await tester.pumpAndSettle();
+    final TextField draftName = tester.widget<TextField>(
+      find.byType(TextField).first,
+    );
+    expect(draftName.textCapitalization, TextCapitalization.sentences);
 
     await tester.enterText(find.byType(TextField).first, 'К');
     await tester.pumpAndSettle();
@@ -283,6 +287,30 @@ void main() {
     expect(find.text('Item without box'), findsOneWidget);
     expect(find.text('Anchor'), findsOneWidget);
     expect(find.text('Левый отсек'), findsOneWidget);
+  });
+
+  testWidgets('якорь вещи в коробке без якоря записывается коробке', (
+    WidgetTester tester,
+  ) async {
+    final Box emptyBox = store.addBox(name: 'Без якоря', nfcUid: 'B-3');
+    final item = store.addItem(name: 'Ботинки', boxId: emptyBox.id);
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: item.id)));
+    await tester.pumpAndSettle();
+    expect(find.text('No anchor'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('item-anchor-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(ValueKey<String>('picker-anchor-${anchor.id}')),
+    );
+    await tester.pumpAndSettle();
+
+    final updated = store.itemById(item.id)!;
+    expect(updated.boxId, emptyBox.id);
+    expect(updated.anchorId, isNull);
+    expect(store.boxById(emptyBox.id)!.anchorId, anchor.id);
+    expect(find.text('Левый отсек'), findsOneWidget);
+    expect(find.text('No anchor'), findsNothing);
   });
 
   testWidgets('лупа коробки показывает коробки якоря, ищет и выбирает', (
@@ -447,6 +475,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('picker-add-box')));
     await tester.pumpAndSettle();
     expect(find.text('New box'), findsOneWidget);
+    final TextField boxName = tester.widget<TextField>(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+    );
+    expect(boxName.textCapitalization, TextCapitalization.sentences);
     await tester.enterText(
       find.descendant(
         of: find.byType(AlertDialog),

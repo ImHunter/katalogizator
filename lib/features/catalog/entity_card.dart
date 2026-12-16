@@ -71,6 +71,7 @@ class _EntityCardState extends State<EntityCard> {
           value: entity.name,
           style: Theme.of(context).textTheme.headlineSmall,
           startEditing: widget.autoEditName,
+          textCapitalization: TextCapitalization.sentences,
           onChanged: (String value) => _rename(store, entity, value),
         ),
         const SizedBox(height: 8),
@@ -427,6 +428,7 @@ class _EditableText extends StatefulWidget {
     required this.onChanged,
     this.style,
     this.startEditing = false,
+    this.textCapitalization = TextCapitalization.none,
   });
 
   final String value;
@@ -435,6 +437,9 @@ class _EditableText extends StatefulWidget {
 
   /// Открыть поле ввода сразу, не дожидаясь тапа.
   final bool startEditing;
+
+  /// Автоматическая капитализация вводимого названия.
+  final TextCapitalization textCapitalization;
 
   @override
   State<_EditableText> createState() => _EditableTextState();
@@ -486,6 +491,7 @@ class _EditableTextState extends State<_EditableText> {
       focusNode: _focus,
       style: widget.style,
       autofocus: true,
+      textCapitalization: widget.textCapitalization,
       maxLines: null,
       onChanged: widget.onChanged,
       onSubmitted: (_) => _commit(),

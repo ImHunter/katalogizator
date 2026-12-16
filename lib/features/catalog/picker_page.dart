@@ -397,6 +397,7 @@ class _NameDialogState extends State<_NameDialog> {
       content: TextField(
         controller: _text,
         autofocus: true,
+        textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.done,
         onChanged: (String value) => setState(() => _value = value),
         onSubmitted: (_) => _submit(),

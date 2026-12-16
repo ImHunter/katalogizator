@@ -213,6 +213,10 @@ void main() {
     // Меняем название, но не подтверждаем ввод.
     await tester.tap(find.text('Левый отсек'));
     await tester.pumpAndSettle();
+    final TextField nameField = tester.widget<TextField>(
+      find.byType(TextField).first,
+    );
+    expect(nameField.textCapitalization, TextCapitalization.sentences);
     await tester.enterText(find.byType(TextField).first, 'Новый отсек');
     await tester.pumpAndSettle();
 

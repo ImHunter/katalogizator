@@ -327,6 +327,18 @@ void main() {
       expect(controller.mode, const NormalScanMode());
     });
 
+    test('скан якоря у вещи в коробке без якоря ставит якорь коробке', () async {
+      controller.startQuickScan(
+        QuickScanMode(QuickScanTarget.itemAnchor, itemInBoxWithoutAnchor.id),
+      );
+      await scan('G-C');
+      final Item item = store.itemById(itemInBoxWithoutAnchor.id)!;
+      expect(item.boxId, boxWithoutAnchor.id);
+      expect(item.anchorId, isNull);
+      expect(store.boxById(boxWithoutAnchor.id)!.anchorId, anchorC.id);
+      expect(controller.mode, const NormalScanMode());
+    });
+
     test('скан якоря в поле якоря коробки ставит его коробке', () async {
       controller.startQuickScan(
         QuickScanMode(QuickScanTarget.boxAnchor, boxWithoutAnchor.id),

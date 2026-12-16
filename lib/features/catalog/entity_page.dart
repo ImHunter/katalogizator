@@ -528,6 +528,7 @@ class _EntityPageState extends State<EntityPage> {
         TextField(
           controller: _draftName,
           autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
           onChanged: _createOnFirstLetter,
           decoration: InputDecoration(
             labelText: l10n.nameLabel,
