@@ -16,6 +16,7 @@ import '../settings/settings_page.dart';
 import 'catalog_view.dart';
 import 'entity_icons.dart';
 import 'entity_page.dart';
+import 'new_entity_flow.dart';
 import 'tags_page.dart';
 
 /// Экран каталога. Главный экран открывает его без фильтра, карточки коробки
@@ -82,11 +83,19 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   Future<void> _create(CatalogCreateRequest request) async {
+    final Entity? created = await createEntityWithDialog(
+      context,
+      kind: request.kind,
+      anchorId: request.preset.anchorId,
+      boxId: request.preset.boxId,
+    );
+    if (!mounted || created == null) {
+      return;
+    }
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => EntityPage(
-          newKind: request.kind,
-          preset: request.preset,
+          entityId: created.id,
           photoService: _photoService,
           storageMode: _storageMode,
         ),

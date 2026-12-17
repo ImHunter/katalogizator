@@ -10,7 +10,6 @@ import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
-import 'package:katalogizator/data/models/entity.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/nfc/nfc_scanner.dart';
 import 'package:katalogizator/data/nfc/scan_controller.dart';
@@ -372,21 +371,11 @@ void main() {
     expect(env.scan.isPaused, isTrue);
   });
 
-  testWidgets('черновик новой сущности на паузе, существующая карточка — нет', (
+  testWidgets('существующая карточка не ставит NFC на паузу', (
     WidgetTester tester,
   ) async {
     final _Env env = _Env();
     addTearDown(env.dispose);
-
-    await tester.pumpWidget(
-      _wrap(env.store, env.scan, const EntityPage(newKind: EntityKind.item)),
-    );
-    await tester.pumpAndSettle();
-    expect(env.scan.isPaused, isTrue);
-
-    await tester.enterText(find.byType(TextField).first, 'Boots');
-    await tester.pumpAndSettle();
-    expect(env.scan.isPaused, isFalse);
 
     await tester.pumpWidget(
       _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
@@ -488,7 +477,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New box'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).first, 'Brand new');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Brand new',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
     expect(env.store.boxByNfcUid('UNKNOWN-1')?.name, 'Brand new');
   });

@@ -7,6 +7,7 @@ import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../l10n/app_localizations.dart';
 import 'entity_icons.dart';
+import 'name_dialog.dart';
 
 /// Результат выбора в выборщике коробки или якоря.
 ///
@@ -52,10 +53,10 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
 
   Future<void> _createBox() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String? name = await showDialog<String>(
-      context: context,
-      builder: (_) =>
-          _NameDialog(title: l10n.newBoxTitle, label: l10n.nameLabel),
+    final String? name = await showNameDialog(
+      context,
+      title: l10n.newBoxTitle,
+      label: l10n.nameLabel,
     );
     if (!mounted || name == null) {
       return;
@@ -213,10 +214,10 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
 
   Future<void> _createAnchor() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final String? name = await showDialog<String>(
-      context: context,
-      builder: (_) =>
-          _NameDialog(title: l10n.newAnchorTitle, label: l10n.nameLabel),
+    final String? name = await showNameDialog(
+      context,
+      title: l10n.newAnchorTitle,
+      label: l10n.nameLabel,
     );
     if (!mounted || name == null) {
       return;
@@ -359,65 +360,6 @@ Future<bool> _showOpenCardMenu(BuildContext context) async {
         ),
       );
   return action == _PickerMenuAction.openCard;
-}
-
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.title, required this.label});
-
-  final String title;
-  final String label;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  final TextEditingController _text = TextEditingController();
-  String _value = '';
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final String name = _value.trim();
-    if (name.isEmpty) {
-      return;
-    }
-    Navigator.of(context).pop(name);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        controller: _text,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        textInputAction: TextInputAction.done,
-        onChanged: (String value) => setState(() => _value = value),
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: widget.label,
-          border: const OutlineInputBorder(),
-        ),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: _value.trim().isEmpty ? null : _submit,
-          child: Text(l10n.save),
-        ),
-      ],
-    );
-  }
 }
 
 String _fold(String value) => value.toLowerCase().replaceAll('ё', 'е');

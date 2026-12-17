@@ -178,17 +178,78 @@ void main() {
     expect(tree.anchors.single.boxes.single.items.single.id, 'i2');
   });
 
-  test('C34: пустые уровни скрыты', () {
+  test('каталог коробки без якоря показывает её вещи', () {
+    final CatalogStore store = _store(
+      <Anchor>[_anchor('g1')],
+      <Box>[_box('b1')],
+      <Item>[_item('i1', boxId: 'b1')],
+    );
+
+    final CatalogTree tree = store.catalogTree(onlyBoxId: 'b1');
+
+    expect(tree.anchors, hasLength(1));
+    expect(tree.anchors.single.anchor, isNull);
+    expect(tree.anchors.single.boxes.single.box!.id, 'b1');
+    expect(tree.anchors.single.boxes.single.items.single.id, 'i1');
+  });
+
+  test('C34: пустые якоря и коробки показываются', () {
     final CatalogStore store = _store(
       <Anchor>[_anchor('g-empty'), _anchor('g-full')],
-      <Box>[_box('b1', anchorId: 'g-full')],
+      <Box>[
+        _box('b1', anchorId: 'g-full'),
+        _box('b-empty', anchorId: 'g-full'),
+        _box('b-orphan-empty'),
+      ],
       <Item>[_item('i1', boxId: 'b1')],
     );
 
     final CatalogTree tree = store.catalogTree();
 
+    final AnchorNode emptyAnchor = tree.anchors.firstWhere(
+      (AnchorNode node) => node.anchor?.id == 'g-empty',
+    );
+    expect(emptyAnchor.boxes, isEmpty);
+
+    final AnchorNode fullAnchor = tree.anchors.firstWhere(
+      (AnchorNode node) => node.anchor?.id == 'g-full',
+    );
+    expect(
+      fullAnchor.boxes.map((BoxNode node) => node.box?.id),
+      containsAll(<String?>['b1', 'b-empty']),
+    );
+    final BoxNode emptyBox = fullAnchor.boxes.firstWhere(
+      (BoxNode node) => node.box?.id == 'b-empty',
+    );
+    expect(emptyBox.items, isEmpty);
+
+    final AnchorNode orphans = tree.anchors.firstWhere(
+      (AnchorNode node) => node.anchor == null,
+    );
+    expect(orphans.boxes.map((BoxNode node) => node.box?.id), <String?>[
+      'b-orphan-empty',
+    ]);
+    expect(orphans.boxes.single.items, isEmpty);
+  });
+
+  test('поиск показывает только ветки с совпавшими вещами', () {
+    final CatalogStore store = _store(
+      <Anchor>[_anchor('g-empty'), _anchor('g-full')],
+      <Box>[
+        _box('b1', anchorId: 'g-full'),
+        _box('b-empty', anchorId: 'g-full'),
+      ],
+      <Item>[_item('i1', boxId: 'b1', name: 'Кроссовки')],
+    );
+
+    final CatalogTree tree = store.catalogTree(query: 'Кроссовки');
+
     expect(tree.anchors, hasLength(1));
     expect(tree.anchors.single.anchor!.id, 'g-full');
+    expect(
+      tree.anchors.single.boxes.map((BoxNode node) => node.box?.id),
+      <String?>['b1'],
+    );
   });
 
   test('вещь, привязанная к якорю, лежит в группе «Без коробки»', () {

@@ -434,6 +434,20 @@ class _TreeList extends StatelessWidget {
     );
   }
 
+  /// Заголовок коробки для строки каталога.
+  Widget _boxTitle(BuildContext context, BoxNode box, AppLocalizations l10n) {
+    final Box? boxEntity = box.box;
+    if (boxEntity == null) {
+      return Text(l10n.catalogWithoutBox);
+    }
+    return _entityHeader(
+      context,
+      entity: boxEntity,
+      title: _boxLabel(boxEntity),
+      subtitle: _boxSubtitle(boxEntity),
+    );
+  }
+
   /// Долгий тап по сущности: меню зависит от её вида.
   ///
   /// «Открыть каталог» есть только у коробки и якоря — это свойство модели
@@ -542,7 +556,7 @@ class _TreeList extends StatelessWidget {
                 title: _anchorLabel(anchorEntity),
                 subtitle: _anchorSubtitle(anchorEntity),
               );
-        if (depth == EntityKind.box && anchor.boxes.isEmpty) {
+        if (anchor.boxes.isEmpty) {
           return ListTile(title: title);
         }
         return ExpansionTile(
@@ -556,28 +570,19 @@ class _TreeList extends StatelessWidget {
               if (depth == EntityKind.box)
                 ListTile(
                   contentPadding: const EdgeInsets.symmetric(horizontal: 32),
-                  title: box.box == null
-                      ? Text(l10n.catalogWithoutBox)
-                      : _entityHeader(
-                          context,
-                          entity: box.box!,
-                          title: _boxLabel(box.box!),
-                          subtitle: _boxSubtitle(box.box!),
-                        ),
+                  title: _boxTitle(context, box, l10n),
+                )
+              else if (box.items.isEmpty)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 32),
+                  title: _boxTitle(context, box, l10n),
                 )
               else
                 ExpansionTile(
                   key: PageStorageKey<String>('box-${box.box?.id ?? 'none'}'),
                   initiallyExpanded: true,
                   tilePadding: const EdgeInsets.symmetric(horizontal: 32),
-                  title: box.box == null
-                      ? Text(l10n.catalogWithoutBox)
-                      : _entityHeader(
-                          context,
-                          entity: box.box!,
-                          title: _boxLabel(box.box!),
-                          subtitle: _boxSubtitle(box.box!),
-                        ),
+                  title: _boxTitle(context, box, l10n),
                   children: <Widget>[
                     for (final Item item in box.items)
                       _ItemTile(

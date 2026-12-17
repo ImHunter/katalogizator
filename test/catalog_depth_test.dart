@@ -82,17 +82,21 @@ void main() {
     expect(tree.anchors.every((AnchorNode node) => node.boxes.isEmpty), isTrue);
   });
 
-  testWidgets('по умолчанию каталог показывает всю глубину', (
+  testWidgets('по умолчанию каталог показывает пустые якоря и коробки', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_wrap(store));
     await tester.pumpAndSettle();
 
     expect(find.text('Якорь'), findsOneWidget);
+    expect(find.text('Якорь 2'), findsOneWidget);
     expect(find.text('Коробка'), findsOneWidget);
     expect(find.text('Кроссовки'), findsOneWidget);
-    expect(find.text('Пустая коробка'), findsNothing);
-    expect(find.text('Коробка без метки'), findsNothing);
+    expect(find.text('Пустая коробка'), findsOneWidget);
+
+    await tester.tap(find.text('No anchor'));
+    await tester.pumpAndSettle();
+    expect(find.text('Коробка без метки'), findsOneWidget);
   });
 
   testWidgets('глубина Коробка скрывает вещи, но показывает пустые коробки', (

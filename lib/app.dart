@@ -14,6 +14,7 @@ import 'data/nfc/scan_outcome.dart';
 import 'data/photo_service.dart';
 import 'features/catalog/catalog_page.dart';
 import 'features/catalog/entity_page.dart';
+import 'features/catalog/new_entity_flow.dart';
 import 'features/catalog/new_entity_sheet.dart';
 import 'l10n/app_localizations.dart';
 
@@ -33,8 +34,9 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
   final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
-  late final PhotoService _photoService =
-      PhotoService(dataRoot: context.read<AppStorage>().root);
+  late final PhotoService _photoService = PhotoService(
+    dataRoot: context.read<AppStorage>().root,
+  );
   ScanController? _scan;
   _ScanPauseObserver? _pauseObserver;
   StreamSubscription<ScanOutcome>? _outcomes;
@@ -99,8 +101,9 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
     if (navigator == null) {
       return;
     }
-    final PhotoStorageMode storageMode =
-        context.read<AppSettings>().photoStorage;
+    final PhotoStorageMode storageMode = context
+        .read<AppSettings>()
+        .photoStorage;
     await navigator.push<void>(
       MaterialPageRoute<void>(
         builder: (_) => EntityPage(
@@ -122,16 +125,24 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
     scan.pause();
     final EntityKind? kind = await showNewTagMenu(context);
     scan.resume();
-    if (kind == null || !mounted) {
+    if (kind == null || !mounted || !context.mounted) {
       return;
     }
-    final PhotoStorageMode storageMode =
-        this.context.read<AppSettings>().photoStorage;
+    final Entity? created = await createEntityWithDialog(
+      context,
+      kind: kind,
+      nfcUid: uid,
+    );
+    if (created == null || !mounted) {
+      return;
+    }
+    final PhotoStorageMode storageMode = this.context
+        .read<AppSettings>()
+        .photoStorage;
     await navigator.push<void>(
       MaterialPageRoute<void>(
         builder: (_) => EntityPage(
-          newKind: kind,
-          nfcUid: uid,
+          entityId: created.id,
           photoService: _photoService,
           storageMode: storageMode,
         ),
@@ -156,9 +167,7 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
       locale: settings.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      navigatorObservers: <NavigatorObserver>[
-        ?_pauseObserver,
-      ],
+      navigatorObservers: <NavigatorObserver>[?_pauseObserver],
       home: const CatalogPage(),
     );
   }

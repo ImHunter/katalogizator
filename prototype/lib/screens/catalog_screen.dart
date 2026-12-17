@@ -6,6 +6,7 @@ import 'package:katalogizator/data/models/entity.dart';
 import 'package:katalogizator/data/photo_service.dart';
 import 'package:katalogizator/features/catalog/catalog_view.dart';
 import 'package:katalogizator/features/catalog/entity_icons.dart';
+import 'package:katalogizator/features/catalog/name_dialog.dart';
 import 'package:katalogizator/features/catalog/tags_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 import 'package:provider/provider.dart';
@@ -28,8 +29,9 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
-  late final CatalogController _controller =
-      CatalogController(scope: widget.initialScope);
+  late final CatalogController _controller = CatalogController(
+    scope: widget.initialScope,
+  );
 
   @override
   void dispose() {
@@ -54,29 +56,52 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Future<void> _openEntity(Entity entity) async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => EntityPage(
-          entityId: entity.id,
-          photoService: widget.photoService,
-        ),
+        builder: (_) =>
+            EntityPage(entityId: entity.id, photoService: widget.photoService),
       ),
     );
   }
 
-  Future<void> _createItem(CatalogPreset preset) async {
+  Future<void> _createItem(CatalogCreateRequest request) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String? name = await showNameDialog(
+      context,
+      title: l10n.itemNewTitle,
+      label: l10n.nameLabel,
+    );
+    if (name == null || !mounted) {
+      return;
+    }
+    final CatalogStore store = context.read<CatalogStore>();
+    final String? boxId =
+        request.preset.boxId != null &&
+            store.boxById(request.preset.boxId!) != null
+        ? request.preset.boxId
+        : null;
+    final String? anchorId =
+        request.preset.anchorId != null &&
+            store.anchorById(request.preset.anchorId!) != null
+        ? request.preset.anchorId
+        : null;
+    final item = store.addItem(
+      name: name,
+      boxId: boxId,
+      anchorId: boxId == null ? anchorId : null,
+    );
+    if (!mounted) {
+      return;
+    }
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => EntityPage(
-          preset: preset,
-          photoService: widget.photoService,
-        ),
+        builder: (_) =>
+            EntityPage(entityId: item.id, photoService: widget.photoService),
       ),
     );
   }
 
   void _openTags() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(builder: (_) => const TagsPage()),
-    );
+    Navigator.of(context)
+        .push<void>(MaterialPageRoute<void>(builder: (_) => const TagsPage()));
   }
 
   @override
@@ -88,10 +113,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
       animation: _controller,
       builder: (BuildContext context, Widget? _) {
         final CatalogScope scope = _controller.scope;
-        final Box? box =
-            scope.boxId == null ? null : store.boxById(scope.boxId!);
-        final Anchor? anchor =
-            scope.anchorId == null ? null : store.anchorById(scope.anchorId!);
+        final Box? box = scope.boxId == null
+            ? null
+            : store.boxById(scope.boxId!);
+        final Anchor? anchor = scope.anchorId == null
+            ? null
+            : store.anchorById(scope.anchorId!);
         final Entity? scoped = box ?? anchor;
 
         return Scaffold(
@@ -116,12 +143,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           box != null
                               ? l10n.catalogOfBox
                               : l10n.catalogOfAnchor,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
+                          style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color:
-                                    Theme.of(context).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                         ),
                     ],

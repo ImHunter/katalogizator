@@ -7,6 +7,7 @@ import '../../core/tag_colors.dart';
 import '../../data/models/tag.dart';
 import '../../data/models/tag_type.dart';
 import '../../l10n/app_localizations.dart';
+import 'name_dialog.dart';
 
 /// Экран тегов: виды и значения, добавление и удаление.
 ///
@@ -19,11 +20,7 @@ class TagsPage extends StatelessWidget {
     String title, {
     String? initial,
   }) {
-    return showDialog<String>(
-      context: context,
-      builder: (BuildContext context) =>
-          _NameDialog(title: title, initial: initial),
-    );
+    return showNameDialog(context, title: title, initial: initial);
   }
 
   Future<void> _addType(BuildContext context, CatalogStore store) async {
@@ -346,61 +343,6 @@ class _ColorSwatch extends StatelessWidget {
             ? Icon(Icons.check, color: tagColorForeground(color), size: 20)
             : null,
       ),
-    );
-  }
-}
-
-/// Диалог ввода названия. Контроллер живёт в состоянии диалога.
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.title, this.initial});
-
-  final String title;
-  final String? initial;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final TextEditingController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = TextEditingController(text: widget.initial ?? '');
-    _controller.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _controller.text.length,
-    );
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration(border: OutlineInputBorder()),
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: Text(l10n.save),
-        ),
-      ],
     );
   }
 }

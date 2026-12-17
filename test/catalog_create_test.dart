@@ -52,7 +52,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New box'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).first, 'Коробка без метки');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Коробка без метки',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(store.boxes, hasLength(1));
@@ -75,7 +83,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New anchor'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).first, 'Якорь без метки');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Якорь без метки',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(store.anchors, hasLength(1));
@@ -99,7 +115,15 @@ void main() {
 
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'Коробка');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Коробка',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(store.boxes.single.anchorId, anchor.id);

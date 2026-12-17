@@ -18,10 +18,7 @@ Widget _buildApp(CatalogStore store) {
       ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
       ChangeNotifierProvider<CatalogStore>.value(value: store),
       ChangeNotifierProvider<ScanController>(
-        create: (_) => ScanController(
-          scanner: FakeNfcScanner(),
-          store: store,
-        ),
+        create: (_) => ScanController(scanner: FakeNfcScanner(), store: store),
       ),
       Provider<AppStorage>.value(
         value: AppStorage(root: Directory.systemTemp.path, onSd: false),
@@ -32,16 +29,18 @@ Widget _buildApp(CatalogStore store) {
 }
 
 void main() {
-  testWidgets('пустой каталог показывает приглашение добавить вещь',
-      (WidgetTester tester) async {
+  testWidgets('пустой каталог показывает приглашение добавить вещь', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_buildApp(CatalogStore()));
     await tester.pumpAndSettle();
 
     expect(find.text('Catalog is empty'), findsOneWidget);
   });
 
-  testWidgets('кнопка (+) создаёт вещь и открывает карточку',
-      (WidgetTester tester) async {
+  testWidgets('кнопка (+) создаёт вещь и открывает карточку', (
+    WidgetTester tester,
+  ) async {
     final CatalogStore store = CatalogStore();
     await tester.pumpWidget(_buildApp(store));
     await tester.pumpAndSettle();
@@ -51,15 +50,24 @@ void main() {
 
     expect(find.text('New item'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField).first, 'Dune');
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Dune',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();
 
     expect(store.items, hasLength(1));
     expect(store.items.single.name, 'Dune');
   });
 
-  testWidgets('меню каталога ведёт в настройки и о программе',
-      (WidgetTester tester) async {
+  testWidgets('меню каталога ведёт в настройки и о программе', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(_buildApp(CatalogStore()));
     await tester.pumpAndSettle();
 

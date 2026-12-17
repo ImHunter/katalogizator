@@ -50,6 +50,7 @@ CatalogTree buildCatalogTree({
   ItemSorter sorter = const AsIsItemSorter(),
   GroupRanker? groupRanker,
   EntityKind depth = EntityKind.item,
+  bool showEmptyLevels = true,
 }) {
   final Map<String, Anchor> anchorsById = <String, Anchor>{
     for (final Anchor anchor in anchors) anchor.id: anchor,
@@ -161,8 +162,11 @@ CatalogTree buildCatalogTree({
     final List<BoxNode> nodes = <BoxNode>[
       for (final Box box in visibleBoxes)
         if (box.anchorId == anchor.id &&
-            (itemsByBox[box.id]?.isNotEmpty ?? false))
-          BoxNode(box: box, items: sorter.sort(itemsByBox[box.id]!)),
+            (showEmptyLevels || (itemsByBox[box.id]?.isNotEmpty ?? false)))
+          BoxNode(
+            box: box,
+            items: sorter.sort(itemsByBox[box.id] ?? const <Item>[]),
+          ),
     ];
     // Вещь, привязанная прямо к якорю, лежит под ним в группе «Без коробки».
     if (onlyBox == null) {
@@ -171,7 +175,7 @@ CatalogTree buildCatalogTree({
         nodes.add(BoxNode(box: null, items: sorter.sort(direct)));
       }
     }
-    if (nodes.isEmpty) {
+    if (nodes.isEmpty && !showEmptyLevels) {
       continue;
     }
     if (groupRanker != null) {
@@ -183,14 +187,31 @@ CatalogTree buildCatalogTree({
     result.add(AnchorNode(anchor: anchor, boxes: nodes));
   }
 
+  // Каталог одной коробки без якоря: показываем её отдельной веткой
+  // «Без якоря», иначе её собственный каталог остался бы пустым.
+  if (onlyBox != null && visibleAnchors.isEmpty) {
+    final List<Item> boxItems = itemsByBox[onlyBox.id] ?? const <Item>[];
+    if (showEmptyLevels || boxItems.isNotEmpty) {
+      result.add(
+        AnchorNode(
+          anchor: null,
+          boxes: <BoxNode>[BoxNode(box: onlyBox, items: sorter.sort(boxItems))],
+        ),
+      );
+    }
+  }
+
   // «Без якоря»: коробки без якоря и вещи без привязки. В режиме «по якорю»
   // и «по коробке» этого уровня нет.
   if (onlyBox == null && onlyAnchorId == null) {
     final List<BoxNode> orphans = <BoxNode>[
       for (final Box box in visibleBoxes)
         if ((box.anchorId == null || !anchorIds.contains(box.anchorId)) &&
-            (itemsByBox[box.id]?.isNotEmpty ?? false))
-          BoxNode(box: box, items: sorter.sort(itemsByBox[box.id]!)),
+            (showEmptyLevels || (itemsByBox[box.id]?.isNotEmpty ?? false)))
+          BoxNode(
+            box: box,
+            items: sorter.sort(itemsByBox[box.id] ?? const <Item>[]),
+          ),
     ];
     if (unbound.isNotEmpty) {
       orphans.add(BoxNode(box: null, items: sorter.sort(unbound)));
@@ -360,6 +381,7 @@ extension CatalogTreeBuilder on CatalogStore {
       sorter: sorter,
       groupRanker: full && rankGroups ? GroupRanker(ranked) : null,
       depth: depth,
+      showEmptyLevels: query.trim().isEmpty && tagIds.isEmpty,
     );
   }
 }

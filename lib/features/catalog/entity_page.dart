@@ -25,34 +25,22 @@ import 'item_tags.dart';
 import 'neighbors_page.dart';
 import 'picker_page.dart';
 
-/// Единый экран карточки сущности: вещи, коробки или якоря.
+/// Единый экран карточки существующей сущности: вещи, коробки или якоря.
 ///
 /// Сверху — базовый виджет сущности, ниже — кнопки, все на виду:
 /// «Каталог» (если доступен), «Сделать коробкой» (только у якоря), «Удалить».
-/// Меню в карточке нет.
+/// Меню в карточке нет. Новая сущность создаётся до открытия карточки — через
+/// общий диалог названия.
 class EntityPage extends StatefulWidget {
   const EntityPage({
     super.key,
-    this.entityId,
-    this.preset = const CatalogPreset(),
-    this.newKind = EntityKind.item,
-    this.nfcUid,
+    required this.entityId,
     this.photoService,
     this.storageMode = PhotoStorageMode.database,
   });
 
-  /// Сущность для правки. `null` — заводим новую.
-  final String? entityId;
-
-  /// Что подставить новой вещи: якорь и коробку из режима виджета.
-  final CatalogPreset preset;
-
-  /// Вид новой сущности. У якоря и коробки [nfcUid] необязателен: он приходит
-  /// со скана, когда сущность заводят по метке, а по «+» её создают без метки.
-  final EntityKind newKind;
-
-  /// NFC-код незнакомой метки; `null` — новая сущность без метки.
-  final String? nfcUid;
+  /// Сущность для правки.
+  final String entityId;
 
   /// Конвейер фото. `null` — добавление фото пока недоступно.
   final PhotoService? photoService;
@@ -67,18 +55,15 @@ class EntityPage extends StatefulWidget {
 class _EntityPageState extends State<EntityPage> {
   late final CatalogStore _store = context.read<CatalogStore>();
   late final ScanController _scan = context.read<ScanController>();
-  final TextEditingController _draftName = TextEditingController();
   final List<SearchScanOutcome> _journal = <SearchScanOutcome>[];
   final ScanFeedback _feedback = const ScanFeedback();
   StreamSubscription<ScanOutcome>? _outcomes;
-  String? _id;
-  bool _justCreated = false;
+  String get _id => widget.entityId;
   bool _journalOpen = false;
 
   @override
   void initState() {
     super.initState();
-    _id = widget.entityId;
     _outcomes = _scan.outcomes.listen(_onOutcome);
   }
 
@@ -86,44 +71,11 @@ class _EntityPageState extends State<EntityPage> {
   void dispose() {
     _outcomes?.cancel();
     final ScanMode mode = _scan.mode;
-    final String? id = _id;
-    if (id != null &&
-        ((mode is SearchScanMode && mode.itemId == id) ||
-            (mode is QuickScanMode && mode.targetId == id))) {
+    if ((mode is SearchScanMode && mode.itemId == _id) ||
+        (mode is QuickScanMode && mode.targetId == _id)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scan.stopMode());
     }
-    _draftName.dispose();
     super.dispose();
-  }
-
-  void _createOnFirstLetter(String value) {
-    if (_id != null) {
-      return;
-    }
-    final String name = value.trim();
-    if (name.isEmpty) {
-      return;
-    }
-    final String id = switch (widget.newKind) {
-      EntityKind.item =>
-        _store
-            .addItem(name: name, boxId: _liveBoxId(), anchorId: _liveAnchorId())
-            .id,
-      EntityKind.box =>
-        _store
-            .addBox(
-              name: name,
-              nfcUid: widget.nfcUid,
-              anchorId: _liveAnchorId(),
-            )
-            .id,
-      EntityKind.anchor =>
-        _store.addAnchor(name: name, nfcUid: widget.nfcUid).id,
-    };
-    setState(() {
-      _id = id;
-      _justCreated = true;
-    });
   }
 
   void _onOutcome(ScanOutcome outcome) {
@@ -294,41 +246,6 @@ class _EntityPageState extends State<EntityPage> {
     }
   }
 
-  /// Предустановка могла устареть: коробку или якорь успели удалить.
-  String? _liveBoxId() {
-    final String? boxId = widget.preset.boxId;
-    return boxId != null && _store.boxById(boxId) != null ? boxId : null;
-  }
-
-  String? _liveAnchorId() {
-    final String? anchorId = widget.preset.anchorId;
-    return anchorId != null && _store.anchorById(anchorId) != null
-        ? anchorId
-        : null;
-  }
-
-  /// Пользователь стёр название только что созданной вещи — вещи не должно быть.
-  void _onNameEmptied() {
-    final String? id = _id;
-    if (!_justCreated || id == null) {
-      return;
-    }
-    _store.removeEntity(id);
-    setState(() {
-      _id = null;
-      _justCreated = false;
-      _draftName.clear();
-    });
-  }
-
-  String _newTitle(AppLocalizations l10n) {
-    return switch (widget.newKind) {
-      EntityKind.item => l10n.itemNewTitle,
-      EntityKind.box => l10n.newBoxTitle,
-      EntityKind.anchor => l10n.newAnchorTitle,
-    };
-  }
-
   Future<void> _delete(Entity entity) async {
     final bool confirmed = await confirmEntityDeletion(context, entity);
     if (!confirmed || !mounted) {
@@ -425,8 +342,8 @@ class _EntityPageState extends State<EntityPage> {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
     final ScanController scan = context.watch<ScanController>();
-    final Entity? entity = _id == null ? null : store.entityById(_id!);
-    if (_id != null && entity == null) {
+    final Entity? found = store.entityById(_id);
+    if (found == null) {
       // Сущность удалили, пока карточка была открыта: уходим из неё.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
@@ -435,10 +352,10 @@ class _EntityPageState extends State<EntityPage> {
       });
       return const Scaffold(body: SizedBox.shrink());
     }
+    final Entity entity = found;
 
     final ScanMode mode = scan.mode;
-    final bool searching =
-        entity != null && mode is SearchScanMode && mode.itemId == entity.id;
+    final bool searching = mode is SearchScanMode && mode.itemId == entity.id;
 
     return PopScope(
       canPop: !searching,
@@ -449,93 +366,71 @@ class _EntityPageState extends State<EntityPage> {
         unawaited(_handleBackDuringSearch());
       },
       child: BaseScreen(
-        nfcActive: entity != null,
+        nfcActive: true,
         title: Row(
           children: <Widget>[
             Icon(
-              entityKindIcon(entity?.kind ?? widget.newKind),
+              entityKindIcon(entity.kind),
               key: const ValueKey<String>('entity-kind-icon'),
             ),
             const SizedBox(width: 8),
-            Expanded(child: Text(entity?.name ?? _newTitle(l10n))),
+            Expanded(child: Text(entity.name)),
           ],
         ),
-        body: entity == null
-            ? _draft(context, l10n)
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: <Widget>[
-                  EntityCard(
-                    entityId: entity.id,
-                    autoEditName: _justCreated,
-                    onEmptyName: _onNameEmptied,
-                    photoService: widget.photoService,
-                    storageMode: widget.storageMode,
-                    footer: _footer(entity, store, scan, l10n),
-                  ),
-                  const SizedBox(height: 24),
-                  if (entity.hasCatalog) ...<Widget>[
-                    FilledButton.tonalIcon(
-                      onPressed: () => _openCatalog(entity),
-                      icon: const Icon(Icons.account_tree_outlined),
-                      label: Text(l10n.entityOpenCatalog),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  if (entity.canHaveNeighbors) ...<Widget>[
-                    OutlinedButton.icon(
-                      onPressed: () => _openNeighbors(entity),
-                      icon: const Icon(Icons.hub_outlined),
-                      label: Text(l10n.entityNeighbors),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  if (entity.canBecomeBox) ...<Widget>[
-                    OutlinedButton.icon(
-                      onPressed: () => _makeBox(entity),
-                      icon: const Icon(Icons.inventory_2_outlined),
-                      label: Text(l10n.entityToBox),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  if (entity.canBecomeAnchor) ...<Widget>[
-                    OutlinedButton.icon(
-                      onPressed: () => _makeAnchor(entity),
-                      icon: const Icon(Icons.anchor_outlined),
-                      label: Text(l10n.entityToAnchor),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  FilledButton.icon(
-                    onPressed: () => _delete(entity),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.error,
-                      foregroundColor: Theme.of(context).colorScheme.onError,
-                    ),
-                    icon: const Icon(Icons.delete_outline),
-                    label: Text(l10n.delete),
-                  ),
-                ],
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: <Widget>[
+            EntityCard(
+              entityId: entity.id,
+              photoService: widget.photoService,
+              storageMode: widget.storageMode,
+              footer: _footer(entity, store, scan, l10n),
+            ),
+            const SizedBox(height: 24),
+            if (entity.hasCatalog) ...<Widget>[
+              FilledButton.tonalIcon(
+                onPressed: () => _openCatalog(entity),
+                icon: const Icon(Icons.account_tree_outlined),
+                label: Text(l10n.entityOpenCatalog),
               ),
-      ),
-    );
-  }
-
-  Widget _draft(BuildContext context, AppLocalizations l10n) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: <Widget>[
-        TextField(
-          controller: _draftName,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: _createOnFirstLetter,
-          decoration: InputDecoration(
-            labelText: l10n.nameLabel,
-            border: const OutlineInputBorder(),
-          ),
+              const SizedBox(height: 8),
+            ],
+            if (entity.canHaveNeighbors) ...<Widget>[
+              OutlinedButton.icon(
+                onPressed: () => _openNeighbors(entity),
+                icon: const Icon(Icons.hub_outlined),
+                label: Text(l10n.entityNeighbors),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (entity.canBecomeBox) ...<Widget>[
+              OutlinedButton.icon(
+                onPressed: () => _makeBox(entity),
+                icon: const Icon(Icons.inventory_2_outlined),
+                label: Text(l10n.entityToBox),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (entity.canBecomeAnchor) ...<Widget>[
+              OutlinedButton.icon(
+                onPressed: () => _makeAnchor(entity),
+                icon: const Icon(Icons.anchor_outlined),
+                label: Text(l10n.entityToAnchor),
+              ),
+              const SizedBox(height: 8),
+            ],
+            FilledButton.icon(
+              onPressed: () => _delete(entity),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
+              icon: const Icon(Icons.delete_outline),
+              label: Text(l10n.delete),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 

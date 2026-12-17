@@ -48,11 +48,10 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.add));
     await tester.pumpAndSettle();
-    final TextField typeName = tester.widget<TextField>(
-      find.byType(TextField),
-    );
+    final TextField typeName = tester.widget<TextField>(find.byType(TextField));
     expect(typeName.textCapitalization, TextCapitalization.sentences);
     await tester.enterText(find.byType(TextField), 'Сезон');
+    await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -62,6 +61,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.add_circle_outline));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Зима');
+    await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -87,6 +87,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.edit_outlined).first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Пора года');
+    await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -95,6 +96,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.edit_outlined).last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Холод');
+    await tester.pump();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 

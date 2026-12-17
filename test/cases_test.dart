@@ -36,7 +36,10 @@ void main() {
       <String>['G-2'],
     );
     expect(
-      store.neighborsOf(second.id).map((Anchor anchor) => anchor.nfcUid).toSet(),
+      store
+          .neighborsOf(second.id)
+          .map((Anchor anchor) => anchor.nfcUid)
+          .toSet(),
       <String>{'G-1', 'G-3'},
     );
     // Связь 1-2 видна с обеих сторон.
@@ -58,8 +61,11 @@ void main() {
   });
 
   test('C3: вещь кладётся в коробку', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     final Item item = store.addItem(name: 'Кроссовки', boxId: box.id);
 
     expect(item.boxId, box.id);
@@ -69,10 +75,16 @@ void main() {
   });
 
   test('C4: вещь переложили в другую коробку', () {
-    final Box boxA =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
-    final Box boxB =
-        store.addBox(name: 'Коробка 2', nfcUid: 'B-2', anchorId: third.id);
+    final Box boxA = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
+    final Box boxB = store.addBox(
+      name: 'Коробка 2',
+      nfcUid: 'B-2',
+      anchorId: third.id,
+    );
     final Item item = store.addItem(name: 'Сапоги', boxId: boxA.id);
 
     store.setItemBox(item.id, boxB.id);
@@ -82,8 +94,11 @@ void main() {
   });
 
   test('C5: с вещи сняли коробку — она вне коробок', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     final Item item = store.addItem(name: 'Ботинки', boxId: box.id);
 
     store.setItemBox(item.id, null);
@@ -94,8 +109,11 @@ void main() {
   });
 
   test('C6: удаление коробки оставляет вещи без коробки с её якорем', () {
-    final Box boxA =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box boxA = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     final Item item = store.addItem(name: 'Кеды', boxId: boxA.id);
 
     store.removeBox(boxA.id);
@@ -107,8 +125,11 @@ void main() {
   });
 
   test('C7: удаление якоря оставляет коробки без якоря', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
 
     store.removeAnchor(first.id);
 
@@ -124,33 +145,35 @@ void main() {
     expect(store.boxesInAnchor(first.id), isEmpty);
 
     final CatalogTree tree = store.catalogTree();
-    expect(tree.anchors.single.anchor, isNull);
-    expect(tree.anchors.single.boxes.single.box!.id, box.id);
+    final AnchorNode orphans = tree.anchors.firstWhere(
+      (AnchorNode node) => node.anchor == null,
+    );
+    expect(orphans.boxes.single.box!.id, box.id);
   });
 
   test('C9: вещь привязана только к якорю', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     final Item item = store.addItem(name: 'Ботинки', anchorId: first.id);
 
     expect(item.anchorId, first.id);
     expect(item.boxId, isNull);
     expect(
-      () => store.addItem(
-        name: 'Кеды',
-        boxId: box.id,
-        anchorId: first.id,
-      ),
+      () => store.addItem(name: 'Кеды', boxId: box.id, anchorId: first.id),
       throwsStateError,
     );
 
     // В каталоге вещь лежит под якорем в группе «Без коробки».
-    final AnchorNode node = store
-        .catalogTree()
-        .anchors
-        .firstWhere((AnchorNode node) => node.anchor?.id == first.id);
-    expect(node.boxes.single.box, isNull);
-    expect(node.boxes.single.items.single.id, item.id);
+    final AnchorNode node = store.catalogTree().anchors.firstWhere(
+      (AnchorNode node) => node.anchor?.id == first.id,
+    );
+    final BoxNode direct = node.boxes.firstWhere(
+      (BoxNode box) => box.box == null,
+    );
+    expect(direct.items.single.id, item.id);
   });
 
   test('C10: поиск различает цель, соседа и чужой якорь', () {
@@ -179,13 +202,16 @@ void main() {
     final Tag winter = store.addTag(tagTypeId: season.id, name: 'Зимняя');
     final Tag sveta = store.addTag(tagTypeId: owner.id, name: 'Светина');
 
-    expect(
-      store.tagTypes.map((TagType type) => type.name),
-      <String>['Владелец', 'Сезон'],
-    );
+    expect(store.tagTypes.map((TagType type) => type.name), <String>[
+      'Владелец',
+      'Сезон',
+    ]);
 
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     expect(
       () => store.addItem(
         name: 'Босоножки',
@@ -203,31 +229,37 @@ void main() {
     expect(store.tagsOfItem(item.id), hasLength(2));
   });
 
-  test('C13: фото — основное первое, смена перемещением, файл один на вещь', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
-    final Item item = store.addItem(name: 'Туфли', boxId: box.id);
+  test(
+    'C13: фото — основное первое, смена перемещением, файл один на вещь',
+    () {
+      final Box box = store.addBox(
+        name: 'Коробка 1',
+        nfcUid: 'B-1',
+        anchorId: first.id,
+      );
+      final Item item = store.addItem(name: 'Туфли', boxId: box.id);
 
-    store.addPhoto(item.id, path: 'a.jpg', caption: 'вид сбоку');
-    final String bId = store
-        .addPhoto(item.id, path: 'b.jpg', caption: 'чек')
-        .id;
+      store.addPhoto(item.id, path: 'a.jpg', caption: 'вид сбоку');
+      final String bId = store
+          .addPhoto(item.id, path: 'b.jpg', caption: 'чек')
+          .id;
 
-    expect(store.itemById(item.id)!.defaultPhoto?.path, 'a.jpg');
+      expect(store.itemById(item.id)!.defaultPhoto?.path, 'a.jpg');
 
-    store.setDefaultPhoto(item.id, bId);
-    expect(store.itemById(item.id)!.photos.first.path, 'b.jpg');
+      store.setDefaultPhoto(item.id, bId);
+      expect(store.itemById(item.id)!.photos.first.path, 'b.jpg');
 
-    final Item other = store.addItem(name: 'Кеды', boxId: box.id);
-    expect(
-      () => store.addPhoto(other.id, path: 'b.jpg'),
-      throwsStateError,
-    );
-  });
+      final Item other = store.addItem(name: 'Кеды', boxId: box.id);
+      expect(() => store.addPhoto(other.id, path: 'b.jpg'), throwsStateError);
+    },
+  );
 
   test('C14: переклейка стикера — меняется подпись, вещи остаются', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     store.addItem(name: 'Сапоги', boxId: box.id);
 
     // Стикер переклеили на другую физическую коробку и переименовали.
@@ -238,10 +270,16 @@ void main() {
   });
 
   test('C15: выбрали вещь, прочекали метку коробки — вещь переехала', () {
-    final Box boxA =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
-    final Box boxB =
-        store.addBox(name: 'Коробка 2', nfcUid: 'B-2', anchorId: third.id);
+    final Box boxA = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
+    final Box boxB = store.addBox(
+      name: 'Коробка 2',
+      nfcUid: 'B-2',
+      anchorId: third.id,
+    );
     final Item item = store.addItem(name: 'Кроссовки', boxId: boxA.id);
 
     store.bindItemByNfcUid(item.id, 'B-2');
@@ -252,8 +290,11 @@ void main() {
   });
 
   test('C16: скан якоря привязывает вещь к якорю и снимает коробку', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     final Item item = store.addItem(name: 'Кеды', boxId: box.id);
 
     store.bindItemByNfcUid(item.id, 'G-2');
@@ -263,8 +304,11 @@ void main() {
   });
 
   test('C17: скан неизвестной метки не привязывает вещь', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     final Item item = store.addItem(name: 'Кеды', boxId: box.id);
 
     expect(
@@ -275,8 +319,11 @@ void main() {
   });
 
   test('C25: поиск по слогам — все слоги, затем слоги по алфавиту', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     for (final String name in <String>[
       'Пони',
       'Наездники',
@@ -289,18 +336,23 @@ void main() {
 
     final List<Item> result = store.searchItemsRanked('ПО НА');
 
-    expect(
-      result.map((Item item) => item.name),
-      <String>['Понаехали', 'Понарошку', 'Наездники', 'Пони'],
-    );
+    expect(result.map((Item item) => item.name), <String>[
+      'Понаехали',
+      'Понарошку',
+      'Наездники',
+      'Пони',
+    ]);
   });
 
   test('C26: поиск по тегам — любой из выбранных, без ранжирования', () {
     final TagType season = store.addTagType('Сезон');
     final Tag summer = store.addTag(tagTypeId: season.id, name: 'Летняя');
     final Tag winter = store.addTag(tagTypeId: season.id, name: 'Зимняя');
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     store.addItem(
       name: 'Босоножки',
       boxId: box.id,
@@ -314,27 +366,26 @@ void main() {
       tagIds: <String>[summer.id, winter.id],
     );
 
-    expect(
-      result.map((Item item) => item.name),
-      <String>['Босоножки', 'Сапоги'],
-    );
+    expect(result.map((Item item) => item.name), <String>[
+      'Босоножки',
+      'Сапоги',
+    ]);
   });
 
   test('C27: текст и теги складываются, теги не ранжируют', () {
     final TagType season = store.addTagType('Сезон');
     final Tag summer = store.addTag(tagTypeId: season.id, name: 'Летняя');
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     store.addItem(
       name: 'Понарошку',
       boxId: box.id,
       tagIds: <String>[summer.id],
     );
-    store.addItem(
-      name: 'Пони',
-      boxId: box.id,
-      tagIds: <String>[summer.id],
-    );
+    store.addItem(name: 'Пони', boxId: box.id, tagIds: <String>[summer.id]);
     store.addItem(name: 'Полевые', boxId: box.id);
 
     final List<Item> result = store.searchItemsRanked(
@@ -342,15 +393,15 @@ void main() {
       tagIds: <String>[summer.id],
     );
 
-    expect(
-      result.map((Item item) => item.name),
-      <String>['Понарошку', 'Пони'],
-    );
+    expect(result.map((Item item) => item.name), <String>['Понарошку', 'Пони']);
   });
 
   test('C28: «ё» и «е» считаются одной буквой', () {
-    final Box box =
-        store.addBox(name: 'Коробка 1', nfcUid: 'B-1', anchorId: first.id);
+    final Box box = store.addBox(
+      name: 'Коробка 1',
+      nfcUid: 'B-1',
+      anchorId: first.id,
+    );
     store.addItem(name: 'Ёлки', boxId: box.id);
     store.addItem(name: 'Еловый', boxId: box.id);
     store.addItem(name: 'Кроссовки', boxId: box.id);

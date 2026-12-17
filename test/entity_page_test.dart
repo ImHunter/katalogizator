@@ -166,28 +166,6 @@ void main() {
     expect(find.text('No neighbors yet'), findsOneWidget);
   });
 
-  testWidgets('стёртое название новой вещи удаляет вещь', (
-    WidgetTester tester,
-  ) async {
-    final CatalogStore empty = CatalogStore();
-    await tester.pumpWidget(_wrap(empty, const EntityPage()));
-    await tester.pumpAndSettle();
-    final TextField draftName = tester.widget<TextField>(
-      find.byType(TextField).first,
-    );
-    expect(draftName.textCapitalization, TextCapitalization.sentences);
-
-    await tester.enterText(find.byType(TextField).first, 'К');
-    await tester.pumpAndSettle();
-    expect(empty.items, hasLength(1));
-
-    await tester.enterText(find.byType(TextField).first, '');
-    await tester.pumpAndSettle();
-
-    expect(empty.items, isEmpty);
-    expect(find.text('New item'), findsOneWidget);
-  });
-
   testWidgets('в заголовке карточки иконка её вида', (
     WidgetTester tester,
   ) async {

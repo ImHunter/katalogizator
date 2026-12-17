@@ -23,8 +23,6 @@ class EntityCard extends StatefulWidget {
     this.photoService,
     this.storageMode = PhotoStorageMode.database,
     this.footer,
-    this.autoEditName = false,
-    this.onEmptyName,
   });
 
   final String entityId;
@@ -37,12 +35,6 @@ class EntityCard extends StatefulWidget {
 
   /// Дополнительные блоки под каруселью.
   final Widget? footer;
-
-  /// Сразу открыть поле наименования — для только что созданной вещи.
-  final bool autoEditName;
-
-  /// Вызывается, когда пользователь стёр наименование до пустого.
-  final VoidCallback? onEmptyName;
 
   @override
   State<EntityCard> createState() => _EntityCardState();
@@ -70,7 +62,6 @@ class _EntityCardState extends State<EntityCard> {
         _EditableText(
           value: entity.name,
           style: Theme.of(context).textTheme.headlineSmall,
-          startEditing: widget.autoEditName,
           textCapitalization: TextCapitalization.sentences,
           onChanged: (String value) => _rename(store, entity, value),
         ),
@@ -156,7 +147,6 @@ class _EntityCardState extends State<EntityCard> {
   }) {
     final String? trimmedName = name?.trim();
     if (trimmedName != null && trimmedName.isEmpty) {
-      widget.onEmptyName?.call();
       return;
     }
     store.updateEntity(
@@ -427,16 +417,12 @@ class _EditableText extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.style,
-    this.startEditing = false,
     this.textCapitalization = TextCapitalization.none,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
   final TextStyle? style;
-
-  /// Открыть поле ввода сразу, не дожидаясь тапа.
-  final bool startEditing;
 
   /// Автоматическая капитализация вводимого названия.
   final TextCapitalization textCapitalization;
@@ -446,7 +432,7 @@ class _EditableText extends StatefulWidget {
 }
 
 class _EditableTextState extends State<_EditableText> {
-  late bool _editing = widget.startEditing;
+  bool _editing = false;
   late final TextEditingController _controller = TextEditingController(
     text: widget.value,
   );
