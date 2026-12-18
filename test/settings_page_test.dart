@@ -23,6 +23,7 @@ Widget _wrap({
   required CatalogStore store,
   required String root,
   ScanController? scan,
+  Locale? locale,
 }) {
   final ScanController effective =
       scan ?? ScanController(scanner: FakeNfcScanner(), store: store);
@@ -34,6 +35,7 @@ Widget _wrap({
       Provider<AppStorage>.value(value: AppStorage(root: root, onSd: false)),
     ],
     child: MaterialApp(
+      locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const SettingsPage(),
@@ -110,6 +112,62 @@ void main() {
       storage.values[SettingsStorage.photoStorageKey],
       PhotoStorageMode.fileSystem.name,
     );
+  });
+
+  testWidgets('отклик сканов переключается и сохраняется', (
+    WidgetTester tester,
+  ) async {
+    final MemorySettingsStorage storage = MemorySettingsStorage();
+    final AppSettings settings = AppSettings(storage: storage);
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(settings: settings, store: store, root: Directory.systemTemp.path),
+    );
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Scan feedback'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    expect(settings.scanFeedbackEnabled, isTrue);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('scan-feedback-switch')),
+    );
+    await tester.pump();
+
+    expect(settings.scanFeedbackEnabled, isFalse);
+    expect(storage.values[SettingsStorage.scanFeedbackKey], 'false');
+  });
+
+  testWidgets('раздел отклика сканов переведён на русский', (
+    WidgetTester tester,
+  ) async {
+    final AppSettings settings = AppSettings(storage: MemorySettingsStorage());
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(
+        settings: settings,
+        store: store,
+        root: Directory.systemTemp.path,
+        locale: const Locale('ru'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Отклик сканов'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Сканирование'), findsOneWidget);
+    expect(find.text('Отклик сканов'), findsOneWidget);
   });
 
   testWidgets('смена режима конвертирует фото и показывает отчёт', (

@@ -61,6 +61,19 @@ class AppLocalizationsRu extends AppLocalizations {
   String get themeDark => 'Тёмное';
 
   @override
+  String get scanSection => 'Сканирование';
+
+  @override
+  String get scanFeedbackTitle => 'Отклик сканов';
+
+  @override
+  String get scanFeedbackNote =>
+      'Короткая вибрация подтверждает чтение метки. Визуальные подсказки остаются.';
+
+  @override
+  String get scanRepeat => 'повтор';
+
+  @override
   String get aboutSection => 'О программе';
 
   @override
@@ -423,6 +436,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get neighborsStopConfirm => 'Прекратить';
+
+  @override
+  String get neighborsAdd => 'Добавить соседа';
 
   @override
   String neighborsLogAnchorConfirmed(String name) {

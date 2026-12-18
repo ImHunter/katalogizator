@@ -16,6 +16,7 @@ class AppSettingsSnapshot {
     this.locale,
     this.themeMode = ThemeMode.system,
     this.photoStorage = PhotoStorageMode.database,
+    this.scanFeedback = true,
   });
 
   /// `null` — следовать языку системы.
@@ -24,6 +25,9 @@ class AppSettingsSnapshot {
   final ThemeMode themeMode;
 
   final PhotoStorageMode photoStorage;
+
+  /// Включён ли тактильный отклик сканирования.
+  final bool scanFeedback;
 }
 
 /// Базовый загрузчик настроек.
@@ -34,12 +38,14 @@ abstract class SettingsStorage {
   static const String localeKey = 'settings.locale';
   static const String themeKey = 'settings.theme';
   static const String photoStorageKey = 'settings.photoStorage';
+  static const String scanFeedbackKey = 'settings.scanFeedback';
 
   /// Читает настройки из среды. Отсутствующие значения — значения по умолчанию.
   Future<AppSettingsSnapshot> load() async {
     final String? localeCode = await readRaw(localeKey);
     final String? themeName = await readRaw(themeKey);
     final String? photoName = await readRaw(photoStorageKey);
+    final String? scanFeedbackValue = await readRaw(scanFeedbackKey);
 
     return AppSettingsSnapshot(
       locale: (localeCode == null || localeCode.isEmpty)
@@ -53,6 +59,7 @@ abstract class SettingsStorage {
         (PhotoStorageMode mode) => mode.name == photoName,
         orElse: () => PhotoStorageMode.database,
       ),
+      scanFeedback: scanFeedbackValue != 'false',
     );
   }
 
@@ -61,6 +68,7 @@ abstract class SettingsStorage {
     await writeRaw(localeKey, snapshot.locale?.languageCode);
     await writeRaw(themeKey, snapshot.themeMode.name);
     await writeRaw(photoStorageKey, snapshot.photoStorage.name);
+    await writeRaw(scanFeedbackKey, snapshot.scanFeedback ? 'true' : 'false');
   }
 
   /// Прочитать одно значение. Реализуют наследники.

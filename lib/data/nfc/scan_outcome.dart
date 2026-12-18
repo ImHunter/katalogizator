@@ -84,11 +84,36 @@ final class NeighborsScanOutcome extends ScanOutcome {
   final Box? box;
 }
 
+/// Повторный скан той же метки в окне подавления (FR-151).
+///
+/// Повтор не применяется снова: он даёт только короткий тик и строку
+/// «повтор» в журнале или логе.
+final class RepeatScanOutcome extends ScanOutcome {
+  const RepeatScanOutcome({
+    required this.uid,
+    required this.time,
+    this.scanned,
+  });
+
+  final String uid;
+  final DateTime time;
+
+  /// Какая сущность соответствует метке; `null` — метка неизвестна.
+  final Entity? scanned;
+}
+
 /// Быстрый скан поля получил не тот вид метки или неизвестную метку.
 ///
 /// Режим продолжает ждать подходящую метку (FR-144, FR-145, FR-147).
 final class QuickScanMissOutcome extends ScanOutcome {
   const QuickScanMissOutcome(this.mode);
+
+  final QuickScanMode mode;
+}
+
+/// Быстрый скан поля получил подходящую метку и применил её.
+final class QuickScanSuccessOutcome extends ScanOutcome {
+  const QuickScanSuccessOutcome(this.mode);
 
   final QuickScanMode mode;
 }

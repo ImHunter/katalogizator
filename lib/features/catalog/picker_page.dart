@@ -143,7 +143,7 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
                       ListTile(
                         key: ValueKey<String>('picker-box-${box.id}'),
                         leading: Icon(entityKindIcon(box.kind)),
-                        title: Text(_labelOf(box.name, box.nfcUid, box.id)),
+                        title: Text(box.displayNameOr(box.nfcUid ?? box.id)),
                         subtitle: anchorId == null
                             ? Text(_anchorOf(store, box, l10n))
                             : null,
@@ -187,15 +187,29 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
 /// В конце списка — «Без якоря». Для вещи в коробке этот пункт недоступен
 /// (FR-167). Длинный тап по якорю открывает меню «Открыть карточку»
 /// (FR-170); открытый якорь остаётся в списке до конца выбора.
+///
+/// Для выбора соседа передаются [showClear] = false и [excludeIds] — текущий
+/// якорь и уже выбранные соседи в список не попадают.
 class AnchorPickerPage extends StatefulWidget {
   const AnchorPickerPage({
     super.key,
     this.disableClear = false,
-    required this.onOpenAnchor,
+    this.showClear = true,
+    this.excludeIds = const <String>{},
+    this.onOpenAnchor,
   });
 
+  /// Показывать ли строку «Без якоря».
+  final bool showClear;
+
+  /// Якоря, которые не предлагаются для выбора (например, текущий якорь и
+  /// его соседи при выборе соседа).
+  final Set<String> excludeIds;
+
   final bool disableClear;
-  final Future<void> Function(Anchor anchor) onOpenAnchor;
+
+  /// Открыть карточку якоря из меню выборщика; `null` — меню недоступно.
+  final Future<void> Function(Anchor anchor)? onOpenAnchor;
 
   @override
   State<AnchorPickerPage> createState() => _AnchorPickerPageState();
@@ -230,12 +244,17 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
   }
 
   Future<void> _showMenu(Anchor anchor) async {
+    final Future<void> Function(Anchor anchor)? onOpenAnchor =
+        widget.onOpenAnchor;
+    if (onOpenAnchor == null) {
+      return;
+    }
     final bool open = await _showOpenCardMenu(context);
     if (!open || !mounted) {
       return;
     }
     setState(() => _keptAnchorIds.add(anchor.id));
-    await widget.onOpenAnchor(anchor);
+    await onOpenAnchor(anchor);
   }
 
   @override
@@ -247,9 +266,10 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
         store.anchors
             .where(
               (Anchor anchor) =>
-                  _keptAnchorIds.contains(anchor.id) ||
-                  query.isEmpty ||
-                  _fold(anchor.name).contains(query),
+                  !widget.excludeIds.contains(anchor.id) &&
+                  (_keptAnchorIds.contains(anchor.id) ||
+                      query.isEmpty ||
+                      _fold(anchor.name).contains(query)),
             )
             .toList()
           ..sort(
@@ -298,24 +318,27 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
                         key: ValueKey<String>('picker-anchor-${anchor.id}'),
                         leading: Icon(entityKindIcon(anchor.kind)),
                         title: Text(
-                          _labelOf(anchor.name, anchor.nfcUid, anchor.id),
+                          anchor.displayNameOr(anchor.nfcUid ?? anchor.id),
                         ),
                         onTap: () =>
                             Navigator.of(context)
                                 .pop(PickerResult.selected(anchor.id)),
-                        onLongPress: () => _showMenu(anchor),
+                        onLongPress: widget.onOpenAnchor == null
+                            ? null
+                            : () => _showMenu(anchor),
                       ),
-                    ListTile(
-                      key: const ValueKey<String>('picker-clear-anchor'),
-                      enabled: !widget.disableClear,
-                      leading: const Icon(Icons.link_off),
-                      title: Text(l10n.catalogWithoutAnchor),
-                      onTap: widget.disableClear
-                          ? null
-                          : () =>
-                                Navigator.of(context)
-                                    .pop(const PickerResult.cleared()),
-                    ),
+                    if (widget.showClear)
+                      ListTile(
+                        key: const ValueKey<String>('picker-clear-anchor'),
+                        enabled: !widget.disableClear,
+                        leading: const Icon(Icons.link_off),
+                        title: Text(l10n.catalogWithoutAnchor),
+                        onTap: widget.disableClear
+                            ? null
+                            : () =>
+                                  Navigator.of(context)
+                                      .pop(const PickerResult.cleared()),
+                      ),
                   ],
                 ),
               ),
@@ -363,14 +386,6 @@ Future<bool> _showOpenCardMenu(BuildContext context) async {
 }
 
 String _fold(String value) => value.toLowerCase().replaceAll('ё', 'е');
-
-String _labelOf(String name, String? nfcUid, String id) {
-  final String trimmed = name.trim();
-  if (trimmed.isNotEmpty) {
-    return trimmed;
-  }
-  return nfcUid ?? id;
-}
 
 String _anchorOf(CatalogStore store, Box box, AppLocalizations l10n) {
   final Anchor? anchor = box.anchorId == null

@@ -67,6 +67,12 @@ abstract class Entity {
   /// Фотография по умолчанию — первая в массиве; `null`, если фото нет.
   ItemPhoto? get defaultPhoto => photos.isEmpty ? null : photos.first;
 
+  /// Название для показа; если оно пустое, возвращает [fallback].
+  String displayNameOr(String fallback) {
+    final String trimmed = name.trim();
+    return trimmed.isNotEmpty ? trimmed : fallback;
+  }
+
   /// Возвращает копию сущности с другим набором фотографий.
   ///
   /// Нужно хранилищу: фото есть у всех трёх типов, а списки у каждого свои.

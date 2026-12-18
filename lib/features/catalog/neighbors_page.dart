@@ -11,15 +11,20 @@ import '../../data/nfc/scan_controller.dart';
 import '../../data/nfc/scan_mode.dart';
 import '../../data/nfc/scan_outcome.dart';
 import '../../l10n/app_localizations.dart';
+import 'picker_page.dart';
 
 /// Экран соседей якоря: список и режим определения соседей сканированием.
 ///
 /// Статусы «?» живут только в этом сеансе: при каждом входе на экран все
 /// соседи снова не пересканированы (FR-135…FR-142).
 class NeighborsPage extends StatefulWidget {
-  const NeighborsPage({super.key, required this.anchorId});
+  const NeighborsPage({super.key, required this.anchorId, this.onOpenAnchor});
 
   final String anchorId;
+
+  /// Открыть карточку якоря из меню выборщика соседей; `null` — меню
+  /// недоступно.
+  final Future<void> Function(Anchor anchor)? onOpenAnchor;
 
   @override
   State<NeighborsPage> createState() => _NeighborsPageState();
@@ -31,7 +36,7 @@ class _NeighborsPageState extends State<NeighborsPage> {
   StreamSubscription<ScanOutcome>? _outcomes;
   final Set<String> _confirmed = <String>{};
   final Set<String> _added = <String>{};
-  final List<NeighborsScanOutcome> _log = <NeighborsScanOutcome>[];
+  final List<Object> _log = <Object>[];
 
   bool get _active {
     final ScanMode mode = _scan.mode;
@@ -54,7 +59,16 @@ class _NeighborsPageState extends State<NeighborsPage> {
   }
 
   void _onOutcome(ScanOutcome outcome) {
-    if (outcome is! NeighborsScanOutcome || !_active || !mounted) {
+    if (!_active || !mounted) {
+      return;
+    }
+    if (outcome is RepeatScanOutcome) {
+      setState(() {
+        _log.insert(0, outcome);
+      });
+      return;
+    }
+    if (outcome is! NeighborsScanOutcome) {
       return;
     }
     setState(() {
@@ -166,6 +180,49 @@ class _NeighborsPageState extends State<NeighborsPage> {
     });
   }
 
+  /// Добавляет соседа выбором из списка якорей (FR-175).
+  ///
+  /// Так можно связать и якорь без NFC-метки. Соседство записывается сразу и
+  /// симметрично; в лог сканов выбор не попадает.
+  Future<void> _addNeighbor() async {
+    final Anchor? anchor = _store.anchorById(widget.anchorId);
+    if (anchor == null) {
+      return;
+    }
+    _scan.pause();
+    final PickerResult? result = await Navigator.of(context).push<PickerResult>(
+      MaterialPageRoute<PickerResult>(
+        builder: (_) => AnchorPickerPage(
+          showClear: false,
+          excludeIds: <String>{anchor.id, ...anchor.neighborIds},
+          onOpenAnchor: widget.onOpenAnchor,
+        ),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    _scan.resume();
+    final String? selectedId = result?.id;
+    if (selectedId == null) {
+      return;
+    }
+    final Anchor? current = _store.anchorById(widget.anchorId);
+    if (current == null ||
+        current.neighborIds.contains(selectedId) ||
+        _store.anchorById(selectedId) == null) {
+      return;
+    }
+    _store.setNeighbors(current.id, <String>[
+      ...current.neighborIds,
+      selectedId,
+    ]);
+    setState(() {
+      _added.add(selectedId);
+      _confirmed.remove(selectedId);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -234,25 +291,43 @@ class _NeighborsPageState extends State<NeighborsPage> {
             if (_log.isNotEmpty) _NeighborsLog(entries: _log, l10n: l10n),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: active
-                    ? FilledButton.icon(
-                        key: const ValueKey<String>('neighbors-finish-button'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
-                        ),
-                        onPressed: () => scan.stopMode(),
-                        icon: const Icon(Icons.stop_circle_outlined),
-                        label: Text(l10n.neighborsFinish),
-                      )
-                    : FilledButton.icon(
-                        key: const ValueKey<String>('neighbors-start-button'),
-                        onPressed: scan.canScan ? _start : null,
-                        icon: const Icon(Icons.nfc),
-                        label: Text(l10n.neighborsStart),
-                      ),
+              child: Column(
+                children: <Widget>[
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey<String>('neighbors-add-button'),
+                      onPressed: () => unawaited(_addNeighbor()),
+                      icon: const Icon(Icons.group_add_outlined),
+                      label: Text(l10n.neighborsAdd),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: active
+                        ? FilledButton.icon(
+                            key: const ValueKey<String>(
+                              'neighbors-finish-button',
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              foregroundColor: Colors.white,
+                            ),
+                            onPressed: () => scan.stopMode(),
+                            icon: const Icon(Icons.stop_circle_outlined),
+                            label: Text(l10n.neighborsFinish),
+                          )
+                        : FilledButton.icon(
+                            key: const ValueKey<String>(
+                              'neighbors-start-button',
+                            ),
+                            onPressed: scan.canScan ? _start : null,
+                            icon: const Icon(Icons.nfc),
+                            label: Text(l10n.neighborsStart),
+                          ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -266,7 +341,7 @@ class _NeighborsPageState extends State<NeighborsPage> {
 class _NeighborsLog extends StatelessWidget {
   const _NeighborsLog({required this.entries, required this.l10n});
 
-  final List<NeighborsScanOutcome> entries;
+  final List<Object> entries;
   final AppLocalizations l10n;
 
   @override
@@ -279,19 +354,31 @@ class _NeighborsLog extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         itemCount: entries.length,
         itemBuilder: (BuildContext context, int index) {
-          final NeighborsScanOutcome entry = entries[index];
-          final IconData icon = entry.box != null
-              ? Icons.inventory_2_outlined
-              : (entry.anchor != null
-                    ? Icons.anchor_outlined
-                    : Icons.help_outline);
+          final Object entry = entries[index];
+          final IconData icon;
+          final String text;
+          if (entry is RepeatScanOutcome) {
+            icon = Icons.replay;
+            text =
+                '${l10n.scanRepeat}: '
+                '${entry.scanned?.displayNameOr(entry.uid) ?? entry.uid}';
+          } else if (entry is NeighborsScanOutcome) {
+            icon = entry.box != null
+                ? Icons.inventory_2_outlined
+                : (entry.anchor != null
+                      ? Icons.anchor_outlined
+                      : Icons.help_outline);
+            text = _text(entry);
+          } else {
+            return const SizedBox.shrink();
+          }
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(
               children: <Widget>[
                 Icon(icon, size: 18),
                 const SizedBox(width: 6),
-                Expanded(child: Text(_text(entry))),
+                Expanded(child: Text(text)),
               ],
             ),
           );

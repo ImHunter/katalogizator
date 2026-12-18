@@ -17,6 +17,7 @@ void main() {
           locale: Locale('ru'),
           themeMode: ThemeMode.dark,
           photoStorage: PhotoStorageMode.fileSystem,
+          scanFeedback: false,
         ),
       );
       final AppSettingsSnapshot loaded = await storage.load();
@@ -24,6 +25,7 @@ void main() {
       expect(loaded.locale, const Locale('ru'));
       expect(loaded.themeMode, ThemeMode.dark);
       expect(loaded.photoStorage, PhotoStorageMode.fileSystem);
+      expect(loaded.scanFeedback, isFalse);
     });
 
     test('пустое хранилище даёт значения по умолчанию', () async {
@@ -32,11 +34,11 @@ void main() {
       expect(loaded.locale, isNull);
       expect(loaded.themeMode, ThemeMode.system);
       expect(loaded.photoStorage, PhotoStorageMode.database);
+      expect(loaded.scanFeedback, isTrue);
     });
 
     test('неизвестные значения не ломают загрузку', () async {
-      final SettingsStorage storage =
-          MemorySettingsStorage(<String, String>{
+      final SettingsStorage storage = MemorySettingsStorage(<String, String>{
         SettingsStorage.themeKey: 'несуществующая',
         SettingsStorage.photoStorageKey: 'что-то',
       });
@@ -84,6 +86,7 @@ void main() {
         <String, String>{
           SettingsStorage.themeKey: 'dark',
           SettingsStorage.photoStorageKey: 'fileSystem',
+          SettingsStorage.scanFeedbackKey: 'false',
         },
       );
       final AppSettings settings = AppSettings(storage: storage);
@@ -92,13 +95,16 @@ void main() {
 
       expect(settings.themeMode, ThemeMode.dark);
       expect(settings.photoStorage, PhotoStorageMode.fileSystem);
+      expect(settings.scanFeedbackEnabled, isFalse);
 
       settings.selectLocale(const Locale('ru'));
       settings.selectThemeMode(ThemeMode.light);
+      settings.setScanFeedbackEnabled(true);
       await Future<void>.delayed(Duration.zero);
 
       expect(storage.values[SettingsStorage.localeKey], 'ru');
       expect(storage.values[SettingsStorage.themeKey], 'light');
+      expect(storage.values[SettingsStorage.scanFeedbackKey], 'true');
     });
   });
 }

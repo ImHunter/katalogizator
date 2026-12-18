@@ -179,6 +179,32 @@ void main() {
     expect(env.scan.mode, isA<NormalScanMode>());
   });
 
+  testWidgets('повтор в поиске показывает строку «повтор» и не меняет режим', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-find-button')));
+    await tester.pumpAndSettle();
+
+    env.scanner.scan('G-C');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Cold'), findsOneWidget);
+
+    env.scanner.scan('G-C');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Cold'), findsOneWidget);
+    expect(find.text('repeat'), findsOneWidget);
+    expect(env.scan.mode, isA<SearchScanMode>());
+  });
+
   testWidgets('быстрый выбор коробки ждёт коробку и принимает любую', (
     WidgetTester tester,
   ) async {
@@ -330,6 +356,11 @@ void main() {
     expect(statusOf(env.anchorB.id).icon, Icons.check);
     expect(find.textContaining('confirmed'), findsOneWidget);
 
+    env.scanner.scan('G-B');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('repeat'), findsOneWidget);
+
     env.scanner.scan('G-C');
     await tester.pump();
     await tester.pumpAndSettle();
@@ -369,6 +400,112 @@ void main() {
     expect(find.text('Start defining neighbors'), findsOneWidget);
     expect(find.textContaining('confirmed'), findsOneWidget);
     expect(env.scan.isPaused, isTrue);
+  });
+
+  testWidgets('сосед выбирается из списка, в том числе без NFC-метки', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor untagged = env.store.addAnchor(name: 'Attic');
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(ValueKey<String>('neighbor-status-${untagged.id}')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('neighbors-add-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Choose anchor'), findsOneWidget);
+    expect(
+      find.byKey(ValueKey<String>('picker-anchor-${untagged.id}')),
+      findsOneWidget,
+    );
+    // Текущий якорь и уже выбранный сосед в списке не предлагаются.
+    expect(
+      find.byKey(ValueKey<String>('picker-anchor-${env.anchorA.id}')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(ValueKey<String>('picker-anchor-${env.anchorB.id}')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('picker-clear-anchor')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(ValueKey<String>('picker-anchor-${untagged.id}')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      env.store.anchorById(env.anchorA.id)!.neighborIds,
+      contains(untagged.id),
+    );
+    expect(
+      env.store.anchorById(untagged.id)!.neighborIds,
+      contains(env.anchorA.id),
+    );
+    final Icon status = tester.widget<Icon>(
+      find.byKey(ValueKey<String>('neighbor-status-${untagged.id}')),
+    );
+    expect(status.icon, Icons.add);
+    // Выбор из списка — не скан: строку в лог он не добавляет.
+    expect(find.textContaining('added +'), findsNothing);
+    expect(env.scan.isPaused, isTrue);
+  });
+
+  testWidgets('сосед без NFC-метки создаётся из выбора', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('neighbors-add-button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('picker-add-anchor')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Attic',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    final Anchor created = env.store.anchors.firstWhere(
+      (Anchor anchor) => anchor.name == 'Attic',
+    );
+    expect(created.nfcUid, isNull);
+    expect(
+      env.store.anchorById(env.anchorA.id)!.neighborIds,
+      contains(created.id),
+    );
+    expect(
+      env.store.anchorById(created.id)!.neighborIds,
+      contains(env.anchorA.id),
+    );
+    final Icon status = tester.widget<Icon>(
+      find.byKey(ValueKey<String>('neighbor-status-${created.id}')),
+    );
+    expect(status.icon, Icons.add);
   });
 
   testWidgets('существующая карточка не ставит NFC на паузу', (

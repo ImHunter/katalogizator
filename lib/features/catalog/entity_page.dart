@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/scan_feedback.dart';
 import '../../core/base_screen.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../data/catalog_store.dart';
@@ -55,8 +54,7 @@ class EntityPage extends StatefulWidget {
 class _EntityPageState extends State<EntityPage> {
   late final CatalogStore _store = context.read<CatalogStore>();
   late final ScanController _scan = context.read<ScanController>();
-  final List<SearchScanOutcome> _journal = <SearchScanOutcome>[];
-  final ScanFeedback _feedback = const ScanFeedback();
+  final List<Object> _journal = <Object>[];
   StreamSubscription<ScanOutcome>? _outcomes;
   String get _id => widget.entityId;
   bool _journalOpen = false;
@@ -88,11 +86,19 @@ class _EntityPageState extends State<EntityPage> {
       }
       setState(() {
         _journal.insert(0, outcome);
-        if (_journal.length > 20) {
-          _journal.removeRange(20, _journal.length);
-        }
+        _trimJournal();
       });
-      unawaited(_feedback.play(outcome.heat));
+      return;
+    }
+    if (outcome is RepeatScanOutcome) {
+      final ScanMode mode = _scan.mode;
+      if (!_journalOpen || mode is! SearchScanMode || mode.itemId != _id) {
+        return;
+      }
+      setState(() {
+        _journal.insert(0, outcome);
+        _trimJournal();
+      });
       return;
     }
     if (outcome is QuickScanMissOutcome) {
@@ -105,6 +111,12 @@ class _EntityPageState extends State<EntityPage> {
               : l10n.quickScanNeedAnchor,
         );
       }
+    }
+  }
+
+  void _trimJournal() {
+    if (_journal.length > 20) {
+      _journal.removeRange(20, _journal.length);
     }
   }
 
@@ -323,7 +335,8 @@ class _EntityPageState extends State<EntityPage> {
   void _openNeighbors(Entity entity) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => NeighborsPage(anchorId: entity.id),
+        builder: (_) =>
+            NeighborsPage(anchorId: entity.id, onOpenAnchor: _openAnchorCard),
       ),
     );
   }
@@ -496,7 +509,7 @@ class _EntityPageState extends State<EntityPage> {
           label: l10n.itemBoxField,
           value: box == null
               ? l10n.itemNoBox
-              : _entityLabel(box.name, box.nfcUid, box.id),
+              : box.displayNameOr(box.nfcUid ?? box.id),
           nfcKey: const ValueKey<String>('item-box-scan'),
           pickKey: const ValueKey<String>('item-box-pick'),
           nfcTooltip: l10n.quickScanBoxTooltip,
@@ -512,7 +525,7 @@ class _EntityPageState extends State<EntityPage> {
           label: l10n.itemAnchorField,
           value: anchor == null
               ? l10n.entityNoAnchor
-              : _entityLabel(anchor.name, anchor.nfcUid, anchor.id),
+              : anchor.displayNameOr(anchor.nfcUid ?? anchor.id),
           nfcKey: const ValueKey<String>('item-anchor-scan'),
           pickKey: const ValueKey<String>('item-anchor-pick'),
           nfcTooltip: l10n.quickScanAnchorTooltip,
@@ -543,7 +556,7 @@ class _EntityPageState extends State<EntityPage> {
       label: l10n.itemAnchorField,
       value: anchor == null
           ? l10n.entityNoAnchor
-          : _entityLabel(anchor.name, anchor.nfcUid, anchor.id),
+          : anchor.displayNameOr(anchor.nfcUid ?? anchor.id),
       nfcKey: const ValueKey<String>('box-anchor-scan'),
       pickKey: const ValueKey<String>('box-anchor-pick'),
       nfcTooltip: l10n.quickScanAnchorTooltip,
@@ -588,8 +601,11 @@ class _EntityPageState extends State<EntityPage> {
         buttons,
         if (_journal.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
-          for (final SearchScanOutcome entry in _journal)
-            _SearchJournalRow(entry: entry, l10n: l10n),
+          for (final Object entry in _journal)
+            if (entry is SearchScanOutcome)
+              _SearchJournalRow(entry: entry, l10n: l10n)
+            else if (entry is RepeatScanOutcome)
+              _RepeatJournalRow(entry: entry, l10n: l10n),
         ],
       ],
     );
@@ -608,7 +624,7 @@ class _SearchJournalRow extends StatelessWidget {
     final Entity? scanned = entry.scanned;
     final String name = scanned == null
         ? l10n.searchUnknownTag
-        : (scanned.name.trim().isEmpty ? entry.uid : scanned.name);
+        : scanned.displayNameOr(entry.uid);
     final IconData icon = scanned == null
         ? Icons.help_outline
         : entityKindIcon(scanned.kind);
@@ -631,11 +647,7 @@ class _SearchJournalRow extends StatelessWidget {
         verdict = l10n.searchMiss;
         color = Colors.grey;
     }
-    final DateTime time = entry.time;
-    final String clock =
-        '${time.hour.toString().padLeft(2, '0')}:'
-        '${time.minute.toString().padLeft(2, '0')}:'
-        '${time.second.toString().padLeft(2, '0')}';
+    final String clock = _formatClock(entry.time);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -654,6 +666,49 @@ class _SearchJournalRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Строка журнала поиска для повторного скана: метка принята, но не применена.
+class _RepeatJournalRow extends StatelessWidget {
+  const _RepeatJournalRow({required this.entry, required this.l10n});
+
+  final RepeatScanOutcome entry;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final Entity? scanned = entry.scanned;
+    final String name = scanned?.displayNameOr(entry.uid) ?? entry.uid;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: <Widget>[
+          const Icon(Icons.replay, size: 18),
+          const SizedBox(width: 6),
+          Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: 8),
+          Text(
+            l10n.scanRepeat,
+            style: const TextStyle(
+              color: Colors.grey,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            _formatClock(entry.time),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _formatClock(DateTime time) {
+  return '${time.hour.toString().padLeft(2, '0')}:'
+      '${time.minute.toString().padLeft(2, '0')}:'
+      '${time.second.toString().padLeft(2, '0')}';
 }
 
 /// Строка поля карточки: подпись, значение и быстрые действия NFC и выбора.
@@ -722,14 +777,6 @@ class _QuickField extends StatelessWidget {
       ),
     );
   }
-}
-
-String _entityLabel(String name, String? nfcUid, String id) {
-  final String trimmed = name.trim();
-  if (trimmed.isNotEmpty) {
-    return trimmed;
-  }
-  return nfcUid ?? id;
 }
 
 /// Якорь: сколько у него соседей и какие.

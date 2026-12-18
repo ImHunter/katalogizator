@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'core/app_settings.dart';
+import 'core/scan_feedback.dart';
 import 'core/settings/settings_storage.dart';
 import 'core/storage/app_storage.dart';
 import 'core/theme.dart';
@@ -40,11 +41,18 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
   ScanController? _scan;
   _ScanPauseObserver? _pauseObserver;
   StreamSubscription<ScanOutcome>? _outcomes;
+  AppSettings? _settings;
+  ScanFeedback? _feedback;
   bool _nfcNoticeShown = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _settings = context.read<AppSettings>();
+    _feedback ??= ScanFeedback(
+      driver: const PlatformHapticDriver(),
+      isEnabled: () => _settings?.scanFeedbackEnabled ?? true,
+    );
     final ScanController scan = context.read<ScanController>();
     if (_scan == scan) {
       return;
@@ -89,6 +97,10 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
   }
 
   void _onOutcome(ScanOutcome outcome) {
+    final ScanFeedback? feedback = _feedback;
+    if (feedback != null) {
+      unawaited(feedback.play(signalForOutcome(outcome)));
+    }
     if (outcome is OpenEntityOutcome) {
       unawaited(_openEntity(outcome.entity));
     } else if (outcome is NewTagOutcome) {

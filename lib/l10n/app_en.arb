@@ -35,6 +35,22 @@
     "themeSystem":  "System",
     "themeLight":  "Light",
     "themeDark":  "Dark",
+    "scanSection":  "Scanning",
+    "@scanSection":  {
+                         "description":  "Section header for scan feedback settings."
+                     },
+    "scanFeedbackTitle":  "Scan feedback",
+    "@scanFeedbackTitle":  {
+                               "description":  "Title of the master switch for scan haptic feedback."
+                           },
+    "scanFeedbackNote":  "A short vibration confirms tag reads. Visual cues remain.",
+    "@scanFeedbackNote":  {
+                              "description":  "Explanation of the scan feedback switch."
+                          },
+    "scanRepeat":  "repeat",
+    "@scanRepeat":  {
+                        "description":  "Verdict shown for a repeated scan of the same tag."
+                    },
     "aboutSection":  "About",
     "versionLabel":  "Version {version}",
     "@versionLabel":  {
@@ -235,6 +251,10 @@
     "neighborsFinish":  "Finish defining neighbors",
     "neighborsStopTitle":  "Stop defining neighbors?",
     "neighborsStopConfirm":  "Stop",
+    "neighborsAdd":  "Add neighbor",
+    "@neighborsAdd":  {
+                          "description":  "Button on the neighbors screen that opens the anchor picker to add a neighbor without scanning"
+                      },
     "neighborsLogAnchorConfirmed":  "anchor \"{name}\" — confirmed ✓",
     "@neighborsLogAnchorConfirmed":  {
                                          "placeholders":  {

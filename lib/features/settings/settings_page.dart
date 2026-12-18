@@ -91,6 +91,15 @@ class SettingsPage extends StatelessWidget {
             onTap: () => settings.selectThemeMode(ThemeMode.dark),
           ),
           const Divider(height: 32),
+          _SectionHeader(title: l10n.scanSection),
+          SwitchListTile(
+            key: const ValueKey<String>('scan-feedback-switch'),
+            title: Text(l10n.scanFeedbackTitle),
+            subtitle: Text(l10n.scanFeedbackNote),
+            value: settings.scanFeedbackEnabled,
+            onChanged: settings.setScanFeedbackEnabled,
+          ),
+          const Divider(height: 32),
           _SectionHeader(title: l10n.photoStorageSection),
           _ChoiceTile(
             title: l10n.photoStorageDatabase,

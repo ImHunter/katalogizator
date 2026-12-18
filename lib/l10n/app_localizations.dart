@@ -197,6 +197,30 @@ abstract class AppLocalizations {
   /// **'Dark'**
   String get themeDark;
 
+  /// Section header for scan feedback settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning'**
+  String get scanSection;
+
+  /// Title of the master switch for scan haptic feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan feedback'**
+  String get scanFeedbackTitle;
+
+  /// Explanation of the scan feedback switch.
+  ///
+  /// In en, this message translates to:
+  /// **'A short vibration confirms tag reads. Visual cues remain.'**
+  String get scanFeedbackNote;
+
+  /// Verdict shown for a repeated scan of the same tag.
+  ///
+  /// In en, this message translates to:
+  /// **'repeat'**
+  String get scanRepeat;
+
   /// No description provided for @aboutSection.
   ///
   /// In en, this message translates to:
@@ -868,6 +892,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stop'**
   String get neighborsStopConfirm;
+
+  /// Button on the neighbors screen that opens the anchor picker to add a neighbor without scanning
+  ///
+  /// In en, this message translates to:
+  /// **'Add neighbor'**
+  String get neighborsAdd;
 
   /// No description provided for @neighborsLogAnchorConfirmed.
   ///

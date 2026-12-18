@@ -1,30 +1,165 @@
-import 'dart:async';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../data/nfc/scan_outcome.dart';
 
-/// Отклик сканов в режиме поиска (FR-34).
-///
-/// «Тепло» — короткая вибрация, «Горячо» — две короткие, «Бинго» — звук и
-/// длинная вибрация. «Холодно» и «Промах» намеренно молчат.
-class ScanFeedback {
-  const ScanFeedback();
+/// Смысловой тактильный сигнал, не зависящий от конкретного режима.
+enum ScanSignal { tick, warm, hot, success, error, activation, repeat }
 
-  Future<void> play(SearchHeat heat) async {
-    switch (heat) {
-      case SearchHeat.warm:
-        await HapticFeedback.lightImpact();
-      case SearchHeat.hot:
-        await HapticFeedback.lightImpact();
-        await Future<void>.delayed(const Duration(milliseconds: 120));
-        await HapticFeedback.lightImpact();
-      case SearchHeat.bingo:
-        await SystemSound.play(SystemSoundType.alert);
-        await HapticFeedback.vibrate();
-      case SearchHeat.cold:
-      case SearchHeat.miss:
-        break;
+/// Пауза между импульсами в составных сигналах.
+const int kScanPulseGapMs = 110;
+
+/// Амплитуда по умолчанию: система выбирает её сама.
+const int kScanDefaultAmplitude = -1;
+
+/// Короткое подтверждение повтора — 60% от максимума.
+const int kScanRepeatAmplitude = 153;
+
+/// Один импульс вибрации.
+@immutable
+class HapticPulse {
+  const HapticPulse(this.durationMs, {this.gapAfterMs = 0, this.amplitude});
+
+  /// Длительность импульса в миллисекундах.
+  final int durationMs;
+
+  /// Пауза после импульса до следующего; у последнего не используется.
+  final int gapAfterMs;
+
+  /// Амплитуда 0–255; `null` — амплитуда по умолчанию.
+  final int? amplitude;
+}
+
+/// Рисунок вибрации в виде интервалов для Android.
+@immutable
+class HapticWaveform {
+  const HapticWaveform({required this.timings, required this.amplitudes});
+
+  /// Интервалы [пауза, вибрация, пауза, вибрация, ...] в миллисекундах.
+  final List<int> timings;
+
+  /// Амплитуды для каждого интервала: 0 — выключено, `-1` — по умолчанию.
+  final List<int> amplitudes;
+
+  /// Собирает рисунок из смысловых импульсов.
+  factory HapticWaveform.fromPulses(List<HapticPulse> pulses) {
+    final List<int> timings = <int>[0];
+    final List<int> amplitudes = <int>[0];
+    for (int i = 0; i < pulses.length; i++) {
+      final HapticPulse pulse = pulses[i];
+      timings.add(pulse.durationMs);
+      amplitudes.add(pulse.amplitude ?? kScanDefaultAmplitude);
+      if (i < pulses.length - 1) {
+        timings.add(pulse.gapAfterMs);
+        amplitudes.add(0);
+      }
+    }
+    return HapticWaveform(timings: timings, amplitudes: amplitudes);
+  }
+}
+
+/// Словарь длительностей. Это стартовые ориентиры: их проверяют на целевом
+/// телефоне.
+extension ScanSignalWaveform on ScanSignal {
+  HapticWaveform get waveform {
+    return switch (this) {
+      ScanSignal.tick => _single(30),
+      ScanSignal.warm => _single(80),
+      ScanSignal.hot => _single(160),
+      ScanSignal.success => _double(80, 80),
+      ScanSignal.error => HapticWaveform.fromPulses(const <HapticPulse>[
+        HapticPulse(160, gapAfterMs: kScanPulseGapMs),
+        HapticPulse(30),
+      ]),
+      ScanSignal.activation => _double(30, 30),
+      ScanSignal.repeat => _single(30, amplitude: kScanRepeatAmplitude),
+    };
+  }
+}
+
+HapticWaveform _single(int durationMs, {int? amplitude}) {
+  return HapticWaveform.fromPulses(<HapticPulse>[
+    HapticPulse(durationMs, amplitude: amplitude),
+  ]);
+}
+
+HapticWaveform _double(int firstMs, int secondMs) {
+  return HapticWaveform.fromPulses(<HapticPulse>[
+    HapticPulse(firstMs, gapAfterMs: kScanPulseGapMs),
+    HapticPulse(secondMs),
+  ]);
+}
+
+/// Низкоуровневый проигрыватель вибрации.
+abstract interface class HapticDriver {
+  Future<void> play(HapticWaveform waveform);
+}
+
+/// Нативный проигрыватель Android.
+///
+/// Длительности и паузы задаёт waveform, поэтому сигналы не зависят от
+/// пресетов `HapticFeedback`.
+class PlatformHapticDriver implements HapticDriver {
+  const PlatformHapticDriver();
+
+  static const MethodChannel _channel = MethodChannel('katalogizator/haptics');
+
+  @override
+  Future<void> play(HapticWaveform waveform) async {
+    try {
+      await _channel.invokeMethod<void>('play', <String, Object>{
+        'timings': waveform.timings,
+        'amplitudes': waveform.amplitudes,
+      });
+    } on MissingPluginException {
+      // Нативный канал есть только на Android. В тестах и на других
+      // платформах сигнал просто не воспроизводится.
+    } on PlatformException catch (error) {
+      debugPrint('Haptic feedback failed: ${error.message}');
     }
   }
+}
+
+/// Общий воспроизводитель тактильных сигналов сканирования.
+class ScanFeedback {
+  ScanFeedback({HapticDriver? driver, bool Function()? isEnabled})
+    : _driver = driver ?? const PlatformHapticDriver(),
+      _isEnabled = isEnabled ?? _alwaysEnabled;
+
+  final HapticDriver _driver;
+  final bool Function() _isEnabled;
+
+  static bool _alwaysEnabled() => true;
+
+  /// Воспроизводит сигнал, если отклик включён в настройках.
+  Future<void> play(ScanSignal signal) async {
+    if (!_isEnabled()) {
+      return;
+    }
+    await _driver.play(signal.waveform);
+  }
+}
+
+/// Какой тактильный сигнал соответствует исходу скана.
+ScanSignal signalForOutcome(ScanOutcome outcome) {
+  return switch (outcome) {
+    OpenEntityOutcome() || NewTagOutcome() => ScanSignal.tick,
+    RepeatScanOutcome() => ScanSignal.repeat,
+    SearchScanOutcome(:final heat) => switch (heat) {
+      SearchHeat.bingo => ScanSignal.success,
+      SearchHeat.hot => ScanSignal.hot,
+      SearchHeat.warm => ScanSignal.warm,
+      SearchHeat.cold => ScanSignal.tick,
+      SearchHeat.miss => ScanSignal.error,
+    },
+    NeighborsScanOutcome(:final kind) => switch (kind) {
+      NeighborEventKind.confirmed ||
+      NeighborEventKind.selfRead => ScanSignal.tick,
+      NeighborEventKind.added => ScanSignal.success,
+      NeighborEventKind.boxWithoutAnchor ||
+      NeighborEventKind.unknownTag => ScanSignal.error,
+    },
+    QuickScanSuccessOutcome() => ScanSignal.success,
+    QuickScanMissOutcome() => ScanSignal.error,
+  };
 }

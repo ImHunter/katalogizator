@@ -12,13 +12,14 @@ import 'settings/settings_storage.dart';
 /// записи — смена темы не должна тормозить.
 class AppSettings extends ChangeNotifier {
   AppSettings({SettingsStorage? storage})
-      : _storage = storage ?? MemorySettingsStorage();
+    : _storage = storage ?? MemorySettingsStorage();
 
   final SettingsStorage _storage;
 
   Locale? _locale;
   ThemeMode _themeMode = ThemeMode.system;
   PhotoStorageMode _photoStorage = PhotoStorageMode.database;
+  bool _scanFeedbackEnabled = true;
 
   /// Выбранный язык интерфейса. `null` — следовать языку системы.
   Locale? get locale => _locale;
@@ -29,12 +30,16 @@ class AppSettings extends ChangeNotifier {
   /// Где хранить изображения.
   PhotoStorageMode get photoStorage => _photoStorage;
 
+  /// Включён ли тактильный отклик сканирования.
+  bool get scanFeedbackEnabled => _scanFeedbackEnabled;
+
   /// Текущее состояние одним снимком — для сохранения.
   AppSettingsSnapshot get snapshot => AppSettingsSnapshot(
-        locale: _locale,
-        themeMode: _themeMode,
-        photoStorage: _photoStorage,
-      );
+    locale: _locale,
+    themeMode: _themeMode,
+    photoStorage: _photoStorage,
+    scanFeedback: _scanFeedbackEnabled,
+  );
 
   /// Читает настройки из хранилища. Вызывается до `runApp`.
   Future<void> load() async {
@@ -42,6 +47,7 @@ class AppSettings extends ChangeNotifier {
     _locale = snapshot.locale;
     _themeMode = snapshot.themeMode;
     _photoStorage = snapshot.photoStorage;
+    _scanFeedbackEnabled = snapshot.scanFeedback;
     notifyListeners();
   }
 
@@ -68,6 +74,15 @@ class AppSettings extends ChangeNotifier {
       return;
     }
     _photoStorage = mode;
+    notifyListeners();
+    _persist();
+  }
+
+  void setScanFeedbackEnabled(bool enabled) {
+    if (_scanFeedbackEnabled == enabled) {
+      return;
+    }
+    _scanFeedbackEnabled = enabled;
     notifyListeners();
     _persist();
   }

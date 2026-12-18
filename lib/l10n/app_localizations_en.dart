@@ -61,6 +61,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeDark => 'Dark';
 
   @override
+  String get scanSection => 'Scanning';
+
+  @override
+  String get scanFeedbackTitle => 'Scan feedback';
+
+  @override
+  String get scanFeedbackNote =>
+      'A short vibration confirms tag reads. Visual cues remain.';
+
+  @override
+  String get scanRepeat => 'repeat';
+
+  @override
   String get aboutSection => 'About';
 
   @override
@@ -421,6 +434,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get neighborsStopConfirm => 'Stop';
+
+  @override
+  String get neighborsAdd => 'Add neighbor';
 
   @override
   String neighborsLogAnchorConfirmed(String name) {

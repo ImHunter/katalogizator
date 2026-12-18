@@ -172,6 +172,9 @@ class ScanController extends ChangeNotifier {
     final DateTime now = _now();
     final DateTime? last = _lastAccepted[uid];
     if (last != null && now.difference(last) < repeatWindow) {
+      final Entity? scanned =
+          store.boxByNfcUid(uid) ?? store.anchorByNfcUid(uid);
+      _outcomes.add(RepeatScanOutcome(uid: uid, time: now, scanned: scanned));
       return;
     }
     _lastAccepted[uid] = now;
@@ -227,8 +230,9 @@ class ScanController extends ChangeNotifier {
     final String? targetAnchorId = targetBoxId != null
         ? store.boxById(targetBoxId)?.anchorId
         : item.anchorId;
-    final Anchor? targetAnchor =
-        targetAnchorId == null ? null : store.anchorById(targetAnchorId);
+    final Anchor? targetAnchor = targetAnchorId == null
+        ? null
+        : store.anchorById(targetAnchorId);
     if (targetAnchor == null) {
       _setMode(const NormalScanMode());
       return null;
@@ -292,8 +296,9 @@ class ScanController extends ChangeNotifier {
     final Box? box = store.boxByNfcUid(uid);
     if (box != null) {
       final String? anchorOfBox = box.anchorId;
-      final Anchor? target =
-          anchorOfBox == null ? null : store.anchorById(anchorOfBox);
+      final Anchor? target = anchorOfBox == null
+          ? null
+          : store.anchorById(anchorOfBox);
       if (target == null) {
         return NeighborsScanOutcome(
           kind: NeighborEventKind.boxWithoutAnchor,
@@ -332,10 +337,7 @@ class ScanController extends ChangeNotifier {
         box: box,
       );
     }
-    store.setNeighbors(
-      current.id,
-      <String>[...current.neighborIds, target.id],
-    );
+    store.setNeighbors(current.id, <String>[...current.neighborIds, target.id]);
     return NeighborsScanOutcome(
       kind: NeighborEventKind.added,
       uid: uid,
@@ -369,7 +371,7 @@ class ScanController extends ChangeNotifier {
       }
       store.setItemBox(item!.id, box.id);
       _setMode(const NormalScanMode());
-      return null;
+      return QuickScanSuccessOutcome(mode);
     }
 
     final Anchor? anchor = store.anchorByNfcUid(uid);
@@ -382,7 +384,7 @@ class ScanController extends ChangeNotifier {
       store.setBoxAnchor(mode.targetId, anchor.id);
     }
     _setMode(const NormalScanMode());
-    return null;
+    return QuickScanSuccessOutcome(mode);
   }
 
   @override

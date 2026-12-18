@@ -41,15 +41,13 @@ void main() {
     boxWithoutAnchor = store.addBox(name: 'N', nfcUid: 'B-N');
     itemInBoxA1 = store.addItem(name: 'Кеды', boxId: boxA1.id);
     itemOnAnchorA = store.addItem(name: 'Сандалии', anchorId: anchorA.id);
-    itemInBoxWithoutAnchor =
-        store.addItem(name: 'Ботинки', boxId: boxWithoutAnchor.id);
+    itemInBoxWithoutAnchor = store.addItem(
+      name: 'Ботинки',
+      boxId: boxWithoutAnchor.id,
+    );
     itemWithoutAnchor = store.addItem(name: 'Тапки');
     scanner = FakeNfcScanner();
-    controller = ScanController(
-      scanner: scanner,
-      store: store,
-      now: () => now,
-    );
+    controller = ScanController(scanner: scanner, store: store, now: () => now);
     outcomes = <ScanOutcome>[];
     controller.outcomes.listen(outcomes.add);
   });
@@ -84,15 +82,21 @@ void main() {
   });
 
   group('повторы', () {
-    test('та же метка в течение 2 секунд гасится', () async {
-      await scan('B-C1');
-      now = now.add(const Duration(seconds: 1));
-      await scan('B-C1');
-      expect(outcomes, hasLength(1));
-      now = now.add(const Duration(seconds: 1));
-      await scan('B-C1');
-      expect(outcomes, hasLength(2));
-    });
+    test(
+      'та же метка в течение 2 секунд не применяется, но даёт повтор',
+      () async {
+        await scan('B-C1');
+        now = now.add(const Duration(seconds: 1));
+        await scan('B-C1');
+        expect(outcomes, hasLength(2));
+        expect(outcomes.last, isA<RepeatScanOutcome>());
+        expect((outcomes.last as RepeatScanOutcome).scanned!.id, boxC.id);
+        now = now.add(const Duration(seconds: 1));
+        await scan('B-C1');
+        expect(outcomes, hasLength(3));
+        expect(outcomes.last, isA<OpenEntityOutcome>());
+      },
+    );
 
     test('разные метки не гасятся', () async {
       await scan('B-C1');
@@ -100,14 +104,17 @@ void main() {
       expect(outcomes, hasLength(2));
     });
 
-    test('во время паузы скан игнорируется и не запускает антидребезг', () async {
-      controller.pause();
-      await scan('B-C1');
-      expect(outcomes, isEmpty);
-      controller.resume();
-      await scan('B-C1');
-      expect(outcomes, hasLength(1));
-    });
+    test(
+      'во время паузы скан игнорируется и не запускает антидребезг',
+      () async {
+        controller.pause();
+        await scan('B-C1');
+        expect(outcomes, isEmpty);
+        controller.resume();
+        await scan('B-C1');
+        expect(outcomes, hasLength(1));
+      },
+    );
   });
 
   group('определение соседей', () {
@@ -261,6 +268,16 @@ void main() {
       expect((outcomes.last as SearchScanOutcome).time, now);
     });
 
+    test('повтор в поиске даёт повтор и не меняет режим', () async {
+      controller.startSearch(itemInBoxA1.id);
+      await scan('G-C');
+      now = now.add(const Duration(seconds: 1));
+      await scan('G-C');
+      expect(outcomes, hasLength(2));
+      expect(outcomes.last, isA<RepeatScanOutcome>());
+      expect(controller.mode, isA<SearchScanMode>());
+    });
+
     test('после stopMode скан работает как обычный', () async {
       controller.startSearch(itemInBoxA1.id);
       controller.stopMode();
@@ -281,6 +298,7 @@ void main() {
           isTrue,
         );
         await scan('B-C1');
+        expect(outcomes.single, isA<QuickScanSuccessOutcome>());
         final Item item = store.itemById(itemOnAnchorA.id)!;
         expect(item.boxId, boxC.id);
         expect(item.anchorId, isNull);
@@ -327,17 +345,20 @@ void main() {
       expect(controller.mode, const NormalScanMode());
     });
 
-    test('скан якоря у вещи в коробке без якоря ставит якорь коробке', () async {
-      controller.startQuickScan(
-        QuickScanMode(QuickScanTarget.itemAnchor, itemInBoxWithoutAnchor.id),
-      );
-      await scan('G-C');
-      final Item item = store.itemById(itemInBoxWithoutAnchor.id)!;
-      expect(item.boxId, boxWithoutAnchor.id);
-      expect(item.anchorId, isNull);
-      expect(store.boxById(boxWithoutAnchor.id)!.anchorId, anchorC.id);
-      expect(controller.mode, const NormalScanMode());
-    });
+    test(
+      'скан якоря у вещи в коробке без якоря ставит якорь коробке',
+      () async {
+        controller.startQuickScan(
+          QuickScanMode(QuickScanTarget.itemAnchor, itemInBoxWithoutAnchor.id),
+        );
+        await scan('G-C');
+        final Item item = store.itemById(itemInBoxWithoutAnchor.id)!;
+        expect(item.boxId, boxWithoutAnchor.id);
+        expect(item.anchorId, isNull);
+        expect(store.boxById(boxWithoutAnchor.id)!.anchorId, anchorC.id);
+        expect(controller.mode, const NormalScanMode());
+      },
+    );
 
     test('скан якоря в поле якоря коробки ставит его коробке', () async {
       controller.startQuickScan(
