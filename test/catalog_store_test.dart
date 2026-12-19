@@ -1052,5 +1052,71 @@ void main() {
         hasLength(1),
       );
     });
+
+    test('при повторе NFC-кода сущность остаётся без кода', () {
+      final CatalogStore store = CatalogStore(
+        anchors: <Anchor>[
+          _anchor('g1'),
+          _anchor('g2', nfcUid: 'UID-g1'),
+        ],
+        boxes: <Box>[
+          _box('b1'),
+          _box('b2', nfcUid: 'UID-b1'),
+        ],
+      );
+
+      final List<String> issues = store.repairIntegrity();
+
+      expect(issues, isNotEmpty);
+      expect(store.anchors, hasLength(2));
+      expect(store.boxes, hasLength(2));
+      expect(store.anchorById('g1')!.nfcUid, 'UID-g1');
+      expect(store.anchorById('g2')!.nfcUid, isNull);
+      expect(store.boxes.firstWhere((Box b) => b.id == 'b1').nfcUid, 'UID-b1');
+      expect(store.boxes.firstWhere((Box b) => b.id == 'b2').nfcUid, isNull);
+    });
+
+    test('фото из базы переживает проверку целостности', () {
+      final Uint8List bytes = Uint8List.fromList(<int>[1, 2, 3, 4]);
+      final CatalogStore store = CatalogStore(
+        boxes: <Box>[_box('b1')],
+        items: <Item>[
+          Item(
+            id: 'i1',
+            name: 'Кроссовки',
+            boxId: 'b1',
+            photos: <ItemPhoto>[ItemPhoto(id: 'p1', bytes: bytes)],
+            createdAt: _moment(),
+            updatedAt: _moment(),
+          ),
+        ],
+      );
+
+      final List<String> issues = store.repairIntegrity();
+
+      expect(issues, isEmpty);
+      expect(store.items.single.photos.single.bytes, bytes);
+    });
+
+    test('фото без пути и байтов убирается', () {
+      final CatalogStore store = CatalogStore(
+        boxes: <Box>[_box('b1')],
+        items: <Item>[
+          Item(
+            id: 'i1',
+            name: 'Кроссовки',
+            boxId: 'b1',
+            photos: const <ItemPhoto>[ItemPhoto(id: 'p1')],
+            createdAt: _moment(),
+            updatedAt: _moment(),
+          ),
+        ],
+      );
+
+      final List<String> issues = store.repairIntegrity();
+
+      expect(issues, isNotEmpty);
+      expect(store.items.single.photos, isEmpty);
+    });
   });
 }

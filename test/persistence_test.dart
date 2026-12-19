@@ -228,6 +228,28 @@ void main() {
     expect(loaded.items.single.photos.single.origin, PhotoOrigin.camera);
   });
 
+  test('фото из базы переживают загрузку и следующую правку', () async {
+    final CatalogStore first = CatalogStore(persistence: persistence);
+    final Box box = first.addBox(name: 'Коробка', nfcUid: 'B-1');
+    final Item item = first.addItem(name: 'Кеды', boxId: box.id);
+    final Uint8List bytes = Uint8List.fromList(<int>[7, 8, 9]);
+    first.addPhoto(item.id, bytes: bytes, origin: PhotoOrigin.camera);
+    await first.flush();
+
+    final CatalogStore second = CatalogStore(persistence: persistence);
+    await second.load();
+
+    expect(second.items.single.photos, hasLength(1));
+    expect(second.items.single.photos.single.bytes, bytes);
+
+    second.updateItem(second.items.single.copyWith(name: 'Ботинки'));
+    await second.flush();
+
+    final CatalogData loaded = await persistence.load();
+    expect(loaded.items.single.name, 'Ботинки');
+    expect(loaded.items.single.photos.single.bytes, bytes);
+  });
+
   test('настройки в базе читаются и удаляются', () async {
     final DbSettingsStorage storage = DbSettingsStorage(db);
 

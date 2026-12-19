@@ -1265,19 +1265,23 @@ class CatalogStore extends ChangeNotifier {
     for (int i = 0; i < _anchors.length; i++) {
       final Anchor anchor = _anchors[i];
       final String? uid = anchor.nfcUid;
-      if (uid != null && (uid.trim().isEmpty || !seenUids.add(uid))) {
-        issues.add('Удалён якорь с пустым или повторным NFC-кодом');
-        _anchors.removeAt(i);
-        i--;
+      if (uid == null) {
+        continue;
+      }
+      if (uid.trim().isEmpty || !seenUids.add(uid)) {
+        issues.add('У якоря ${anchor.id} снят пустой или повторный NFC-код');
+        _anchors[i] = anchor.copyWith(clearNfcUid: true);
       }
     }
     for (int i = 0; i < _boxes.length; i++) {
       final Box box = _boxes[i];
       final String? uid = box.nfcUid;
-      if (uid != null && (uid.trim().isEmpty || !seenUids.add(uid))) {
-        issues.add('Удалена коробка с пустым или повторным NFC-кодом');
-        _boxes.removeAt(i);
-        i--;
+      if (uid == null) {
+        continue;
+      }
+      if (uid.trim().isEmpty || !seenUids.add(uid)) {
+        issues.add('У коробки ${box.id} снят пустой или повторный NFC-код');
+        _boxes[i] = box.copyWith(clearNfcUid: true);
       }
     }
     final Map<String, Anchor> anchorsById = <String, Anchor>{
@@ -1342,6 +1346,7 @@ class CatalogStore extends ChangeNotifier {
 
     // 4. Вещи: коробка и якорь существуют и не заданы одновременно.
     final Set<String> usedPaths = <String>{};
+    final Set<String> usedPhotoIds = <String>{};
     for (int i = 0; i < _items.length; i++) {
       final Item item = _items[i];
       String? boxId = item.boxId;
@@ -1374,8 +1379,18 @@ class CatalogStore extends ChangeNotifier {
       final List<ItemPhoto> cleanedPhotos = <ItemPhoto>[];
       for (final ItemPhoto photo in item.photos) {
         final String? path = photo.path;
-        if (path == null || path.trim().isEmpty || !usedPaths.add(path)) {
+        final bool hasPath = path != null && path.trim().isNotEmpty;
+        final bool hasBytes = photo.bytes != null && photo.bytes!.isNotEmpty;
+        if (!hasPath && !hasBytes) {
           issues.add('У вещи «${item.name}» убрано битое фото');
+          continue;
+        }
+        if (hasPath && !usedPaths.add(path)) {
+          issues.add('У вещи «${item.name}» убрано фото с повторным путём');
+          continue;
+        }
+        if (!usedPhotoIds.add(photo.id)) {
+          issues.add('У вещи «${item.name}» убрано фото с повторным id');
           continue;
         }
         cleanedPhotos.add(photo);
