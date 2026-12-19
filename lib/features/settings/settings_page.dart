@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/base_screen.dart';
+import '../../core/legal.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../core/storage/app_storage.dart';
 import '../../data/catalog_store.dart';
@@ -149,9 +150,20 @@ class SettingsPage extends StatelessWidget {
           const Divider(height: 32),
           _SectionHeader(title: l10n.aboutSection),
           ListTile(
+            key: const ValueKey<String>('about-app'),
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.appTitle),
-            subtitle: Text(l10n.versionLabel(kAppVersion)),
+            subtitle: Text(
+              '${l10n.versionLabel(kAppVersion)}\n$kCopyrightNotice',
+            ),
+            isThreeLine: true,
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: l10n.appTitle,
+              applicationVersion: kAppVersion,
+              applicationLegalese: kCopyrightNotice,
+            ),
           ),
         ],
       ),

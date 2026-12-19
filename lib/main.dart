@@ -1,6 +1,12 @@
+// © 2026 Sergey Dolinin. Все права защищены.
+// Условия использования: EULA.md. Лицензия: LICENSE.
+
 import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -39,6 +45,12 @@ Future<void> _shareBackupArchive(String path) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // EULA доступна на экране лицензий вместе с лицензиями зависимостей.
+  LicenseRegistry.addLicense(() async* {
+    final String eula = await rootBundle.loadString('EULA.md');
+    yield LicenseEntryWithLineBreaks(<String>['EULA'], eula);
+  });
 
   // Данные живут в том же месте, что и приложение: после системного переноса
   // на карту памяти БД и фото переезжают туда же.
