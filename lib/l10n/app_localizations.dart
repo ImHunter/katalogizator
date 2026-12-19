@@ -911,6 +911,18 @@ abstract class AppLocalizations {
   /// **'Add neighbor'**
   String get neighborsAdd;
 
+  /// Choice for an unknown tag in neighbor scanning mode: create an anchor with this NFC code and add it as a neighbor
+  ///
+  /// In en, this message translates to:
+  /// **'Create anchor and add as neighbor'**
+  String get neighborsCreateAnchor;
+
+  /// Tooltip for the button that toggles a neighbor's session mark between question and check
+  ///
+  /// In en, this message translates to:
+  /// **'Change mark'**
+  String get neighborsToggleStatus;
+
   /// No description provided for @neighborsLogAnchorConfirmed.
   ///
   /// In en, this message translates to:

@@ -263,6 +263,14 @@
     "@neighborsAdd":  {
                           "description":  "Button on the neighbors screen that opens the anchor picker to add a neighbor without scanning"
                       },
+    "neighborsCreateAnchor":  "Create anchor and add as neighbor",
+    "@neighborsCreateAnchor":  {
+                                   "description":  "Choice for an unknown tag in neighbor scanning mode: create an anchor with this NFC code and add it as a neighbor"
+                               },
+    "neighborsToggleStatus":  "Change mark",
+    "@neighborsToggleStatus":  {
+                                   "description":  "Tooltip for the button that toggles a neighbor's session mark between question and check"
+                               },
     "neighborsLogAnchorConfirmed":  "anchor \"{name}\" — confirmed ✓",
     "@neighborsLogAnchorConfirmed":  {
                                          "placeholders":  {

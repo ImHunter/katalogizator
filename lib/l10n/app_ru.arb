@@ -186,6 +186,8 @@
     "neighborsStopTitle":  "Прекратить определение соседей?",
     "neighborsStopConfirm":  "Прекратить",
     "neighborsAdd":  "Добавить соседа",
+    "neighborsCreateAnchor":  "Создать якорь и добавить соседом",
+    "neighborsToggleStatus":  "Изменить отметку",
     "neighborsLogAnchorConfirmed":  "якорь «{name}» — подтверждён ✓",
     "neighborsLogAnchorAdded":  "якорь «{name}» — добавлен +",
     "neighborsLogBoxConfirmed":  "коробка «{box}» → якорь «{anchor}» — подтверждён ✓",

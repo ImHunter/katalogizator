@@ -7,10 +7,13 @@ import '../../data/catalog_store.dart';
 import '../../core/base_screen.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
+import '../../data/models/entity.dart';
 import '../../data/nfc/scan_controller.dart';
 import '../../data/nfc/scan_mode.dart';
 import '../../data/nfc/scan_outcome.dart';
 import '../../l10n/app_localizations.dart';
+import 'new_entity_flow.dart';
+import 'new_entity_sheet.dart';
 import 'picker_page.dart';
 
 /// Экран соседей якоря: список и режим определения соседей сканированием.
@@ -71,6 +74,18 @@ class _NeighborsPageState extends State<NeighborsPage> {
     if (outcome is! NeighborsScanOutcome) {
       return;
     }
+    if (outcome.kind == NeighborEventKind.unknownTag) {
+      unawaited(_handleUnknownTag(outcome));
+      return;
+    }
+    _applyOutcome(outcome);
+  }
+
+  /// Применяет исход скана к списку, статусам и логу.
+  void _applyOutcome(NeighborsScanOutcome outcome) {
+    if (!mounted) {
+      return;
+    }
     setState(() {
       final Anchor? anchor = outcome.anchor;
       if (anchor != null) {
@@ -88,6 +103,67 @@ class _NeighborsPageState extends State<NeighborsPage> {
         }
       }
       _log.insert(0, outcome);
+    });
+  }
+
+  /// Незнакомая метка в режиме соседей: создать якорь и добавить соседом
+  /// или пропустить (FR-180).
+  Future<void> _handleUnknownTag(NeighborsScanOutcome outcome) async {
+    _scan.pause();
+    Anchor? created;
+    try {
+      final bool create = await showNeighborUnknownTagMenu(context);
+      if (create && mounted) {
+        final Entity? entity = await createEntityWithDialog(
+          context,
+          kind: EntityKind.anchor,
+          nfcUid: outcome.uid,
+        );
+        if (entity is Anchor) {
+          created = entity;
+        }
+      }
+    } finally {
+      _scan.resume();
+    }
+    if (!mounted) {
+      return;
+    }
+    if (created == null) {
+      _applyOutcome(outcome);
+      return;
+    }
+    final Anchor? current = _store.anchorById(widget.anchorId);
+    if (current == null) {
+      _applyOutcome(outcome);
+      return;
+    }
+    if (!current.neighborIds.contains(created.id)) {
+      _store.setNeighbors(current.id, <String>[
+        ...current.neighborIds,
+        created.id,
+      ]);
+    }
+    _applyOutcome(
+      NeighborsScanOutcome(
+        kind: NeighborEventKind.added,
+        uid: outcome.uid,
+        anchor: created,
+      ),
+    );
+  }
+
+  /// Ручное переключение отметки соседа (FR-179).
+  void _toggleStatus(Anchor neighbor) {
+    setState(() {
+      if (_added.remove(neighbor.id)) {
+        _confirmed.add(neighbor.id);
+        return;
+      }
+      if (_confirmed.remove(neighbor.id)) {
+        return;
+      }
+      _confirmed.add(neighbor.id);
     });
   }
 
@@ -270,10 +346,15 @@ class _NeighborsPageState extends State<NeighborsPage> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              Icon(
-                                status,
-                                key: ValueKey<String>(
-                                  'neighbor-status-${neighbor.id}',
+                              IconButton(
+                                tooltip: l10n.neighborsToggleStatus,
+                                visualDensity: VisualDensity.compact,
+                                onPressed: () => _toggleStatus(neighbor),
+                                icon: Icon(
+                                  status,
+                                  key: ValueKey<String>(
+                                    'neighbor-status-${neighbor.id}',
+                                  ),
                                 ),
                               ),
                               IconButton(

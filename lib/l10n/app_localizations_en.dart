@@ -445,6 +445,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get neighborsAdd => 'Add neighbor';
 
   @override
+  String get neighborsCreateAnchor => 'Create anchor and add as neighbor';
+
+  @override
+  String get neighborsToggleStatus => 'Change mark';
+
+  @override
   String neighborsLogAnchorConfirmed(String name) {
     return 'anchor \"$name\" — confirmed ✓';
   }

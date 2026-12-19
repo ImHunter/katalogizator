@@ -447,6 +447,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get neighborsAdd => 'Добавить соседа';
 
   @override
+  String get neighborsCreateAnchor => 'Создать якорь и добавить соседом';
+
+  @override
+  String get neighborsToggleStatus => 'Изменить отметку';
+
+  @override
   String neighborsLogAnchorConfirmed(String name) {
     return 'якорь «$name» — подтверждён ✓';
   }

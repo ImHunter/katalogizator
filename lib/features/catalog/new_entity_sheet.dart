@@ -35,3 +35,32 @@ Future<EntityKind?> showNewTagMenu(BuildContext context) {
     ),
   );
 }
+
+/// Меню незнакомой метки в режиме определения соседей (FR-180).
+///
+/// Возвращает `true`, если якорь с этой меткой нужно создать и сразу добавить
+/// соседом; `false` — пропустить.
+Future<bool> showNeighborUnknownTagMenu(BuildContext context) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final bool? result = await showModalBottomSheet<bool>(
+    context: context,
+    builder: (BuildContext context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          ListTile(
+            leading: const Icon(Icons.anchor_outlined),
+            title: Text(l10n.neighborsCreateAnchor),
+            onTap: () => Navigator.pop(context, true),
+          ),
+          ListTile(
+            leading: const Icon(Icons.close),
+            title: Text(l10n.tagSkip),
+            onTap: () => Navigator.pop(context, false),
+          ),
+        ],
+      ),
+    ),
+  );
+  return result ?? false;
+}

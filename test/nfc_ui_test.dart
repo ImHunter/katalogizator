@@ -396,6 +396,10 @@ void main() {
     env.scanner.scan('UNKNOWN');
     await tester.pump();
     await tester.pumpAndSettle();
+    expect(find.text('Create anchor and add as neighbor'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('unknown tag'), findsOneWidget);
 
     env.scanner.scan('G-A');
@@ -415,6 +419,94 @@ void main() {
     expect(find.textContaining('confirmed'), findsOneWidget);
     expect(env.scan.isPaused, isTrue);
   });
+
+  testWidgets(
+    'незнакомая метка в соседях создаёт якорь и добавляет его соседом',
+    (WidgetTester tester) async {
+      final _Env env = _Env();
+      addTearDown(env.dispose);
+
+      await tester.pumpWidget(
+        _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('neighbors-start-button')),
+      );
+      await tester.pumpAndSettle();
+
+      env.scanner.scan('UNKNOWN-NEW');
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Create anchor and add as neighbor'), findsOneWidget);
+
+      await tester.tap(find.text('Create anchor and add as neighbor'));
+      await tester.pumpAndSettle();
+      expect(find.text('New anchor'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Attic');
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      final Anchor created = env.store.anchorByNfcUid('UNKNOWN-NEW')!;
+      expect(created.name, 'Attic');
+      expect(
+        env.store.anchorById(env.anchorA.id)!.neighborIds,
+        contains(created.id),
+      );
+      expect(
+        env.store.anchorById(created.id)!.neighborIds,
+        contains(env.anchorA.id),
+      );
+      final Icon status = tester.widget<Icon>(
+        find.byKey(ValueKey<String>('neighbor-status-${created.id}')),
+      );
+      expect(status.icon, Icons.add);
+      expect(find.textContaining('added +'), findsOneWidget);
+      expect(env.scan.mode, isA<NeighborsScanMode>());
+      expect(env.scan.isPaused, isFalse);
+    },
+  );
+
+  testWidgets(
+    'статус соседа переключается вручную, скан возвращает подтверждение',
+    (WidgetTester tester) async {
+      final _Env env = _Env();
+      addTearDown(env.dispose);
+
+      await tester.pumpWidget(
+        _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
+      );
+      await tester.pumpAndSettle();
+      Finder statusOf(String anchorId) =>
+          find.byKey(ValueKey<String>('neighbor-status-$anchorId'));
+      Icon iconOf(String anchorId) => tester.widget<Icon>(statusOf(anchorId));
+
+      expect(iconOf(env.anchorB.id).icon, Icons.help_outline);
+      await tester.tap(statusOf(env.anchorB.id));
+      await tester.pump();
+      expect(iconOf(env.anchorB.id).icon, Icons.check);
+      await tester.tap(statusOf(env.anchorB.id));
+      await tester.pump();
+      expect(iconOf(env.anchorB.id).icon, Icons.help_outline);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('neighbors-start-button')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(statusOf(env.anchorB.id));
+      await tester.pump();
+      expect(iconOf(env.anchorB.id).icon, Icons.check);
+      await tester.tap(statusOf(env.anchorB.id));
+      await tester.pump();
+      expect(iconOf(env.anchorB.id).icon, Icons.help_outline);
+
+      env.scanner.scan('G-B');
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(iconOf(env.anchorB.id).icon, Icons.check);
+    },
+  );
 
   testWidgets('сосед выбирается из списка, в том числе без NFC-метки', (
     WidgetTester tester,
@@ -472,6 +564,30 @@ void main() {
       find.byKey(ValueKey<String>('neighbor-status-${untagged.id}')),
     );
     expect(status.icon, Icons.add);
+    await tester.tap(
+      find.byKey(ValueKey<String>('neighbor-status-${untagged.id}')),
+    );
+    await tester.pump();
+    expect(
+      tester
+          .widget<Icon>(
+            find.byKey(ValueKey<String>('neighbor-status-${untagged.id}')),
+          )
+          .icon,
+      Icons.check,
+    );
+    await tester.tap(
+      find.byKey(ValueKey<String>('neighbor-status-${untagged.id}')),
+    );
+    await tester.pump();
+    expect(
+      tester
+          .widget<Icon>(
+            find.byKey(ValueKey<String>('neighbor-status-${untagged.id}')),
+          )
+          .icon,
+      Icons.help_outline,
+    );
     // Выбор из списка — не скан: строку в лог он не добавляет.
     expect(find.textContaining('added +'), findsNothing);
     expect(env.scan.isPaused, isTrue);
