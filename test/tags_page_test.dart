@@ -74,6 +74,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.tags, isEmpty);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.tags.single.name, 'Зима');
   });
 
   testWidgets('вид и тег переименовываются', (WidgetTester tester) async {
@@ -119,6 +123,11 @@ void main() {
     expect(store.tagTypes, isEmpty);
     expect(store.tags, isEmpty);
     expect(store.catalogTagById(tag.id), isNull);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.tagTypes.single.id, type.id);
+    expect(store.catalogTagById(tag.id), isNotNull);
   });
 
   testWidgets('цвет вида тегов выбирается по нажатию на кружок', (

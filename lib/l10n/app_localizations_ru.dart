@@ -145,7 +145,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get photoDeleteTitle => 'Удалить фото?';
 
   @override
-  String get photoDeleteMessage => 'Фото будет удалено безвозвратно.';
+  String get photoDeleteMessage => 'Фото будет удалено.';
 
   @override
   String get entityOpenCard => 'Открыть карточку';
@@ -155,6 +155,12 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get entityDeleted => 'Удалено';
+
+  @override
+  String get quickScanBound => 'Привязка изменена';
+
+  @override
+  String get undo => 'Отменить';
 
   @override
   String get entityNoAnchor => 'Без якоря';
@@ -216,7 +222,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String deleteMessage(String name) {
-    return 'Удалить «$name»? Отменить это будет нельзя.';
+    return 'Удалить «$name»?';
   }
 
   @override

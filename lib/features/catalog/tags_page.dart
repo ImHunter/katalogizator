@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
+import '../../data/catalog_undo.dart';
 import '../../core/base_screen.dart';
 import '../../core/tag_colors.dart';
+import '../../core/undo_snack_bar.dart';
 import '../../data/models/tag.dart';
 import '../../data/models/tag_type.dart';
 import '../../l10n/app_localizations.dart';
@@ -140,7 +142,7 @@ class TagsPage extends StatelessWidget {
     BuildContext context, {
     required String title,
     required String message,
-    required VoidCallback action,
+    required CatalogUndo? Function() action,
   }) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool? confirmed = await showDialog<bool>(
@@ -160,8 +162,12 @@ class TagsPage extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true) {
-      action();
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    final CatalogUndo? undo = action();
+    if (undo != null) {
+      showUndoSnackBar(context, message: l10n.entityDeleted, onUndo: undo.undo);
     }
   }
 

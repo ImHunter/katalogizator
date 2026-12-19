@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/settings/settings_storage.dart';
+import '../../core/undo_snack_bar.dart';
 import '../../data/catalog_store.dart';
+import '../../data/catalog_undo.dart';
 import '../../data/models/entity.dart';
 import '../../data/models/item_photo.dart';
 import '../../data/photo_service.dart';
@@ -341,8 +343,15 @@ class _EntityCardState extends State<EntityCard> {
         if (confirmed != true || !mounted) {
           break;
         }
-        store.removePhoto(entity.id, photo.id);
+        final CatalogUndo? undo = store.removePhoto(entity.id, photo.id);
         setState(() => _selected = 0);
+        if (undo != null) {
+          showUndoSnackBar(
+            context,
+            message: l10n.entityDeleted,
+            onUndo: undo.undo,
+          );
+        }
         break;
     }
   }

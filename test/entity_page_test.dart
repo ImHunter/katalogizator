@@ -211,6 +211,53 @@ void main() {
     expect(store.items, isEmpty);
   });
 
+  testWidgets('после удаления из карточки «Отменить» остаётся на экране', (
+    WidgetTester tester,
+  ) async {
+    final String itemId = store.items.single.id;
+    await tester.pumpWidget(
+      _wrap(
+        store,
+        Builder(
+          builder: (BuildContext context) => Scaffold(
+            body: Center(
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(
+                    builder: (_) => EntityPage(entityId: itemId),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.dragUntilVisible(
+      find.text('Delete'),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(EntityPage), findsNothing);
+    expect(store.items, isEmpty);
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.items.single.id, itemId);
+  });
+
   testWidgets('превращение якоря в коробку подтверждается', (
     WidgetTester tester,
   ) async {

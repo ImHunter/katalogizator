@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../core/base_screen.dart';
 import '../../core/settings/settings_storage.dart';
+import '../../core/undo_snack_bar.dart';
 import '../../data/catalog_store.dart';
+import '../../data/catalog_undo.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
@@ -99,6 +101,21 @@ class _EntityPageState extends State<EntityPage> {
         _journal.insert(0, outcome);
         _trimJournal();
       });
+      return;
+    }
+    if (outcome is QuickScanSuccessOutcome) {
+      if (outcome.mode.targetId != _id) {
+        return;
+      }
+      final CatalogUndo? undo = outcome.undo;
+      if (undo != null) {
+        final AppLocalizations l10n = AppLocalizations.of(context);
+        showUndoSnackBar(
+          context,
+          message: l10n.quickScanBound,
+          onUndo: undo.undo,
+        );
+      }
       return;
     }
     if (outcome is QuickScanMissOutcome) {
@@ -263,9 +280,13 @@ class _EntityPageState extends State<EntityPage> {
     if (!confirmed || !mounted) {
       return;
     }
-    _store.removeEntity(entity.id);
+    final CatalogUndo? undo = _store.removeEntity(entity.id);
     if (!mounted) {
       return;
+    }
+    if (undo != null) {
+      final AppLocalizations l10n = AppLocalizations.of(context);
+      showUndoSnackBar(context, message: l10n.entityDeleted, onUndo: undo.undo);
     }
     Navigator.of(context).pop();
   }

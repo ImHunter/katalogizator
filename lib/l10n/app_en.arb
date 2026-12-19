@@ -83,10 +83,18 @@
     "photoComingSoon":  "Photo editing is coming later",
     "photoDelete":  "Delete photo",
     "photoDeleteTitle":  "Delete photo?",
-    "photoDeleteMessage":  "The photo will be deleted permanently.",
+    "photoDeleteMessage":  "The photo will be deleted.",
     "entityOpenCard":  "Open card",
     "entityOpenCatalog":  "Open catalog",
     "entityDeleted":  "Deleted",
+    "quickScanBound":  "Binding changed",
+    "@quickScanBound":  {
+                            "description": "Snackbar after a quick field scan changes the binding."
+                        },
+    "undo":  "Undo",
+    "@undo":  {
+                  "description": "Button in the snackbar that undoes the last destructive action."
+              },
     "entityNoAnchor":  "No anchor",
     "anchorNeighbors":  "Neighbors: {count}",
     "entityToBox":  "Make box",
@@ -105,7 +113,7 @@
     "tagIsAnchor":  "This is an anchor",
     "tagSkip":  "Skip",
     "deleteTitle":  "Delete?",
-    "deleteMessage":  "Delete \"{name}\"? This can\u0027t be undone.",
+    "deleteMessage":  "Delete \"{name}\"?",
     "@deleteMessage":  {
                            "description":  "Entity deletion confirmation.",
                            "placeholders":  {

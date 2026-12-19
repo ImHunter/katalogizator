@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../catalog_store.dart';
+import '../catalog_undo.dart';
 import '../models/anchor.dart';
 import '../models/box.dart';
 import '../models/entity.dart';
@@ -369,22 +370,20 @@ class ScanController extends ChangeNotifier {
       if (box == null) {
         return QuickScanMissOutcome(mode);
       }
-      store.setItemBox(item!.id, box.id);
+      final CatalogUndo? undo = store.setItemBox(item!.id, box.id);
       _setMode(const NormalScanMode());
-      return QuickScanSuccessOutcome(mode);
+      return QuickScanSuccessOutcome(mode, undo: undo);
     }
 
     final Anchor? anchor = store.anchorByNfcUid(uid);
     if (anchor == null) {
       return QuickScanMissOutcome(mode);
     }
-    if (mode.target == QuickScanTarget.itemAnchor) {
-      store.setItemAnchor(item!.id, anchor.id);
-    } else {
-      store.setBoxAnchor(mode.targetId, anchor.id);
-    }
+    final CatalogUndo? undo = mode.target == QuickScanTarget.itemAnchor
+        ? store.setItemAnchor(item!.id, anchor.id)
+        : store.setBoxAnchor(mode.targetId, anchor.id);
     _setMode(const NormalScanMode());
-    return QuickScanSuccessOutcome(mode);
+    return QuickScanSuccessOutcome(mode, undo: undo);
   }
 
   @override

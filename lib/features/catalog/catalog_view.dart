@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/tag_colors.dart';
+import '../../core/undo_snack_bar.dart';
 import '../../data/catalog_store.dart';
+import '../../data/catalog_undo.dart';
 import '../../data/catalog_tree.dart';
 import '../../data/item_sorter.dart';
 import '../../data/models/anchor.dart';
@@ -510,13 +512,14 @@ class _TreeList extends StatelessWidget {
       return;
     }
     final AppLocalizations l10n = AppLocalizations.of(context);
-    store.removeEntity(entity.id);
+    final CatalogUndo? undo = store.removeEntity(entity.id);
     if (controller.scope.anchorId == entity.id ||
         controller.scope.boxId == entity.id) {
       controller.showAll();
     }
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.entityDeleted)));
+    if (undo != null) {
+      showUndoSnackBar(context, message: l10n.entityDeleted, onUndo: undo.undo);
+    }
   }
 
   @override

@@ -244,6 +244,13 @@ void main() {
     expect(item.boxId, env.boxNoAnchor.id);
     expect(item.anchorId, isNull);
     expect(env.scan.mode, isA<NormalScanMode>());
+
+    expect(find.text('Binding changed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    final Item restored = env.store.itemById(env.item.id)!;
+    expect(restored.boxId, env.boxTarget.id);
+    expect(restored.anchorId, isNull);
   });
 
   testWidgets('быстрый выбор якоря: другой якорь снимает коробку', (
@@ -278,6 +285,13 @@ void main() {
     expect(item.anchorId, env.anchorC.id);
     expect(item.boxId, isNull);
     expect(env.scan.mode, isA<NormalScanMode>());
+
+    expect(find.text('Binding changed'), findsOneWidget);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    final Item restored = env.store.itemById(env.item.id)!;
+    expect(restored.boxId, env.boxTarget.id);
+    expect(restored.anchorId, isNull);
   });
 
   testWidgets('быстрый выбор якоря в карточке коробки', (

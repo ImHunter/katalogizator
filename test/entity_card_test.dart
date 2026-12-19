@@ -280,6 +280,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.anchorById(anchor.id)!.photos, isEmpty);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.anchorById(anchor.id)!.photos.single.path, 'photos/a.jpg');
   });
 
   testWidgets('у главного фото «Сделать главным» недоступно', (

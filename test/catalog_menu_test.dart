@@ -197,6 +197,14 @@ void main() {
 
     expect(store.boxById(box.id), isNull);
     expect(store.items.single.boxId, isNull);
+
+    // Удаление можно отменить из снэкбара (FR-32).
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.boxById(box.id), isNotNull);
+    expect(store.boxById(box.id)!.anchorId, anchor.id);
+    expect(store.items.single.boxId, box.id);
+    expect(store.items.single.anchorId, isNull);
   });
 
   testWidgets('чипсы фильтра тегов окрашены в цвет вида', (

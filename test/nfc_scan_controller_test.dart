@@ -306,6 +306,25 @@ void main() {
       },
     );
 
+    test('успешный быстрый скан отдаёт отмену привязки (FR-32)', () async {
+      controller.startQuickScan(
+        QuickScanMode(QuickScanTarget.itemBox, itemInBoxA1.id),
+      );
+      await scan('B-C1');
+
+      final QuickScanSuccessOutcome outcome =
+          outcomes.single as QuickScanSuccessOutcome;
+      expect(outcome.undo, isNotNull);
+      expect(store.itemById(itemInBoxA1.id)!.boxId, boxC.id);
+
+      expect(outcome.undo!.undo(), isTrue);
+
+      final Item item = store.itemById(itemInBoxA1.id)!;
+      expect(item.boxId, boxA1.id);
+      expect(item.anchorId, isNull);
+      expect(controller.mode, const NormalScanMode());
+    });
+
     test('скан не того вида ждёт подходящую метку', () async {
       final QuickScanMode mode = QuickScanMode(
         QuickScanTarget.itemBox,
@@ -342,6 +361,7 @@ void main() {
       final Item item = store.itemById(itemInBoxA1.id)!;
       expect(item.boxId, boxA1.id);
       expect(item.anchorId, isNull);
+      expect((outcomes.single as QuickScanSuccessOutcome).undo, isNull);
       expect(controller.mode, const NormalScanMode());
     });
 

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:katalogizator/core/settings/settings_storage.dart';
 import 'package:katalogizator/core/tag_colors.dart';
 import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/catalog_undo.dart';
 import 'package:katalogizator/data/db/app_database.dart' show AppDatabase;
 import 'package:katalogizator/data/db/catalog_persistence.dart';
 import 'package:katalogizator/data/db/db_settings_storage.dart';
@@ -248,6 +249,24 @@ void main() {
     final CatalogData loaded = await persistence.load();
     expect(loaded.items.single.name, 'Ботинки');
     expect(loaded.items.single.photos.single.bytes, bytes);
+  });
+
+  test('отмена удаления записывается в базу', () async {
+    final CatalogStore store = CatalogStore(persistence: persistence);
+    final Box box = store.addBox(name: 'Коробка', nfcUid: 'B-1');
+    final Item item = store.addItem(name: 'Кеды', boxId: box.id);
+    await store.flush();
+
+    final CatalogUndo? undo = store.removeItem(item.id);
+    await store.flush();
+    expect((await persistence.load()).items, isEmpty);
+
+    undo!.undo();
+    await store.flush();
+
+    final CatalogData loaded = await persistence.load();
+    expect(loaded.items.single.id, item.id);
+    expect(loaded.items.single.boxId, box.id);
   });
 
   test('настройки в базе читаются и удаляются', () async {

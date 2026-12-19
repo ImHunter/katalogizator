@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/tag_colors.dart';
+import 'catalog_undo.dart';
 import 'models/anchor.dart';
 import 'models/box.dart';
 import 'models/entity.dart';
@@ -53,12 +54,17 @@ class CatalogStore extends ChangeNotifier {
   Future<void> _pendingSave = Future<void>.value();
   bool _loading = false;
 
+  /// Поколение каталога: меняется при загрузке и замене целиком, чтобы
+  /// старые снэкбары «Отменить» не откатывали уже другой каталог.
+  int _generation = 0;
+
   /// Читает каталог из базы. Вызывается до `runApp`.
   Future<void> load() async {
     final CatalogPersistence? persistence = _persistence;
     if (persistence == null) {
       return;
     }
+    _generation++;
     _loading = true;
     try {
       final CatalogData data = await persistence.load();
@@ -125,12 +131,125 @@ class CatalogStore extends ChangeNotifier {
     } finally {
       _loading = false;
     }
+    _generation++;
     _lastSaveError = null;
     super.notifyListeners();
   }
 
   /// Дожидается записи всех изменений. Нужно при сворачивании приложения.
   Future<void> flush() => _pendingSave;
+
+  /// Запоминает состояние [before] и возвращает отмену действия (FR-32).
+  ///
+  /// Если с момента снимка ничего не изменилось, возвращает `null`. Отмена
+  /// действует, пока каталог не загружен заново и не заменён импортом, и
+  /// восстанавливает только то, что изменило действие.
+  CatalogUndo? _recordUndo(CatalogData before) {
+    final CatalogData after = snapshot();
+    if (_sameSnapshot(before, after)) {
+      return null;
+    }
+    final int generation = _generation;
+    return CatalogUndo(() {
+      if (generation != _generation) {
+        return false;
+      }
+      _restoreSnapshot(before, after);
+      notifyListeners();
+      return true;
+    });
+  }
+
+  /// Сравнивает снимки по ссылкам: модели неизменяемы, поэтому правка всегда
+  /// даёт новый объект, а неизменённые остаются теми же.
+  bool _sameSnapshot(CatalogData a, CatalogData b) {
+    bool same<T>(List<T> first, List<T> second) {
+      if (first.length != second.length) {
+        return false;
+      }
+      for (int i = 0; i < first.length; i++) {
+        if (!identical(first[i], second[i])) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    return same(a.anchors, b.anchors) &&
+        same(a.boxes, b.boxes) &&
+        same(a.items, b.items) &&
+        same(a.tagTypes, b.tagTypes) &&
+        same(a.tags, b.tags);
+  }
+
+  /// Возвращает в текущий каталог только то, что изменило действие.
+  ///
+  /// Правки других сущностей, сделанные после него, сохраняются.
+  void _restoreSnapshot(CatalogData before, CatalogData after) {
+    _restoreList<Anchor>(
+      _anchors,
+      before.anchors,
+      after.anchors,
+      (Anchor anchor) => anchor.id,
+    );
+    _restoreList<Box>(_boxes, before.boxes, after.boxes, (Box box) => box.id);
+    _restoreList<Item>(
+      _items,
+      before.items,
+      after.items,
+      (Item item) => item.id,
+    );
+    _restoreList<TagType>(
+      _tagTypes,
+      before.tagTypes,
+      after.tagTypes,
+      (TagType type) => type.id,
+    );
+    _restoreList<Tag>(_tags, before.tags, after.tags, (Tag tag) => tag.id);
+  }
+
+  /// Откатывает одну коллекцию: убирает добавленное действием и возвращает
+  /// изменённое или удалённое на прежние места.
+  void _restoreList<T>(
+    List<T> target,
+    List<T> before,
+    List<T> after,
+    String Function(T value) idOf,
+  ) {
+    final Set<String> beforeIds = <String>{
+      for (final T value in before) idOf(value),
+    };
+    for (final T value in after) {
+      final String id = idOf(value);
+      if (!beforeIds.contains(id)) {
+        target.removeWhere((T item) => idOf(item) == id);
+      }
+    }
+    final Map<String, T> afterById = <String, T>{
+      for (final T value in after) idOf(value): value,
+    };
+    for (int index = 0; index < before.length; index++) {
+      final T old = before[index];
+      final String id = idOf(old);
+      final T? currentAfter = afterById[id];
+      if (currentAfter == null) {
+        if (!target.any((T item) => idOf(item) == id)) {
+          final int insertAt = index < target.length ? index : target.length;
+          target.insert(insertAt, old);
+        }
+      } else if (!identical(old, currentAfter)) {
+        final int currentIndex = target.indexWhere(
+          (T item) => idOf(item) == id,
+        );
+        if (currentIndex == -1) {
+          final int insertAt = index < target.length ? index : target.length;
+          target.insert(insertAt, old);
+        } else {
+          target[currentIndex] = old;
+        }
+      }
+    }
+  }
 
   /// Каждое изменение уведомляет слушателей и ставит снимок в очередь записи.
   ///
@@ -246,16 +365,18 @@ class CatalogStore extends ChangeNotifier {
   ///
   /// Связанные коробки остаются, но без якоря; вещи, привязанные прямо
   /// к якорю, тоже теряют привязку. Из соседей других якорей он убирается.
-  void removeAnchor(String id) {
+  CatalogUndo? removeAnchor(String id) {
     final Anchor? anchor = anchorById(id);
     if (anchor == null) {
-      return;
+      return null;
     }
+    final CatalogData before = snapshot();
     _anchors.removeWhere((Anchor a) => a.id == id);
     final DateTime now = DateTime.now();
     _dropAnchorNeighbors(id, now);
     _detachAnchorLinks(id, now);
     notifyListeners();
+    return _recordUndo(before);
   }
 
   /// Превращает якорь в коробку с тем же идентификатором и NFC-кодом.
@@ -521,32 +642,39 @@ class CatalogStore extends ChangeNotifier {
 
   /// Удаляет коробку. Вещи остаются без коробки, но сохраняют её якорь как
   /// ручной — «удержать хоть что-то» (FR-169).
-  void removeBox(String id) {
+  CatalogUndo? removeBox(String id) {
     final Box? box = boxById(id);
     if (box == null) {
-      return;
+      return null;
     }
+    final CatalogData before = snapshot();
     final String? preservedAnchorId = _liveAnchorOfBox(id);
     _boxes.removeWhere((Box b) => b.id == id);
     _detachBoxLinks(id, DateTime.now(), preservedAnchorId: preservedAnchorId);
     notifyListeners();
+    return _recordUndo(before);
   }
 
   /// Устанавливает якорь коробки. `null` — «Без якоря».
   ///
   /// Вещи, лежащие в коробке, показывают новый якорь как вычисляемый:
   /// отдельной записи у вещи нет.
-  void setBoxAnchor(String boxId, String? anchorId) {
+  CatalogUndo? setBoxAnchor(String boxId, String? anchorId) {
     _requireAnchor(anchorId);
     final int index = _boxes.indexWhere((Box b) => b.id == boxId);
     if (index == -1) {
       throw StateError('Коробка $boxId не найдена');
     }
+    if (_boxes[index].anchorId == anchorId) {
+      return null;
+    }
+    final CatalogData before = snapshot();
     _boxes[index] = _boxes[index].copyWith(
       anchorId: anchorId,
       clearAnchor: anchorId == null,
     );
     notifyListeners();
+    return _recordUndo(before);
   }
 
   /// Коробки якоря по NFC-коду; коробки без метки идут в конце.
@@ -651,7 +779,7 @@ class CatalogStore extends ChangeNotifier {
   /// При выборе коробки ручной якорь снимается: якорь вещи теперь берётся из
   /// коробки. `null` — «Без коробки»: коробка снимается, а её якорь
   /// сохраняется у вещи как ручной.
-  void setItemBox(String itemId, String? boxId) {
+  CatalogUndo? setItemBox(String itemId, String? boxId) {
     _requireBox(boxId);
     final int index = _items.indexWhere((Item i) => i.id == itemId);
     if (index == -1) {
@@ -659,20 +787,28 @@ class CatalogStore extends ChangeNotifier {
     }
     final Item current = _items[index];
     if (boxId != null) {
-      _items[index] = current.copyWith(boxId: boxId, clearAnchor: true);
+      if (current.boxId == boxId && current.anchorId == null) {
+        return null;
+      }
+      return _replaceItemForUndo(
+        index,
+        current.copyWith(boxId: boxId, clearAnchor: true),
+      );
     } else {
       final String? oldBoxId = current.boxId;
       if (oldBoxId == null) {
-        return;
+        return null;
       }
       final String? boxAnchorId = _liveAnchorOfBox(oldBoxId);
-      _items[index] = current.copyWith(
-        clearBox: true,
-        anchorId: boxAnchorId,
-        clearAnchor: boxAnchorId == null,
+      return _replaceItemForUndo(
+        index,
+        current.copyWith(
+          clearBox: true,
+          anchorId: boxAnchorId,
+          clearAnchor: boxAnchorId == null,
+        ),
       );
     }
-    notifyListeners();
   }
 
   /// Якорь коробки, если он задан и существует; иначе `null`.
@@ -687,7 +823,7 @@ class CatalogStore extends ChangeNotifier {
   /// остаётся. Если у коробки якоря нет, якорь записывается коробке, а вещь
   /// остаётся в ней (FR-173). Иначе коробка снимается, а якорь записывается
   /// как ручной. `null` — «Без якоря»: коробка и ручной якорь снимаются.
-  void setItemAnchor(String itemId, String? anchorId) {
+  CatalogUndo? setItemAnchor(String itemId, String? anchorId) {
     _requireAnchor(anchorId);
     final int index = _items.indexWhere((Item i) => i.id == itemId);
     if (index == -1) {
@@ -695,29 +831,45 @@ class CatalogStore extends ChangeNotifier {
     }
     final Item current = _items[index];
     if (anchorId == null) {
-      _items[index] = current.copyWith(
-        clearAnchor: true,
-        clearBox: current.boxId != null,
+      if (current.boxId == null && current.anchorId == null) {
+        return null;
+      }
+      return _replaceItemForUndo(
+        index,
+        current.copyWith(clearAnchor: true, clearBox: current.boxId != null),
       );
-    } else if (current.boxId != null) {
+    }
+    if (current.boxId != null) {
       final Box? box = boxById(current.boxId!);
       if (box == null) {
-        _items[index] = current.copyWith(anchorId: anchorId, clearBox: true);
-      } else if (box.anchorId == anchorId) {
-        return;
-      } else if (box.anchorId == null) {
-        setBoxAnchor(box.id, anchorId);
-        return;
-      } else {
-        _items[index] = current.copyWith(anchorId: anchorId, clearBox: true);
+        return _replaceItemForUndo(
+          index,
+          current.copyWith(anchorId: anchorId, clearBox: true),
+        );
       }
-    } else {
-      if (current.anchorId == anchorId) {
-        return;
+      if (box.anchorId == anchorId) {
+        return null;
       }
-      _items[index] = current.copyWith(anchorId: anchorId);
+      if (box.anchorId == null) {
+        return setBoxAnchor(box.id, anchorId);
+      }
+      return _replaceItemForUndo(
+        index,
+        current.copyWith(anchorId: anchorId, clearBox: true),
+      );
     }
+    if (current.anchorId == anchorId) {
+      return null;
+    }
+    return _replaceItemForUndo(index, current.copyWith(anchorId: anchorId));
+  }
+
+  /// Заменяет вещь в списке и возвращает отмену этой правки (FR-32).
+  CatalogUndo? _replaceItemForUndo(int index, Item updated) {
+    final CatalogData before = snapshot();
+    _items[index] = updated;
     notifyListeners();
+    return _recordUndo(before);
   }
 
   /// Привязывает вещь по UID отсканированной метки.
@@ -725,24 +877,27 @@ class CatalogStore extends ChangeNotifier {
   /// Работает без подтверждений. Метка коробки привязывает вещь к коробке,
   /// метка якоря — к якорю; привязка, которая была, затирается. Якорь,
   /// совпадающий с якорем коробки, оставляет коробку (FR-106).
-  void bindItemByNfcUid(String itemId, String uid) {
+  CatalogUndo? bindItemByNfcUid(String itemId, String uid) {
     final String cleanUid = uid.trim();
     final Box? box = boxByNfcUid(cleanUid);
     if (box != null) {
-      setItemBox(itemId, box.id);
-      return;
+      return setItemBox(itemId, box.id);
     }
     final Anchor? anchor = anchorByNfcUid(cleanUid);
     if (anchor != null) {
-      setItemAnchor(itemId, anchor.id);
-      return;
+      return setItemAnchor(itemId, anchor.id);
     }
     throw StateError('Метка $cleanUid не найдена');
   }
 
-  void removeItem(String id) {
+  CatalogUndo? removeItem(String id) {
+    if (itemById(id) == null) {
+      return null;
+    }
+    final CatalogData before = snapshot();
     _items.removeWhere((Item item) => item.id == id);
     notifyListeners();
+    return _recordUndo(before);
   }
 
   /// Вещи в коробке. `null` — вещи без коробки.
@@ -792,19 +947,16 @@ class CatalogStore extends ChangeNotifier {
   ///
   /// Удаление каскадное: коробки теряют якорь, вещи — коробку, сама сущность
   /// исчезает. Ошибки здесь не ожидаются, кроме неизвестного идентификатора.
-  void removeEntity(String id) {
+  CatalogUndo? removeEntity(String id) {
     final Entity? entity = entityById(id);
     if (entity == null) {
       throw StateError('Сущность $id не найдена');
     }
-    switch (entity.kind) {
-      case EntityKind.anchor:
-        removeAnchor(id);
-      case EntityKind.box:
-        removeBox(id);
-      case EntityKind.item:
-        removeItem(id);
-    }
+    return switch (entity.kind) {
+      EntityKind.anchor => removeAnchor(id),
+      EntityKind.box => removeBox(id),
+      EntityKind.item => removeItem(id),
+    };
   }
 
   /// Обновляет сущность любого типа: наименование, описание, фотографии.
@@ -1011,13 +1163,18 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Удаляет фотографию. Главной становится первая оставшаяся.
-  void removePhoto(String entityId, String photoId) {
+  CatalogUndo? removePhoto(String entityId, String photoId) {
     final Entity entity = _requireEntity(entityId);
+    if (!entity.photos.any((ItemPhoto p) => p.id == photoId)) {
+      return null;
+    }
+    final CatalogData before = snapshot();
     final List<ItemPhoto> photos = entity.photos
         .where((ItemPhoto p) => p.id != photoId)
         .toList(growable: false);
     _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
+    return _recordUndo(before);
   }
 
   /// Делает фотографию главной: перемещает её в начало массива.
@@ -1150,7 +1307,8 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Удаляет вид тегов вместе с его значениями; значения снимаются с вещей.
-  void removeTagType(String id) {
+  CatalogUndo? removeTagType(String id) {
+    final CatalogData before = snapshot();
     final Set<String> removedTagIds = _tags
         .where((Tag tag) => tag.tagTypeId == id)
         .map((Tag tag) => tag.id)
@@ -1159,6 +1317,7 @@ class CatalogStore extends ChangeNotifier {
     _tags.removeWhere((Tag tag) => tag.tagTypeId == id);
     _stripTagsFromItems(removedTagIds);
     notifyListeners();
+    return _recordUndo(before);
   }
 
   TagType? tagTypeById(String id) {
@@ -1224,10 +1383,12 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Удаляет тег и снимает его со всех вещей.
-  void removeTag(String id) {
+  CatalogUndo? removeTag(String id) {
+    final CatalogData before = snapshot();
     _tags.removeWhere((Tag tag) => tag.id == id);
     _stripTagsFromItems(<String>{id});
     notifyListeners();
+    return _recordUndo(before);
   }
 
   Tag? catalogTagById(String id) {

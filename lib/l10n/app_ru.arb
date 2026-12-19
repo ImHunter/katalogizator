@@ -44,10 +44,12 @@
     "photoComingSoon":  "Работа с фото появится позже",
     "photoDelete":  "Удалить фото",
     "photoDeleteTitle":  "Удалить фото?",
-    "photoDeleteMessage":  "Фото будет удалено безвозвратно.",
+    "photoDeleteMessage":  "Фото будет удалено.",
     "entityOpenCard":  "Открыть карточку",
     "entityOpenCatalog":  "Открыть каталог",
     "entityDeleted":  "Удалено",
+    "quickScanBound":  "Привязка изменена",
+    "undo":  "Отменить",
     "entityNoAnchor":  "Без якоря",
     "anchorNeighbors":  "Соседей: {count}",
     "entityToBox":  "Сделать коробкой",
@@ -66,7 +68,7 @@
     "tagIsAnchor":  "Это якорь",
     "tagSkip":  "Пропустить",
     "deleteTitle":  "Удалить?",
-    "deleteMessage":  "Удалить «{name}»? Отменить это будет нельзя.",
+    "deleteMessage":  "Удалить «{name}»?",
     "@deleteMessage":  {
                            "description":  "Подтверждение удаления сущности.",
                            "placeholders":  {

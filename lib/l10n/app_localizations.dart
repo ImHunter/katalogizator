@@ -362,7 +362,7 @@ abstract class AppLocalizations {
   /// No description provided for @photoDeleteMessage.
   ///
   /// In en, this message translates to:
-  /// **'The photo will be deleted permanently.'**
+  /// **'The photo will be deleted.'**
   String get photoDeleteMessage;
 
   /// No description provided for @entityOpenCard.
@@ -382,6 +382,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted'**
   String get entityDeleted;
+
+  /// Snackbar after a quick field scan changes the binding.
+  ///
+  /// In en, this message translates to:
+  /// **'Binding changed'**
+  String get quickScanBound;
+
+  /// Button in the snackbar that undoes the last destructive action.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
 
   /// No description provided for @entityNoAnchor.
   ///
@@ -494,7 +506,7 @@ abstract class AppLocalizations {
   /// Entity deletion confirmation.
   ///
   /// In en, this message translates to:
-  /// **'Delete \"{name}\"? This can\'t be undone.'**
+  /// **'Delete \"{name}\"?'**
   String deleteMessage(String name);
 
   /// No description provided for @deleteConfirm.

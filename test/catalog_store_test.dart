@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/catalog_undo.dart';
+import 'package:katalogizator/data/db/catalog_persistence.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/item.dart';
@@ -1140,6 +1142,233 @@ void main() {
       expect(issues, isNotEmpty);
       expect(store.items.single.tagIds, isEmpty);
       expect(store.tags, isEmpty);
+    });
+  });
+
+  group('отмена действий (FR-32)', () {
+    test('удаление вещи отменяется с фото, тегами и привязкой', () {
+      final CatalogStore store = CatalogStore();
+      final TagType type = store.addTagType('Сезон');
+      final Tag tag = store.addTag(tagTypeId: type.id, name: 'Зима');
+      final Box box = store.addBox(name: 'Коробка', nfcUid: 'B-1');
+      final Item item = store.addItem(
+        name: 'Кроссовки',
+        boxId: box.id,
+        tagIds: <String>[tag.id],
+      );
+      store.addPhoto(item.id, path: 'photos/a.jpg', caption: 'фото');
+
+      final CatalogUndo? undo = store.removeItem(item.id);
+      expect(store.itemById(item.id), isNull);
+
+      expect(undo, isNotNull);
+      expect(undo!.undo(), isTrue);
+
+      final Item restored = store.itemById(item.id)!;
+      expect(restored.boxId, box.id);
+      expect(restored.tagIds, <String>[tag.id]);
+      expect(restored.photos.single.path, 'photos/a.jpg');
+      expect(restored.photos.single.caption, 'фото');
+      expect(store.itemsInBox(box.id), hasLength(1));
+    });
+
+    test('отмена удаления якоря возвращает соседей и связи', () {
+      final CatalogStore store = _storeWithAnchors();
+      final Anchor first = store.anchors.first;
+      final Anchor second = store.anchors.last;
+      store.setNeighbors(first.id, <String>[second.id]);
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: first.id,
+      );
+      final Item itemInBox = store.addItem(name: 'В коробке', boxId: box.id);
+      final Item itemOnAnchor = store.addItem(
+        name: 'На якоре',
+        anchorId: first.id,
+      );
+
+      final CatalogUndo? undo = store.removeAnchor(first.id);
+      expect(store.anchorById(first.id), isNull);
+      expect(store.anchorById(second.id)!.neighborIds, isEmpty);
+      expect(store.boxById(box.id)!.anchorId, isNull);
+      expect(store.itemById(itemOnAnchor.id)!.anchorId, isNull);
+
+      undo!.undo();
+
+      expect(store.anchorById(first.id), isNotNull);
+      expect(store.anchorById(second.id)!.neighborIds, contains(first.id));
+      expect(store.anchorById(first.id)!.neighborIds, contains(second.id));
+      expect(store.boxById(box.id)!.anchorId, first.id);
+      expect(store.itemById(itemOnAnchor.id)!.anchorId, first.id);
+      expect(store.itemById(itemInBox.id)!.boxId, box.id);
+    });
+
+    test('отмена удаления коробки возвращает вещи и якорь', () {
+      final CatalogStore store = CatalogStore();
+      final Anchor anchor = store.addAnchor(name: 'Якорь', nfcUid: 'G-1');
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
+      final Item item = store.addItem(name: 'Кеды', boxId: box.id);
+
+      final CatalogUndo? undo = store.removeBox(box.id);
+      expect(store.itemById(item.id)!.boxId, isNull);
+      expect(store.itemById(item.id)!.anchorId, anchor.id);
+
+      undo!.undo();
+
+      expect(store.boxById(box.id), isNotNull);
+      expect(store.boxById(box.id)!.anchorId, anchor.id);
+      expect(store.itemById(item.id)!.boxId, box.id);
+      expect(store.itemById(item.id)!.anchorId, isNull);
+    });
+
+    test('отмена удаления тега возвращает его на вещи', () {
+      final CatalogStore store = CatalogStore();
+      final TagType type = store.addTagType('Сезон');
+      final Tag winter = store.addTag(tagTypeId: type.id, name: 'Зима');
+      final Item item = store.addItem(
+        name: 'Кеды',
+        tagIds: <String>[winter.id],
+      );
+
+      final CatalogUndo? undo = store.removeTag(winter.id);
+      expect(store.itemById(item.id)!.tagIds, isEmpty);
+
+      undo!.undo();
+
+      expect(store.catalogTagById(winter.id), isNotNull);
+      expect(store.itemById(item.id)!.tagIds, <String>[winter.id]);
+    });
+
+    test('отмена удаления вида возвращает вид, теги и привязки', () {
+      final CatalogStore store = CatalogStore();
+      final TagType season = store.addTagType('Сезон');
+      final Tag winter = store.addTag(tagTypeId: season.id, name: 'Зима');
+      final Tag summer = store.addTag(tagTypeId: season.id, name: 'Лето');
+      final TagType owner = store.addTagType('Владелец');
+      final Tag sveta = store.addTag(tagTypeId: owner.id, name: 'Света');
+      final Item item = store.addItem(
+        name: 'Кеды',
+        tagIds: <String>[winter.id, sveta.id],
+      );
+
+      final CatalogUndo? undo = store.removeTagType(season.id);
+      expect(store.tagTypeById(season.id), isNull);
+      expect(store.catalogTagById(winter.id), isNull);
+      expect(store.catalogTagById(summer.id), isNull);
+      expect(store.itemById(item.id)!.tagIds, <String>[sveta.id]);
+
+      undo!.undo();
+
+      expect(store.tagTypeById(season.id), isNotNull);
+      expect(store.catalogTagById(winter.id), isNotNull);
+      expect(store.catalogTagById(summer.id), isNotNull);
+      expect(store.catalogTagById(sveta.id), isNotNull);
+      expect(store.itemById(item.id)!.tagIds, <String>[winter.id, sveta.id]);
+    });
+
+    test('отмена удаления фото возвращает его в ту же позицию', () {
+      final CatalogStore store = CatalogStore();
+      final Anchor anchor = store.addAnchor(name: 'Якорь', nfcUid: 'G-1');
+      store.addPhoto(anchor.id, path: 'photos/a.jpg');
+      store.addPhoto(anchor.id, path: 'photos/b.jpg');
+      final ItemPhoto first = store.anchorById(anchor.id)!.photos.first;
+
+      final CatalogUndo? undo = store.removePhoto(anchor.id, first.id);
+      expect(
+        store.anchorById(anchor.id)!.photos.map((ItemPhoto p) => p.path),
+        <String>['photos/b.jpg'],
+      );
+
+      undo!.undo();
+
+      expect(
+        store.anchorById(anchor.id)!.photos.map((ItemPhoto p) => p.path),
+        <String>['photos/a.jpg', 'photos/b.jpg'],
+      );
+    });
+
+    test('отмена быстрой привязки возвращает прежнюю коробку', () {
+      final CatalogStore store = CatalogStore();
+      final Anchor anchor = store.addAnchor(name: 'Якорь', nfcUid: 'G-1');
+      final Box first = store.addBox(
+        name: 'Первая',
+        nfcUid: 'B-1',
+        anchorId: anchor.id,
+      );
+      final Box second = store.addBox(
+        name: 'Вторая',
+        nfcUid: 'B-2',
+        anchorId: anchor.id,
+      );
+      final Item item = store.addItem(name: 'Кеды', boxId: first.id);
+
+      final CatalogUndo? undo = store.setItemBox(item.id, second.id);
+      expect(store.itemById(item.id)!.boxId, second.id);
+
+      undo!.undo();
+
+      expect(store.itemById(item.id)!.boxId, first.id);
+      expect(store.itemById(item.id)!.anchorId, isNull);
+    });
+
+    test('отмена привязки якоря к коробке без якоря снимает его', () {
+      final CatalogStore store = CatalogStore();
+      final Anchor anchor = store.addAnchor(name: 'Якорь', nfcUid: 'G-1');
+      final Box box = store.addBox(name: 'Коробка', nfcUid: 'B-1');
+      final Item item = store.addItem(name: 'Кеды', boxId: box.id);
+
+      final CatalogUndo? undo = store.setItemAnchor(item.id, anchor.id);
+      expect(store.boxById(box.id)!.anchorId, anchor.id);
+
+      undo!.undo();
+
+      expect(store.boxById(box.id)!.anchorId, isNull);
+      expect(store.itemById(item.id)!.boxId, box.id);
+      expect(store.itemById(item.id)!.anchorId, isNull);
+    });
+
+    test('отмена не откатывает посторонние правки', () {
+      final CatalogStore store = CatalogStore();
+      final Box box = store.addBox(name: 'Коробка', nfcUid: 'B-1');
+      final Item item = store.addItem(name: 'Кеды', boxId: box.id);
+
+      final CatalogUndo? undo = store.removeItem(item.id);
+      final Box later = store.addBox(name: 'Позже', nfcUid: 'B-2');
+
+      undo!.undo();
+
+      expect(store.itemById(item.id), isNotNull);
+      expect(store.boxById(later.id), isNotNull);
+    });
+
+    test('пустая операция не даёт отмены, повторная отмена не работает', () {
+      final CatalogStore store = CatalogStore();
+      final Box box = store.addBox(name: 'Коробка', nfcUid: 'B-1');
+      final Item item = store.addItem(name: 'Кеды', boxId: box.id);
+
+      expect(store.setItemBox(item.id, box.id), isNull);
+      expect(store.removeItem('нет-такой'), isNull);
+
+      final CatalogUndo? undo = store.removeItem(item.id);
+      expect(undo!.undo(), isTrue);
+      expect(undo.undo(), isFalse);
+      expect(store.itemById(item.id), isNotNull);
+    });
+
+    test('отмена не действует после замены каталога', () async {
+      final CatalogStore store = CatalogStore();
+      final Item item = store.addItem(name: 'Кеды');
+      final CatalogUndo? undo = store.removeItem(item.id);
+
+      await store.replaceAll(const CatalogData());
+
+      expect(undo!.undo(), isFalse);
+      expect(store.itemById(item.id), isNull);
     });
   });
 }

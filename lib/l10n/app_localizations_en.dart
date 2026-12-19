@@ -145,7 +145,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoDeleteTitle => 'Delete photo?';
 
   @override
-  String get photoDeleteMessage => 'The photo will be deleted permanently.';
+  String get photoDeleteMessage => 'The photo will be deleted.';
 
   @override
   String get entityOpenCard => 'Open card';
@@ -155,6 +155,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get entityDeleted => 'Deleted';
+
+  @override
+  String get quickScanBound => 'Binding changed';
+
+  @override
+  String get undo => 'Undo';
 
   @override
   String get entityNoAnchor => 'No anchor';
@@ -216,7 +222,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteMessage(String name) {
-    return 'Delete \"$name\"? This can\'t be undone.';
+    return 'Delete \"$name\"?';
   }
 
   @override

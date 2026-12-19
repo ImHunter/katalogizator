@@ -1,3 +1,4 @@
+import '../catalog_undo.dart';
 import '../models/anchor.dart';
 import '../models/box.dart';
 import '../models/entity.dart';
@@ -113,7 +114,10 @@ final class QuickScanMissOutcome extends ScanOutcome {
 
 /// Быстрый скан поля получил подходящую метку и применил её.
 final class QuickScanSuccessOutcome extends ScanOutcome {
-  const QuickScanSuccessOutcome(this.mode);
+  const QuickScanSuccessOutcome(this.mode, {this.undo});
 
   final QuickScanMode mode;
+
+  /// Отмена изменения привязки; `null` — привязка не изменилась.
+  final CatalogUndo? undo;
 }
