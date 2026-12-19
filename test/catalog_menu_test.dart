@@ -179,6 +179,18 @@ void main() {
     expect(find.text('Кроссовки синие'), findsOneWidget);
   });
 
+  testWidgets('поиск находит вещь по названию коробки', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_wrap(store, controller));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'зимн');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Кроссовки'), findsOneWidget);
+  });
+
   testWidgets('коробку из меню можно удалить после подтверждения', (
     WidgetTester tester,
   ) async {

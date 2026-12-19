@@ -1203,12 +1203,14 @@ class CatalogStore extends ChangeNotifier {
   static String _searchKey(String value) =>
       value.toLowerCase().replaceAll('ё', 'е');
 
-  /// Поиск по каталогу: нечёткий по названию и по тегам.
+  /// Поиск по каталогу: нечёткий по слогам и по тегам.
   ///
   /// Запрос делится на слоги по пробелам. Вещи, где нашлись все слоги, идут
   /// первыми; дальше — группы по одному слогу в алфавитном порядке слогов.
-  /// Внутри группы — по алфавиту названий. Если переданы теги, вещь должна
-  /// содержать хотя бы один из них; по числу совпадений теги не ранжируются.
+  /// Слоги ищутся в названии и описании вещи, названии её коробки и якоря
+  /// (для вещи в коробке — якоря коробки) и названиях её тегов. Внутри группы —
+  /// по алфавиту названий. Если переданы теги, вещь должна содержать хотя бы
+  /// один из них; по числу совпадений теги не ранжируются.
   List<Item> searchItemsRanked(
     String query, {
     List<String> tagIds = const <String>[],
@@ -1236,9 +1238,10 @@ class CatalogStore extends ChangeNotifier {
 
     final Map<String, List<Item>> groups = <String, List<Item>>{};
     for (final Item item in candidates) {
-      final String name = _searchKey(item.name);
+      final String searchText = _searchTextOf(item);
       final List<String> matched =
-          tokens.where((String token) => name.contains(token)).toList()..sort();
+          tokens.where((String token) => searchText.contains(token)).toList()
+            ..sort();
       if (matched.isEmpty) {
         continue;
       }
@@ -1258,6 +1261,27 @@ class CatalogStore extends ChangeNotifier {
       result.addAll(group);
     }
     return List<Item>.unmodifiable(result);
+  }
+
+  /// Текст вещи для поиска по всем полям (FR-177).
+  String _searchTextOf(Item item) {
+    final List<String> parts = <String>[item.name, item.description];
+    final Box? box = item.boxId == null ? null : boxById(item.boxId!);
+    if (box != null) {
+      parts.add(box.name);
+    }
+    final String? anchorId = box != null ? box.anchorId : item.anchorId;
+    final Anchor? anchor = anchorId == null ? null : anchorById(anchorId);
+    if (anchor != null) {
+      parts.add(anchor.name);
+    }
+    for (final String tagId in item.tagIds) {
+      final Tag? tag = catalogTagById(tagId);
+      if (tag != null) {
+        parts.add(tag.name);
+      }
+    }
+    return _searchKey(parts.join(' '));
   }
 
   /// Простой поиск по названию — обёртка над ранжированным.

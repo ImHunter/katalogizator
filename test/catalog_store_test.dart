@@ -698,6 +698,64 @@ void main() {
     });
   });
 
+  group('поиск шире названия (FR-177)', () {
+    test('находит вещь по описанию', () {
+      final CatalogStore store = CatalogStore();
+      store.addItem(name: 'Кроссовки', description: 'Белые, для бега');
+      store.addItem(name: 'Ботинки');
+
+      expect(store.searchItems('бег').single.name, 'Кроссовки');
+    });
+
+    test('находит вещь по названию коробки', () {
+      final CatalogStore store = CatalogStore();
+      final Box box = store.addBox(name: 'Зимняя обувь', nfcUid: 'B-1');
+      store.addItem(name: 'Кроссовки', boxId: box.id);
+      store.addItem(name: 'Кеды');
+
+      expect(store.searchItems('зимн').single.name, 'Кроссовки');
+    });
+
+    test('находит вещь по ручному якорю и по якорю коробки', () {
+      final CatalogStore store = CatalogStore();
+      final Anchor left = store.addAnchor(name: 'Левый отсек', nfcUid: 'A-1');
+      final Anchor right = store.addAnchor(name: 'Правый отсек', nfcUid: 'A-2');
+      final Box box = store.addBox(
+        name: 'Коробка',
+        nfcUid: 'B-1',
+        anchorId: left.id,
+      );
+      store.addItem(name: 'Кеды в коробке', boxId: box.id);
+      store.addItem(name: 'Ботинки на якоре', anchorId: right.id);
+
+      expect(store.searchItems('лев').single.name, 'Кеды в коробке');
+      expect(store.searchItems('прав').single.name, 'Ботинки на якоре');
+    });
+
+    test('находит вещь по названию тега', () {
+      final CatalogStore store = CatalogStore();
+      final TagType type = store.addTagType('Сезон');
+      final Tag summer = store.addTag(tagTypeId: type.id, name: 'Летняя');
+      store.addItem(name: 'Босоножки', tagIds: <String>[summer.id]);
+      store.addItem(name: 'Сапоги');
+
+      expect(store.searchItems('летн').single.name, 'Босоножки');
+    });
+
+    test('слоги из разных полей складываются в общий набор', () {
+      final CatalogStore store = CatalogStore();
+      final Box winter = store.addBox(name: 'Зимняя обувь', nfcUid: 'B-1');
+      final Box summer = store.addBox(name: 'Летняя обувь', nfcUid: 'B-2');
+      store.addItem(name: 'Кроссовки', boxId: winter.id);
+      store.addItem(name: 'Кроссовки', boxId: summer.id);
+
+      expect(
+        store.searchItemsRanked('зим кросс').map((Item item) => item.boxId),
+        <String?>[winter.id, summer.id],
+      );
+    });
+  });
+
   group('фотографии', () {
     late CatalogStore store;
     late Item item;
