@@ -1118,5 +1118,28 @@ void main() {
       expect(issues, isNotEmpty);
       expect(store.items.single.photos, isEmpty);
     });
+
+    test('тег с несуществующим видом снимается с вещи', () {
+      final CatalogStore store = CatalogStore(
+        items: <Item>[
+          _item('i1', tagIds: const <String>['t1']),
+        ],
+        tags: <Tag>[
+          Tag(
+            id: 't1',
+            tagTypeId: 'нет-такого',
+            name: 'Битый',
+            createdAt: _moment(),
+            updatedAt: _moment(),
+          ),
+        ],
+      );
+
+      final List<String> issues = store.repairIntegrity();
+
+      expect(issues, isNotEmpty);
+      expect(store.items.single.tagIds, isEmpty);
+      expect(store.tags, isEmpty);
+    });
   });
 }

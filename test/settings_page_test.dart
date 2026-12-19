@@ -160,13 +160,18 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.dragUntilVisible(
-      find.text('Отклик сканов'),
+      find.text('Сканирование'),
       find.byType(ListView),
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
-
     expect(find.text('Сканирование'), findsOneWidget);
+    await tester.dragUntilVisible(
+      find.text('Отклик сканов'),
+      find.byType(ListView),
+      const Offset(0, -100),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Отклик сканов'), findsOneWidget);
   });
 

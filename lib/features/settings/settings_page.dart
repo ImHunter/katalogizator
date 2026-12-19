@@ -8,6 +8,8 @@ import '../../core/storage/app_storage.dart';
 import '../../data/catalog_store.dart';
 import '../../data/photo_converter.dart';
 import '../../l10n/app_localizations.dart';
+import 'backup_controller.dart';
+import 'backup_ui.dart';
 
 /// Версия показывается в разделе «О программе».
 const String kAppVersion = '1.0.0';
@@ -45,6 +47,14 @@ class SettingsPage extends StatelessWidget {
     // Диалог закрывается только после отчёта (системной «назад» во время
     // конвертации он не закрывается), поэтому режим переключаем всегда.
     settings.selectPhotoStorage(mode);
+  }
+
+  Future<void> _exportBackup(BuildContext context) {
+    return runBackupExport(context, context.read<BackupController>());
+  }
+
+  Future<void> _importBackup(BuildContext context) {
+    return runBackupImport(context, context.read<BackupController>());
   }
 
   @override
@@ -119,6 +129,22 @@ class SettingsPage extends StatelessWidget {
               l10n.photoStorageNote,
               style: Theme.of(context).textTheme.bodySmall,
             ),
+          ),
+          const Divider(height: 32),
+          _SectionHeader(title: l10n.backupSection),
+          ListTile(
+            key: const ValueKey<String>('backup-export'),
+            leading: const Icon(Icons.upload_file_outlined),
+            title: Text(l10n.backupExportTitle),
+            subtitle: Text(l10n.backupExportSubtitle),
+            onTap: () => _exportBackup(context),
+          ),
+          ListTile(
+            key: const ValueKey<String>('backup-import'),
+            leading: const Icon(Icons.file_download_outlined),
+            title: Text(l10n.backupImportTitle),
+            subtitle: Text(l10n.backupImportSubtitle),
+            onTap: () => _importBackup(context),
           ),
           const Divider(height: 32),
           _SectionHeader(title: l10n.aboutSection),
@@ -269,7 +295,7 @@ class _PhotoConversionDialogState extends State<_PhotoConversionDialog> {
           if (result != null)
             TextButton(
               onPressed: () => Navigator.of(context).pop(result),
-              child: Text(l10n.photoConversionClose),
+              child: Text(l10n.close),
             ),
         ],
       ),

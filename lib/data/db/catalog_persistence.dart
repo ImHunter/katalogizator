@@ -24,6 +24,19 @@ class CatalogData {
   final List<models.Item> items;
   final List<models.TagType> tagTypes;
   final List<models.Tag> tags;
+
+  /// Сколько всего фотографий у якорей, коробок и вещей снимка.
+  int get photoCount {
+    int count = 0;
+    for (final models.Entity entity in <models.Entity>[
+      ...anchors,
+      ...boxes,
+      ...items,
+    ]) {
+      count += entity.photos.length;
+    }
+    return count;
+  }
 }
 
 /// Сохранение каталога в SQLite.

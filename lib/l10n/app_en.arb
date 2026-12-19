@@ -171,7 +171,7 @@
     "photoConversionErrorEncode":  "couldn\u0027t read or compress the file",
     "photoConversionErrorWrite":  "couldn\u0027t write the file",
     "photoConversionErrorOther":  "conversion error",
-    "photoConversionClose":  "Close",
+    "close":  "Close",
     "photoSourceCamera":  "Camera",
     "photoSourceGallery":  "Gallery",
     "photoAdd":  "Add photo",
@@ -330,5 +330,195 @@
                                                                   }
                                                      }
                                 },
-    "neighborsDeleteConfirm":  "Remove"
+    "neighborsDeleteConfirm":  "Remove",
+    "backupSection":  "Backup",
+    "@backupSection":  {
+                           "description":  "Section header for catalog backup actions on the settings screen."
+                       },
+    "backupExportTitle":  "Export catalog",
+    "@backupExportTitle":  {
+                               "description":  "Action that creates a ZIP backup and opens the share sheet."
+                           },
+    "backupExportSubtitle":  "Save data and photos to a ZIP archive",
+    "@backupExportSubtitle":  {
+                                  "description":  "Explanation of the export action."
+                              },
+    "backupImportTitle":  "Import catalog",
+    "@backupImportTitle":  {
+                               "description":  "Action that picks a ZIP backup and replaces the catalog."
+                           },
+    "backupImportSubtitle":  "Replace the current catalog from a ZIP archive",
+    "@backupImportSubtitle":  {
+                                  "description":  "Explanation of the import action."
+                              },
+    "backupExportPreparing":  "Preparing archive…",
+    "@backupExportPreparing":  {
+                                   "description":  "Progress text while the backup archive is being built."
+                               },
+    "backupExportProgress":  "Photos: {done} of {total}",
+    "@backupExportProgress":  {
+                                  "description":  "Progress of adding photos to the archive.",
+                                  "placeholders":  {
+                                                       "done":  {
+                                                                    "type":  "int"
+                                                                },
+                                                       "total":  {
+                                                                     "type":  "int"
+                                                                 }
+                                                   }
+                              },
+    "backupExportSummary":  "Archive ready. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.",
+    "@backupExportSummary":  {
+                                 "description":  "Summary shown after the backup archive is handed to the share sheet.",
+                                 "placeholders":  {
+                                                      "anchors":  {
+                                                                      "type":  "int"
+                                                                  },
+                                                      "boxes":  {
+                                                                    "type":  "int"
+                                                                },
+                                                      "items":  {
+                                                                    "type":  "int"
+                                                                },
+                                                      "photos":  {
+                                                                     "type":  "int"
+                                                                 }
+                                                  }
+                             },
+    "backupExportSkipped":  "Photos that could not be included: {count}",
+    "@backupExportSkipped":  {
+                                 "description":  "Warning line when some photo files could not be read for export.",
+                                 "placeholders":  {
+                                                      "count":  {
+                                                                    "type":  "int"
+                                                                }
+                                                  }
+                             },
+    "backupImportConfirmTitle":  "Replace catalog?",
+    "@backupImportConfirmTitle":  {
+                                      "description":  "Title of the confirmation dialog before import."
+                                  },
+    "backupImportConfirmCurrent":  "Current catalog: anchors {anchors}, boxes {boxes}, items {items}, photos {photos}.",
+    "@backupImportConfirmCurrent":  {
+                                        "description":  "Counts of the catalog that will be replaced.",
+                                        "placeholders":  {
+                                                             "anchors":  {
+                                                                             "type":  "int"
+                                                                         },
+                                                             "boxes":  {
+                                                                           "type":  "int"
+                                                                       },
+                                                             "items":  {
+                                                                           "type":  "int"
+                                                                       },
+                                                             "photos":  {
+                                                                            "type":  "int"
+                                                                        }
+                                                         }
+                                    },
+    "backupImportConfirmIncoming":  "Archive: anchors {anchors}, boxes {boxes}, items {items}, photos {photos}.",
+    "@backupImportConfirmIncoming":  {
+                                         "description":  "Counts of the catalog stored in the selected archive.",
+                                         "placeholders":  {
+                                                              "anchors":  {
+                                                                              "type":  "int"
+                                                                          },
+                                                              "boxes":  {
+                                                                            "type":  "int"
+                                                                        },
+                                                              "items":  {
+                                                                            "type":  "int"
+                                                                        },
+                                                              "photos":  {
+                                                                             "type":  "int"
+                                                                         }
+                                                          }
+                                     },
+    "backupImportConfirmReplace":  "Replace",
+    "@backupImportConfirmReplace":  {
+                                        "description":  "Confirmation button that starts the catalog import."
+                                    },
+    "backupImportProgress":  "Importing photo {done} of {total}…",
+    "@backupImportProgress":  {
+                                  "description":  "Progress of importing photos from the archive.",
+                                  "placeholders":  {
+                                                       "done":  {
+                                                                    "type":  "int"
+                                                                },
+                                                       "total":  {
+                                                                     "type":  "int"
+                                                                 }
+                                                   }
+                              },
+    "backupImportProcessing":  "Importing catalog…",
+    "@backupImportProcessing":  {
+                                    "description":  "Indeterminate progress text when the archive has no photos."
+                                },
+    "backupImportSummary":  "Catalog imported. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.",
+    "@backupImportSummary":  {
+                                 "description":  "Summary shown after the import completed.",
+                                 "placeholders":  {
+                                                      "anchors":  {
+                                                                      "type":  "int"
+                                                                  },
+                                                      "boxes":  {
+                                                                    "type":  "int"
+                                                                },
+                                                      "items":  {
+                                                                    "type":  "int"
+                                                                },
+                                                      "photos":  {
+                                                                     "type":  "int"
+                                                                 }
+                                                  }
+                             },
+    "backupImportRepairs":  "Fixed references: {count}",
+    "@backupImportRepairs":  {
+                                 "description":  "How many references were repaired by the import.",
+                                 "placeholders":  {
+                                                      "count":  {
+                                                                    "type":  "int"
+                                                                }
+                                                  }
+                             },
+    "backupExportFailedTitle":  "Export failed",
+    "@backupExportFailedTitle":  {
+                                     "description":  "Title of the error dialog when export could not be completed."
+                                 },
+    "backupImportFailedTitle":  "Import failed",
+    "@backupImportFailedTitle":  {
+                                     "description":  "Title of the error dialog when import could not be completed."
+                                 },
+    "backupErrorDamaged":  "The file is not a valid ZIP archive or is damaged.",
+    "@backupErrorDamaged":  {
+                                "description":  "Import error: the selected file cannot be decoded as a ZIP archive."
+                            },
+    "backupErrorUnsupported":  "Unsupported backup format version.",
+    "@backupErrorUnsupported":  {
+                                    "description":  "Import error: the archive format version is not supported."
+                                },
+    "backupErrorInvalid":  "The archive does not contain valid catalog data.",
+    "@backupErrorInvalid":  {
+                                "description":  "Import error: data.json is missing or malformed."
+                            },
+    "backupErrorPhotoMissing":  "The archive is missing photos listed in its data.",
+    "@backupErrorPhotoMissing":  {
+                                     "description":  "Import error: a referenced photo file is absent from the ZIP."
+                                 },
+    "backupErrorPhotoEncode":  "Could not prepare a photo for the current storage mode.",
+    "@backupErrorPhotoEncode":  {
+                                    "description":  "Import error: a photo could not be converted to the database storage mode."
+                                },
+    "backupErrorRead":  "Could not read the archive.",
+    "@backupErrorRead":  {
+                             "description":  "Import error: the archive file could not be read."
+                         },
+    "backupErrorWrite":  "Could not write the data.",
+    "@backupErrorWrite":  {
+                              "description":  "Import error: the catalog or a photo file could not be written."
+                          },
+    "backupErrorUnknown":  "Unexpected error.",
+    "@backupErrorUnknown":  {
+                                "description":  "Fallback error message for backup operations."
+                            }
 }

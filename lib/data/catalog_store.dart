@@ -86,6 +86,49 @@ class CatalogStore extends ChangeNotifier {
     super.notifyListeners();
   }
 
+  /// Снимок текущего состояния каталога (без сортировок для показа).
+  CatalogData snapshot() => CatalogData(
+    anchors: List<Anchor>.of(_anchors),
+    boxes: List<Box>.of(_boxes),
+    items: List<Item>.of(_items),
+    tagTypes: List<TagType>.of(_tagTypes),
+    tags: List<Tag>.of(_tags),
+  );
+
+  /// Заменяет весь каталог снимком [data] и сохраняет его.
+  ///
+  /// Сначала снимок пишется в базу одной транзакцией: при ошибке памяти
+  /// каталог не меняется. Метод нужен импорту резервной копии.
+  Future<void> replaceAll(CatalogData data) async {
+    await flush();
+    final CatalogPersistence? persistence = _persistence;
+    if (persistence != null) {
+      await persistence.save(data);
+    }
+    _loading = true;
+    try {
+      _anchors
+        ..clear()
+        ..addAll(data.anchors);
+      _boxes
+        ..clear()
+        ..addAll(data.boxes);
+      _items
+        ..clear()
+        ..addAll(data.items);
+      _tagTypes
+        ..clear()
+        ..addAll(data.tagTypes);
+      _tags
+        ..clear()
+        ..addAll(data.tags);
+    } finally {
+      _loading = false;
+    }
+    _lastSaveError = null;
+    super.notifyListeners();
+  }
+
   /// Дожидается записи всех изменений. Нужно при сворачивании приложения.
   Future<void> flush() => _pendingSave;
 
@@ -1369,7 +1412,9 @@ class CatalogStore extends ChangeNotifier {
       final List<String> cleanedTags = <String>[];
       for (final String tagId in item.tagIds) {
         final Tag? tag = catalogTagById(tagId);
-        if (tag == null || !usedTypes.add(tag.tagTypeId)) {
+        if (tag == null ||
+            tagTypeById(tag.tagTypeId) == null ||
+            !usedTypes.add(tag.tagTypeId)) {
           issues.add('У вещи «${item.name}» убран некорректный тег');
           continue;
         }

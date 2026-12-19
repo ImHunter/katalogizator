@@ -218,7 +218,7 @@ class PhotoConverter {
     int attempt = 1;
     while (usedPaths.contains(path)) {
       attempt++;
-      path = '${photosDir.path}/${_withSuffix(baseName, attempt)}';
+      path = '${photosDir.path}/${withFileNameSuffix(baseName, attempt)}';
     }
     usedPaths.add(path);
 
@@ -274,11 +274,4 @@ class PhotoConverter {
     );
   }
 
-  static String _withSuffix(String fileName, int attempt) {
-    final int dot = fileName.lastIndexOf('.');
-    if (dot == -1) {
-      return '${fileName}_$attempt';
-    }
-    return '${fileName.substring(0, dot)}_$attempt${fileName.substring(dot)}';
-  }
 }

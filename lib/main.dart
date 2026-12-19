@@ -1,21 +1,41 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import 'app.dart';
 import 'core/app_settings.dart';
 import 'core/settings/prefs_settings_storage.dart';
 import 'core/storage/app_storage.dart';
+import 'data/backup/backup_service.dart';
 import 'data/catalog_store.dart';
 import 'data/db/app_database.dart';
 import 'data/db/catalog_persistence.dart';
 import 'data/nfc/flutter_nfc_kit_scanner.dart';
 import 'data/nfc/scan_controller.dart';
+import 'features/settings/backup_controller.dart';
 
 /// Слушатель жизненного цикла живёт всё приложение.
 // ignore: unused_element
 AppLifecycleListener? _lifecycle;
+
+/// Даёт выбрать ZIP-архив резервной копии через системный проводник.
+Future<String?> _pickBackupArchive() async {
+  final PlatformFile? file = await FilePicker.pickFile(
+    type: FileType.custom,
+    allowedExtensions: <String>['zip'],
+  );
+  return file?.path;
+}
+
+/// Отдаёт архив в системное «Поделиться».
+Future<void> _shareBackupArchive(String path) async {
+  await SharePlus.instance.share(
+    ShareParams(files: <XFile>[XFile(path, mimeType: 'application/zip')]),
+  );
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +76,13 @@ Future<void> main() async {
   );
   await scanController.refreshAvailability();
 
+  final BackupController backupController = BackupController(
+    service: CatalogBackupService(dataRoot: storage.root),
+    store: store,
+    pickArchive: _pickBackupArchive,
+    shareArchive: _shareBackupArchive,
+  );
+
   // Перед уходом в фон дописываем то, что ещё в очереди.
   _lifecycle = AppLifecycleListener(
     onPause: () => unawaited(store.flush()),
@@ -68,6 +95,7 @@ Future<void> main() async {
         ChangeNotifierProvider<AppSettings>.value(value: settings),
         ChangeNotifierProvider<CatalogStore>.value(value: store),
         ChangeNotifierProvider<ScanController>.value(value: scanController),
+        Provider<BackupController>.value(value: backupController),
         Provider<AppStorage>.value(value: storage),
       ],
       child: const KatalogizatorApp(),

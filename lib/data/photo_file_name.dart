@@ -13,10 +13,28 @@ String photoFileName({
   required String entityId,
   required String entityName,
   required String photoId,
+  String extension = 'webp',
 }) {
   final String name = _sanitizeName(entityName);
   final String namePart = name.isEmpty ? '' : '${name}_';
-  return '${kind.name}_${entityId}_$namePart$photoId.webp';
+  final String cleanExtension = _sanitizeExtension(extension);
+  return '${kind.name}_${entityId}_$namePart$photoId.$cleanExtension';
+}
+
+String _sanitizeExtension(String extension) {
+  final String clean = extension
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]'), '');
+  return clean.isEmpty ? 'bin' : clean;
+}
+
+/// Добавляет номер к имени файла перед расширением: `a.webp` → `a_2.webp`.
+String withFileNameSuffix(String fileName, int suffix) {
+  final int dot = fileName.lastIndexOf('.');
+  if (dot == -1) {
+    return '${fileName}_$suffix';
+  }
+  return '${fileName.substring(0, dot)}_$suffix${fileName.substring(dot)}';
 }
 
 String _sanitizeName(String name) {

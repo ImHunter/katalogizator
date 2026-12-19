@@ -587,11 +587,11 @@ abstract class AppLocalizations {
   /// **'conversion error'**
   String get photoConversionErrorOther;
 
-  /// No description provided for @photoConversionClose.
+  /// No description provided for @close.
   ///
   /// In en, this message translates to:
   /// **'Close'**
-  String get photoConversionClose;
+  String get close;
 
   /// No description provided for @photoSourceCamera.
   ///
@@ -964,6 +964,178 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove'**
   String get neighborsDeleteConfirm;
+
+  /// Section header for catalog backup actions on the settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backupSection;
+
+  /// Action that creates a ZIP backup and opens the share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Export catalog'**
+  String get backupExportTitle;
+
+  /// Explanation of the export action.
+  ///
+  /// In en, this message translates to:
+  /// **'Save data and photos to a ZIP archive'**
+  String get backupExportSubtitle;
+
+  /// Action that picks a ZIP backup and replaces the catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Import catalog'**
+  String get backupImportTitle;
+
+  /// Explanation of the import action.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the current catalog from a ZIP archive'**
+  String get backupImportSubtitle;
+
+  /// Progress text while the backup archive is being built.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing archive…'**
+  String get backupExportPreparing;
+
+  /// Progress of adding photos to the archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos: {done} of {total}'**
+  String backupExportProgress(int done, int total);
+
+  /// Summary shown after the backup archive is handed to the share sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive ready. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.'**
+  String backupExportSummary(int anchors, int boxes, int items, int photos);
+
+  /// Warning line when some photo files could not be read for export.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos that could not be included: {count}'**
+  String backupExportSkipped(int count);
+
+  /// Title of the confirmation dialog before import.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace catalog?'**
+  String get backupImportConfirmTitle;
+
+  /// Counts of the catalog that will be replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Current catalog: anchors {anchors}, boxes {boxes}, items {items}, photos {photos}.'**
+  String backupImportConfirmCurrent(
+    int anchors,
+    int boxes,
+    int items,
+    int photos,
+  );
+
+  /// Counts of the catalog stored in the selected archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive: anchors {anchors}, boxes {boxes}, items {items}, photos {photos}.'**
+  String backupImportConfirmIncoming(
+    int anchors,
+    int boxes,
+    int items,
+    int photos,
+  );
+
+  /// Confirmation button that starts the catalog import.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get backupImportConfirmReplace;
+
+  /// Progress of importing photos from the archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing photo {done} of {total}…'**
+  String backupImportProgress(int done, int total);
+
+  /// Indeterminate progress text when the archive has no photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing catalog…'**
+  String get backupImportProcessing;
+
+  /// Summary shown after the import completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog imported. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.'**
+  String backupImportSummary(int anchors, int boxes, int items, int photos);
+
+  /// How many references were repaired by the import.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed references: {count}'**
+  String backupImportRepairs(int count);
+
+  /// Title of the error dialog when export could not be completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Export failed'**
+  String get backupExportFailedTitle;
+
+  /// Title of the error dialog when import could not be completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed'**
+  String get backupImportFailedTitle;
+
+  /// Import error: the selected file cannot be decoded as a ZIP archive.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is not a valid ZIP archive or is damaged.'**
+  String get backupErrorDamaged;
+
+  /// Import error: the archive format version is not supported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported backup format version.'**
+  String get backupErrorUnsupported;
+
+  /// Import error: data.json is missing or malformed.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive does not contain valid catalog data.'**
+  String get backupErrorInvalid;
+
+  /// Import error: a referenced photo file is absent from the ZIP.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive is missing photos listed in its data.'**
+  String get backupErrorPhotoMissing;
+
+  /// Import error: a photo could not be converted to the database storage mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare a photo for the current storage mode.'**
+  String get backupErrorPhotoEncode;
+
+  /// Import error: the archive file could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the archive.'**
+  String get backupErrorRead;
+
+  /// Import error: the catalog or a photo file could not be written.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not write the data.'**
+  String get backupErrorWrite;
+
+  /// Fallback error message for backup operations.
+  ///
+  /// In en, this message translates to:
+  /// **'Unexpected error.'**
+  String get backupErrorUnknown;
 }
 
 class _AppLocalizationsDelegate

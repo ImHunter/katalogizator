@@ -274,7 +274,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get photoConversionErrorOther => 'ошибка конвертации';
 
   @override
-  String get photoConversionClose => 'Закрыть';
+  String get close => 'Закрыть';
 
   @override
   String get photoSourceCamera => 'Камера';
@@ -488,4 +488,116 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get neighborsDeleteConfirm => 'Удалить';
+
+  @override
+  String get backupSection => 'Резервная копия';
+
+  @override
+  String get backupExportTitle => 'Экспортировать каталог';
+
+  @override
+  String get backupExportSubtitle =>
+      'Сохранить данные и фотографии в ZIP-архив';
+
+  @override
+  String get backupImportTitle => 'Импортировать каталог';
+
+  @override
+  String get backupImportSubtitle => 'Заменить текущий каталог из ZIP-архива';
+
+  @override
+  String get backupExportPreparing => 'Подготовка архива…';
+
+  @override
+  String backupExportProgress(int done, int total) {
+    return 'Фото: $done из $total';
+  }
+
+  @override
+  String backupExportSummary(int anchors, int boxes, int items, int photos) {
+    return 'Архив готов. Якорей: $anchors, коробок: $boxes, вещей: $items, фото: $photos.';
+  }
+
+  @override
+  String backupExportSkipped(int count) {
+    return 'Не удалось включить фото: $count';
+  }
+
+  @override
+  String get backupImportConfirmTitle => 'Заменить каталог?';
+
+  @override
+  String backupImportConfirmCurrent(
+    int anchors,
+    int boxes,
+    int items,
+    int photos,
+  ) {
+    return 'Текущий каталог: якорей — $anchors, коробок — $boxes, вещей — $items, фото — $photos.';
+  }
+
+  @override
+  String backupImportConfirmIncoming(
+    int anchors,
+    int boxes,
+    int items,
+    int photos,
+  ) {
+    return 'Архив: якорей — $anchors, коробок — $boxes, вещей — $items, фото — $photos.';
+  }
+
+  @override
+  String get backupImportConfirmReplace => 'Заменить';
+
+  @override
+  String backupImportProgress(int done, int total) {
+    return 'Импорт фото: $done из $total…';
+  }
+
+  @override
+  String get backupImportProcessing => 'Импорт каталога…';
+
+  @override
+  String backupImportSummary(int anchors, int boxes, int items, int photos) {
+    return 'Каталог импортирован. Якорей: $anchors, коробок: $boxes, вещей: $items, фото: $photos.';
+  }
+
+  @override
+  String backupImportRepairs(int count) {
+    return 'Исправлено связей: $count';
+  }
+
+  @override
+  String get backupExportFailedTitle => 'Не удалось экспортировать';
+
+  @override
+  String get backupImportFailedTitle => 'Не удалось импортировать';
+
+  @override
+  String get backupErrorDamaged =>
+      'Файл не является ZIP-архивом или повреждён.';
+
+  @override
+  String get backupErrorUnsupported =>
+      'Неподдерживаемая версия формата резервной копии.';
+
+  @override
+  String get backupErrorInvalid => 'В архиве нет корректных данных каталога.';
+
+  @override
+  String get backupErrorPhotoMissing =>
+      'В архиве не хватает фотографий, указанных в данных.';
+
+  @override
+  String get backupErrorPhotoEncode =>
+      'Не удалось подготовить фотографию к текущему режиму хранения.';
+
+  @override
+  String get backupErrorRead => 'Не удалось прочитать архив.';
+
+  @override
+  String get backupErrorWrite => 'Не удалось записать данные.';
+
+  @override
+  String get backupErrorUnknown => 'Непредвиденная ошибка.';
 }

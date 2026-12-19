@@ -274,7 +274,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get photoConversionErrorOther => 'conversion error';
 
   @override
-  String get photoConversionClose => 'Close';
+  String get close => 'Close';
 
   @override
   String get photoSourceCamera => 'Camera';
@@ -486,4 +486,116 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get neighborsDeleteConfirm => 'Remove';
+
+  @override
+  String get backupSection => 'Backup';
+
+  @override
+  String get backupExportTitle => 'Export catalog';
+
+  @override
+  String get backupExportSubtitle => 'Save data and photos to a ZIP archive';
+
+  @override
+  String get backupImportTitle => 'Import catalog';
+
+  @override
+  String get backupImportSubtitle =>
+      'Replace the current catalog from a ZIP archive';
+
+  @override
+  String get backupExportPreparing => 'Preparing archive…';
+
+  @override
+  String backupExportProgress(int done, int total) {
+    return 'Photos: $done of $total';
+  }
+
+  @override
+  String backupExportSummary(int anchors, int boxes, int items, int photos) {
+    return 'Archive ready. Anchors: $anchors, boxes: $boxes, items: $items, photos: $photos.';
+  }
+
+  @override
+  String backupExportSkipped(int count) {
+    return 'Photos that could not be included: $count';
+  }
+
+  @override
+  String get backupImportConfirmTitle => 'Replace catalog?';
+
+  @override
+  String backupImportConfirmCurrent(
+    int anchors,
+    int boxes,
+    int items,
+    int photos,
+  ) {
+    return 'Current catalog: anchors $anchors, boxes $boxes, items $items, photos $photos.';
+  }
+
+  @override
+  String backupImportConfirmIncoming(
+    int anchors,
+    int boxes,
+    int items,
+    int photos,
+  ) {
+    return 'Archive: anchors $anchors, boxes $boxes, items $items, photos $photos.';
+  }
+
+  @override
+  String get backupImportConfirmReplace => 'Replace';
+
+  @override
+  String backupImportProgress(int done, int total) {
+    return 'Importing photo $done of $total…';
+  }
+
+  @override
+  String get backupImportProcessing => 'Importing catalog…';
+
+  @override
+  String backupImportSummary(int anchors, int boxes, int items, int photos) {
+    return 'Catalog imported. Anchors: $anchors, boxes: $boxes, items: $items, photos: $photos.';
+  }
+
+  @override
+  String backupImportRepairs(int count) {
+    return 'Fixed references: $count';
+  }
+
+  @override
+  String get backupExportFailedTitle => 'Export failed';
+
+  @override
+  String get backupImportFailedTitle => 'Import failed';
+
+  @override
+  String get backupErrorDamaged =>
+      'The file is not a valid ZIP archive or is damaged.';
+
+  @override
+  String get backupErrorUnsupported => 'Unsupported backup format version.';
+
+  @override
+  String get backupErrorInvalid =>
+      'The archive does not contain valid catalog data.';
+
+  @override
+  String get backupErrorPhotoMissing =>
+      'The archive is missing photos listed in its data.';
+
+  @override
+  String get backupErrorPhotoEncode =>
+      'Could not prepare a photo for the current storage mode.';
+
+  @override
+  String get backupErrorRead => 'Could not read the archive.';
+
+  @override
+  String get backupErrorWrite => 'Could not write the data.';
+
+  @override
+  String get backupErrorUnknown => 'Unexpected error.';
 }

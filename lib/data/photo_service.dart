@@ -78,6 +78,20 @@ Future<Uint8List> encodePhotoForDatabase(String sourcePath) async {
       await file.readAsBytes();
 }
 
+/// Сжимает изображение из байтов для режима «в базе»: WebP 1024 px q80.
+///
+/// Нужно импорту резервной копии: фото приходит из архива байтами, а не
+/// файлом. Если сжатие не получилось, берём исходные байты.
+Future<Uint8List> encodePhotoBytesForDatabase(Uint8List bytes) async {
+  return FlutterImageCompress.compressWithList(
+    bytes,
+    minWidth: 1024,
+    minHeight: 1024,
+    quality: 80,
+    format: CompressFormat.webp,
+  );
+}
+
 /// Настоящая обработка: WebP 1024 px для базы, копия снимка камеры для файлов.
 class DefaultPhotoProcessor implements PhotoProcessor {
   DefaultPhotoProcessor({this.dataRoot});
