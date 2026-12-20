@@ -1,4 +1,4 @@
-package com.example.katalogizator
+package ru.dolinin.katalogizator
 
 import android.app.PendingIntent
 import android.content.Context
