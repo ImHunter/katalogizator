@@ -105,14 +105,14 @@ E-mail: imhunter74@gmail.com
 
 ENGLISH VERSION
 
-TERMS OF USE OF THE "ANTRESOL" APPLICATION (EULA)
+TERMS OF USE OF THE "ENTRESOL" APPLICATION (EULA)
 Version dated 20 December 2026
 
 1. GENERAL
 
 1.1. These Terms of Use ("Terms") are concluded between Sergey Dolinin
 ("Licensor") and you ("User").
-1.2. By installing, launching or using the "Antresol" application
+1.2. By installing, launching or using the "Entresol" application
 ("Application"), the User confirms that they have read and accept these Terms.
 If the User does not agree, the User must not use the Application.
 1.3. These Terms apply to both free and paid versions of the Application unless

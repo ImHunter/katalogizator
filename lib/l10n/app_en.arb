@@ -1,6 +1,6 @@
 {
     "@@locale":  "en",
-    "appTitle":  "Antresol",
+    "appTitle":  "Entresol",
     "@appTitle":  {
                       "description":  "Application name shown in the task switcher and app bar."
                   },

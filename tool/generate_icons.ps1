@@ -138,10 +138,10 @@ $adaptive = [ordered]@{ mdpi = 108; hdpi = 162; xhdpi = 216; xxhdpi = 324; xxxhd
 # Headless Chromium enforces a minimum window size, so render once at 512 px
 # and downscale with high-quality resampling.
 $legacyBase = Join-Path $workDir 'legacy-512.png'
-Render-Svg (Join-Path $branding 'antresol-icon.svg') 512 $legacyBase
+Render-Svg (Join-Path $branding 'entresol-icon.svg') 512 $legacyBase
 
 $foregroundBase = Join-Path $workDir 'foreground-512.png'
-Render-Svg (Join-Path $branding 'antresol-icon-glyph.svg') 512 $foregroundBase
+Render-Svg (Join-Path $branding 'entresol-icon-glyph.svg') 512 $foregroundBase
 
 foreach ($density in $legacy.Keys) {
   Resize-Png $legacyBase $legacy[$density] `
@@ -151,8 +151,8 @@ foreach ($density in $adaptive.Keys) {
   Resize-Png $foregroundBase $adaptive[$density] `
     (Join-Path $res "mipmap-$density\ic_launcher_foreground.png")
 }
-Render-Svg (Join-Path $branding 'antresol-icon-square.svg') 512 `
-  (Join-Path $branding 'antresol-icon-512.png')
+Render-Svg (Join-Path $branding 'entresol-icon-square.svg') 512 `
+  (Join-Path $branding 'entresol-icon-512.png')
 
 Remove-Item -LiteralPath $workDir -Recurse -Force -ErrorAction SilentlyContinue
 
