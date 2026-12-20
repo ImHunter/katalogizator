@@ -1,11 +1,11 @@
-УСЛОВИЯ ИСПОЛЬЗОВАНИЯ ПРИЛОЖЕНИЯ «ГДЕ МОИ КРОССОВКИ?» (EULA)
+УСЛОВИЯ ИСПОЛЬЗОВАНИЯ ПРИЛОЖЕНИЯ «АНТРЕСОЛЬ» (EULA)
 Редакция от 20.12.2026
 
 1. ОБЩИЕ ПОЛОЖЕНИЯ
 
 1.1. Настоящие Условия использования (далее — «Условия») заключаются между
 Sergey Dolinin (далее — «Правообладатель») и вами (далее — «Пользователь»).
-1.2. Устанавливая, запуская или используя приложение «Где мои кроссовки?»
+1.2. Устанавливая, запуская или используя приложение «Антресоль»
 (далее — «Приложение»), Пользователь подтверждает, что ознакомился с Условиями
 и принимает их. Если Пользователь не согласен с Условиями, он не вправе
 использовать Приложение.
@@ -105,14 +105,14 @@ E-mail: imhunter74@gmail.com
 
 ENGLISH VERSION
 
-TERMS OF USE OF THE "WHERE ARE MY SNEAKERS?" APPLICATION (EULA)
+TERMS OF USE OF THE "ANTRESOL" APPLICATION (EULA)
 Version dated 20 December 2026
 
 1. GENERAL
 
 1.1. These Terms of Use ("Terms") are concluded between Sergey Dolinin
 ("Licensor") and you ("User").
-1.2. By installing, launching or using the "Where Are My Sneakers?" application
+1.2. By installing, launching or using the "Antresol" application
 ("Application"), the User confirms that they have read and accept these Terms.
 If the User does not agree, the User must not use the Application.
 1.3. These Terms apply to both free and paid versions of the Application unless

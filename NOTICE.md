@@ -1,6 +1,6 @@
 # Уведомления о сторонних компонентах
 
-Приложение «Где мои кроссовки?» использует Flutter, Dart, пакет `material_ui`,
+Приложение «Антресоль» использует Flutter, Dart, пакет `material_ui`,
 Drift, Provider, `flutter_nfc_kit`, `image_picker`, `share_plus` и другие
 зависимости, перечисленные в `pubspec.yaml` и `pubspec.lock`.
 

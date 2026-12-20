@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108" role="img" aria-label="Антресоль">
+  <title>Антресоль</title>
+  <rect width="108" height="108" fill="#1F2A44"/>
+  <rect x="24" y="74" width="60" height="5" rx="2.5" fill="#E9D8B4"/>
+  <rect x="34" y="54" width="40" height="20" rx="3" fill="#F5E6C8"/>
+  <rect x="31" y="48" width="46" height="8" rx="2.5" fill="#E9D8B4"/>
+  <path d="M45.5 39.5A12 12 0 0 1 62.5 39.5" fill="none" stroke="#FF5A4A" stroke-width="4" stroke-linecap="round"/>
+  <path d="M39.9 33.9A20 20 0 0 1 68.1 33.9" fill="none" stroke="#FF9A3D" stroke-width="4" stroke-linecap="round"/>
+  <path d="M34.2 28.2A28 28 0 0 1 73.8 28.2" fill="none" stroke="#5BB5FF" stroke-width="4" stroke-linecap="round"/>
+</svg>
