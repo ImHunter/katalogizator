@@ -8,6 +8,7 @@ import '../models/anchor.dart';
 import '../models/box.dart';
 import '../models/entity.dart';
 import '../models/item.dart';
+import '../models/nfc_entity.dart';
 import 'nfc_scanner.dart';
 import 'scan_mode.dart';
 import 'scan_outcome.dart';
@@ -154,6 +155,19 @@ class ScanController extends ChangeNotifier {
     return true;
   }
 
+  /// Включает установку NFC-метки на якорь или коробку из карточки.
+  ///
+  /// Без доступного NFC или для сущности без поддержки метки возвращает
+  /// `false`.
+  bool startSetTag(String entityId) {
+    final Entity? entity = store.entityById(entityId);
+    if (!canScan || entity is! NfcEntity) {
+      return false;
+    }
+    _setMode(SetTagScanMode(entityId));
+    return true;
+  }
+
   /// Возвращает обычный режим сканирования.
   void stopMode() => _setMode(const NormalScanMode());
 
@@ -205,6 +219,9 @@ class ScanController extends ChangeNotifier {
     }
     if (mode is QuickScanMode) {
       return _handleQuickScan(mode, uid);
+    }
+    if (mode is SetTagScanMode) {
+      return _handleSetTag(mode, uid);
     }
     return _handleNormal(uid);
   }
@@ -384,6 +401,22 @@ class ScanController extends ChangeNotifier {
         : store.setBoxAnchor(mode.targetId, anchor.id);
     _setMode(const NormalScanMode());
     return QuickScanSuccessOutcome(mode, undo: undo);
+  }
+
+  ScanOutcome? _handleSetTag(SetTagScanMode mode, String uid) {
+    final Entity? target = store.entityById(mode.entityId);
+    if (target is! NfcEntity) {
+      _setMode(const NormalScanMode());
+      return null;
+    }
+    final NfcEntity? owner =
+        store.boxByNfcUid(uid) ?? store.anchorByNfcUid(uid);
+    if (owner != null && owner.id != target.id) {
+      return SetTagConflictOutcome(mode, owner: owner, uid: uid);
+    }
+    final CatalogUndo? undo = store.setEntityNfcUid(target.id, uid);
+    _setMode(const NormalScanMode());
+    return SetTagSuccessOutcome(mode, uid: uid, undo: undo);
   }
 
   @override

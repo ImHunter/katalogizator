@@ -121,3 +121,27 @@ final class QuickScanSuccessOutcome extends ScanOutcome {
   /// Отмена изменения привязки; `null` — привязка не изменилась.
   final CatalogUndo? undo;
 }
+
+/// Установка метки: код записан якорю или коробке.
+final class SetTagSuccessOutcome extends ScanOutcome {
+  const SetTagSuccessOutcome(this.mode, {required this.uid, this.undo});
+
+  final SetTagScanMode mode;
+  final String uid;
+
+  /// Отмена изменения метки; `null` — код уже совпадал.
+  final CatalogUndo? undo;
+}
+
+/// Установка метки: отсканированный код уже принадлежит другой сущности.
+final class SetTagConflictOutcome extends ScanOutcome {
+  const SetTagConflictOutcome(
+    this.mode, {
+    required this.owner,
+    required this.uid,
+  });
+
+  final SetTagScanMode mode;
+  final Entity owner;
+  final String uid;
+}

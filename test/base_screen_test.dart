@@ -164,6 +164,12 @@ void main() {
     scan.stopMode();
     await tester.pump();
 
+    expect(scan.startSetTag(anchor.id), isTrue);
+    await tester.pump();
+    expect(find.text('Setting tag'), findsOneWidget);
+    scan.stopMode();
+    await tester.pump();
+
     expect(scan.startNeighbors(anchor.id), isTrue);
     await tester.pump();
     expect(find.text('Defining neighbors'), findsOneWidget);
@@ -197,6 +203,12 @@ void main() {
     scan.startQuickScan(QuickScanMode(QuickScanTarget.itemBox, item.id));
     await tester.pump();
     expect(find.text('Привязка'), findsOneWidget);
+    scan.stopMode();
+    await tester.pump();
+
+    expect(scan.startSetTag(anchor.id), isTrue);
+    await tester.pump();
+    expect(find.text('Установка метки'), findsOneWidget);
     scan.stopMode();
     await tester.pump();
 

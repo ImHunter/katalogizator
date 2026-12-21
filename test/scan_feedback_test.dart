@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:katalogizator/core/scan_feedback.dart';
+import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/nfc/scan_mode.dart';
 import 'package:katalogizator/data/nfc/scan_outcome.dart';
 
@@ -119,6 +120,26 @@ void main() {
       );
       expect(
         signalForOutcome(const QuickScanMissOutcome(mode)),
+        ScanSignal.error,
+      );
+    });
+
+    test('установка метки', () {
+      const SetTagScanMode mode = SetTagScanMode('anchor-1');
+      expect(
+        signalForOutcome(SetTagSuccessOutcome(mode, uid: 'TAG')),
+        ScanSignal.success,
+      );
+      final DateTime now = DateTime(2026, 12, 21);
+      final Anchor owner = Anchor(
+        id: 'anchor-2',
+        name: 'Owner',
+        createdAt: now,
+        updatedAt: now,
+        nfcUid: 'TAG',
+      );
+      expect(
+        signalForOutcome(SetTagConflictOutcome(mode, owner: owner, uid: 'TAG')),
         ScanSignal.error,
       );
     });

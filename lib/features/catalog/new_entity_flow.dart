@@ -140,13 +140,15 @@ Future<Entity?> _chooseExistingEntity(
     if (anchor == null || anchor.nfcUid != null) {
       return null;
     }
-    store.updateAnchor(anchor.copyWith(nfcUid: uid));
-    return store.anchorById(anchor.id);
+    final Anchor updated = anchor.withNfcUid(uid);
+    store.updateAnchor(updated);
+    return store.anchorById(updated.id);
   }
   final Box? box = store.boxById(picked.id!);
   if (box == null || box.nfcUid != null) {
     return null;
   }
-  store.updateBox(box.copyWith(nfcUid: uid));
-  return store.boxById(box.id);
+  final Box updated = box.withNfcUid(uid);
+  store.updateBox(updated);
+  return store.boxById(updated.id);
 }

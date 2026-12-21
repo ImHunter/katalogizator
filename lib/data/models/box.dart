@@ -2,27 +2,23 @@ import 'package:flutter/foundation.dart';
 
 import 'entity.dart';
 import 'item_photo.dart';
+import 'nfc_entity.dart';
 
 /// Коробка — сущность с необязательным NFC-кодом и ссылкой на якорь.
 ///
 /// Коробка без якоря допустима: в каталоге она попадает в уровень «Без якоря».
 @immutable
-class Box extends Entity {
+class Box extends NfcEntity {
   const Box({
     required super.id,
     required super.name,
     required super.createdAt,
     required super.updatedAt,
-    required this.nfcUid,
+    required super.nfcUid,
     this.anchorId,
     super.description = '',
     super.photos = const <ItemPhoto>[],
   });
-
-  /// UID физической метки; `null` — коробка без метки.
-  ///
-  /// Заданный код уникален среди якорей и коробок.
-  final String? nfcUid;
 
   /// Якорь коробки; `null` — коробка без якоря.
   final String? anchorId;
@@ -60,6 +56,10 @@ class Box extends Entity {
 
   @override
   Box withPhotos(List<ItemPhoto> photos) => copyWith(photos: photos);
+
+  @override
+  Box withNfcUid(String? nfcUid) =>
+      copyWith(nfcUid: nfcUid, clearNfcUid: nfcUid == null);
 
   @override
   Box withText({String? name, String? description}) =>

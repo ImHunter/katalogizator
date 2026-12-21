@@ -435,6 +435,31 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nfcModeBinding => 'Привязка';
 
   @override
+  String nfcTagValue(String uid) {
+    return 'Метка: $uid';
+  }
+
+  @override
+  String get nfcTagAbsent => 'Метка не задана';
+
+  @override
+  String get nfcTagInstall => 'Установить';
+
+  @override
+  String get nfcTagInstallMode => 'Установка метки';
+
+  @override
+  String get nfcTagInstallPrompt => 'Приложите метку к телефону';
+
+  @override
+  String get nfcTagInstalled => 'Метка установлена';
+
+  @override
+  String nfcTagAlreadyBound(String name) {
+    return 'Эта метка уже привязана к «$name»';
+  }
+
+  @override
   String get neighborsStart => 'Начать определение соседей';
 
   @override

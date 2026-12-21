@@ -432,4 +432,60 @@ void main() {
     );
     expect(controller.mode, const NormalScanMode());
   });
+
+  group('установка метки', () {
+    test('свободная метка записывается якорю', () async {
+      final Anchor anchor = store.addAnchor(name: 'Ручной якорь');
+      expect(controller.startSetTag(anchor.id), isTrue);
+      expect(controller.mode, SetTagScanMode(anchor.id));
+
+      await scan('TAG-1');
+
+      expect(store.anchorById(anchor.id)!.nfcUid, 'TAG-1');
+      expect(controller.mode, const NormalScanMode());
+      final SetTagSuccessOutcome outcome =
+          outcomes.single as SetTagSuccessOutcome;
+      expect(outcome.uid, 'TAG-1');
+      expect(outcome.undo, isNotNull);
+    });
+
+    test('метка другой сущности не перезаписывается, режим ждёт', () async {
+      final Box box = store.addBox(name: 'Ручная коробка');
+      expect(controller.startSetTag(box.id), isTrue);
+
+      await scan('G-A');
+      expect(store.boxById(box.id)!.nfcUid, isNull);
+      final SetTagConflictOutcome conflict =
+          outcomes.single as SetTagConflictOutcome;
+      expect(conflict.owner.id, anchorA.id);
+      expect(controller.mode, SetTagScanMode(box.id));
+
+      await scan('TAG-BOX');
+      expect(store.boxById(box.id)!.nfcUid, 'TAG-BOX');
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('та же метка не меняет код и не даёт отмену', () async {
+      final Anchor anchor = store.addAnchor(name: 'Якорь', nfcUid: 'SAME');
+      expect(controller.startSetTag(anchor.id), isTrue);
+
+      await scan('SAME');
+
+      final SetTagSuccessOutcome outcome =
+          outcomes.single as SetTagSuccessOutcome;
+      expect(outcome.undo, isNull);
+      expect(store.anchorById(anchor.id)!.nfcUid, 'SAME');
+      expect(controller.mode, const NormalScanMode());
+    });
+
+    test('установка недоступна для вещи и при выключенном NFC', () async {
+      expect(controller.startSetTag(itemInBoxA1.id), isFalse);
+
+      scanner.availability = NfcAvailability.disabled;
+      await controller.refreshAvailability();
+      final Anchor anchor = store.addAnchor(name: 'Якорь');
+      expect(controller.startSetTag(anchor.id), isFalse);
+      expect(controller.mode, const NormalScanMode());
+    });
+  });
 }

@@ -433,6 +433,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nfcModeBinding => 'Binding';
 
   @override
+  String nfcTagValue(String uid) {
+    return 'Tag: $uid';
+  }
+
+  @override
+  String get nfcTagAbsent => 'No tag set';
+
+  @override
+  String get nfcTagInstall => 'Set tag';
+
+  @override
+  String get nfcTagInstallMode => 'Setting tag';
+
+  @override
+  String get nfcTagInstallPrompt => 'Hold a tag to the phone';
+
+  @override
+  String get nfcTagInstalled => 'Tag set';
+
+  @override
+  String nfcTagAlreadyBound(String name) {
+    return 'This tag is already bound to \"$name\"';
+  }
+
+  @override
   String get neighborsStart => 'Start defining neighbors';
 
   @override

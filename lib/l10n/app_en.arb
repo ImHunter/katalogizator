@@ -259,6 +259,46 @@
     "@nfcModeBinding":  {
                             "description":  "Current scan mode in the top bar: quick selection of a card field"
                         },
+    "nfcTagValue":  "Tag: {uid}",
+    "@nfcTagValue":  {
+                         "description":  "Card status line: the entity's NFC tag UID.",
+                         "placeholders":  {
+                                              "uid":  {
+                                                          "type":  "String",
+                                                          "example":  "04:A2:7B:1C"
+                                                      }
+                                          }
+                     },
+    "nfcTagAbsent":  "No tag set",
+    "@nfcTagAbsent":  {
+                          "description":  "Card status line when the entity has no NFC tag."
+                      },
+    "nfcTagInstall":  "Set tag",
+    "@nfcTagInstall":  {
+                           "description":  "Button that starts scanning a tag to assign it to the entity."
+                       },
+    "nfcTagInstallMode":  "Setting tag",
+    "@nfcTagInstallMode":  {
+                               "description":  "Current scan mode in the top bar: assigning a tag to the entity."
+                           },
+    "nfcTagInstallPrompt":  "Hold a tag to the phone",
+    "@nfcTagInstallPrompt":  {
+                                 "description":  "Card status line while waiting for a tag to be scanned."
+                             },
+    "nfcTagInstalled":  "Tag set",
+    "@nfcTagInstalled":  {
+                             "description":  "Snackbar after a tag is assigned to the entity."
+                         },
+    "nfcTagAlreadyBound":  "This tag is already bound to \"{name}\"",
+    "@nfcTagAlreadyBound":  {
+                                "description":  "Message when the scanned tag is already assigned to another entity.",
+                                "placeholders":  {
+                                                     "name":  {
+                                                                  "type":  "String",
+                                                                  "example":  "Box 12"
+                                                              }
+                                                 }
+                            },
     "neighborsStart":  "Start defining neighbors",
     "neighborsFinish":  "Finish defining neighbors",
     "neighborsStopTitle":  "Stop defining neighbors?",

@@ -838,4 +838,116 @@ void main() {
     expect(env.store.boxes, hasLength(4));
     expect(env.scan.isPaused, isFalse);
   });
+
+  testWidgets('в карточке якоря: метка, установка и отмена', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor plain = env.store.addAnchor(name: 'Plain anchor');
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: plain.id)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('nfc-tag-status')),
+      findsOneWidget,
+    );
+    expect(find.text('No tag set'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('nfc-tag-action')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hold a tag to the phone'), findsOneWidget);
+    expect(env.scan.mode, SetTagScanMode(plain.id));
+
+    env.scanner.scan('NEW-TAG');
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchorById(plain.id)!.nfcUid, 'NEW-TAG');
+    expect(find.text('Tag: NEW-TAG'), findsOneWidget);
+    expect(env.scan.mode, isA<NormalScanMode>());
+    expect(find.text('Tag set'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(env.store.anchorById(plain.id)!.nfcUid, isNull);
+    expect(find.text('No tag set'), findsOneWidget);
+  });
+
+  testWidgets('в карточке коробки показывается состояние метки', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Box plain = env.store.addBox(name: 'Plain box');
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: plain.id)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('nfc-tag-status')),
+      findsOneWidget,
+    );
+    expect(find.text('No tag set'), findsOneWidget);
+  });
+
+  testWidgets('без NFC кнопка установки метки неактивна', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    env.scanner.availability = NfcAvailability.disabled;
+    await env.scan.refreshAvailability();
+    final Anchor plain = env.store.addAnchor(name: 'Plain anchor');
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: plain.id)),
+    );
+    await tester.pumpAndSettle();
+
+    final TextButton action = tester.widget<TextButton>(
+      find.byKey(const ValueKey<String>('nfc-tag-action')),
+    );
+    expect(action.onPressed, isNull);
+    expect(find.text('Set tag'), findsOneWidget);
+  });
+
+  testWidgets('метка другой сущности не устанавливается, режим ждёт', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor plain = env.store.addAnchor(name: 'Plain anchor');
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: plain.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('nfc-tag-action')));
+    await tester.pumpAndSettle();
+
+    env.scanner.scan('G-A');
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchorById(plain.id)!.nfcUid, isNull);
+    expect(env.scan.mode, SetTagScanMode(plain.id));
+    expect(find.text('This tag is already bound to "Left"'), findsOneWidget);
+  });
+
+  testWidgets('в карточке вещи строки метки нет', (WidgetTester tester) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('nfc-tag-status')), findsNothing);
+  });
 }

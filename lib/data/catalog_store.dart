@@ -7,6 +7,7 @@ import 'models/box.dart';
 import 'models/entity.dart';
 import 'models/item.dart';
 import 'models/item_photo.dart';
+import 'models/nfc_entity.dart';
 import 'models/tag.dart';
 import 'models/tag_type.dart';
 import 'db/catalog_persistence.dart';
@@ -974,6 +975,25 @@ class CatalogStore extends ChangeNotifier {
       return;
     }
     throw StateError('Неизвестный тип сущности ${entity.runtimeType}');
+  }
+
+  /// Устанавливает NFC-код якорю или коробке.
+  ///
+  /// Код должен быть свободен среди якорей и коробок; `null` снимает метку.
+  /// Возвращает отмену изменения или `null`, если код не изменился.
+  CatalogUndo? setEntityNfcUid(String entityId, String? nfcUid) {
+    final Entity? entity = entityById(entityId);
+    if (entity is! NfcEntity) {
+      throw StateError('Сущность $entityId не поддерживает NFC-метку');
+    }
+    final String? cleanUid = _cleanUid(nfcUid);
+    if (entity.nfcUid == cleanUid) {
+      return null;
+    }
+    _requireUniqueUid(cleanUid, exceptId: entityId);
+    final CatalogData before = snapshot();
+    updateEntity(entity.withNfcUid(cleanUid));
+    return _recordUndo(before);
   }
 
   Entity _requireEntity(String id) {

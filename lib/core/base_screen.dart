@@ -183,6 +183,7 @@ class _NfcStatusStrip extends StatelessWidget {
       SearchScanMode() => l10n.nfcModeBingo,
       NeighborsScanMode() => l10n.nfcModeNeighbors,
       QuickScanMode() => l10n.nfcModeBinding,
+      SetTagScanMode() => l10n.nfcTagInstallMode,
     };
   }
 }

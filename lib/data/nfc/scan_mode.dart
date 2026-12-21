@@ -78,3 +78,19 @@ final class QuickScanMode extends ScanMode {
   @override
   int get hashCode => Object.hash(runtimeType, target, targetId);
 }
+
+/// Режим установки NFC-метки на сущность из её карточки.
+///
+/// [entityId] — якорь или коробка, которым записывается отсканированный код.
+final class SetTagScanMode extends ScanMode {
+  const SetTagScanMode(this.entityId);
+
+  final String entityId;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SetTagScanMode && other.entityId == entityId;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, entityId);
+}

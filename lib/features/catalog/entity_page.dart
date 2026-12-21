@@ -12,6 +12,7 @@ import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
+import '../../data/models/nfc_entity.dart';
 import '../../data/nfc/scan_controller.dart';
 import '../../data/nfc/scan_mode.dart';
 import '../../data/nfc/scan_outcome.dart';
@@ -24,6 +25,7 @@ import 'entity_card.dart';
 import 'entity_icons.dart';
 import 'item_tags.dart';
 import 'neighbors_page.dart';
+import 'nfc_tag_status.dart';
 import 'picker_page.dart';
 
 /// Единый экран карточки существующей сущности: вещи, коробки или якоря.
@@ -72,7 +74,8 @@ class _EntityPageState extends State<EntityPage> {
     _outcomes?.cancel();
     final ScanMode mode = _scan.mode;
     if ((mode is SearchScanMode && mode.itemId == _id) ||
-        (mode is QuickScanMode && mode.targetId == _id)) {
+        (mode is QuickScanMode && mode.targetId == _id) ||
+        (mode is SetTagScanMode && mode.entityId == _id)) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scan.stopMode());
     }
     super.dispose();
@@ -128,6 +131,32 @@ class _EntityPageState extends State<EntityPage> {
               : l10n.quickScanNeedAnchor,
         );
       }
+    }
+    if (outcome is SetTagSuccessOutcome) {
+      if (outcome.mode.entityId != _id) {
+        return;
+      }
+      final AppLocalizations l10n = AppLocalizations.of(context);
+      final CatalogUndo? undo = outcome.undo;
+      if (undo != null) {
+        showUndoSnackBar(
+          context,
+          message: l10n.nfcTagInstalled,
+          onUndo: undo.undo,
+        );
+      } else {
+        _showSnack(l10n.nfcTagInstalled);
+      }
+      return;
+    }
+    if (outcome is SetTagConflictOutcome) {
+      if (outcome.mode.entityId != _id) {
+        return;
+      }
+      final AppLocalizations l10n = AppLocalizations.of(context);
+      _showSnack(
+        l10n.nfcTagAlreadyBound(outcome.owner.displayNameOr(outcome.uid)),
+      );
     }
   }
 
@@ -418,6 +447,7 @@ class _EntityPageState extends State<EntityPage> {
               entityId: entity.id,
               photoService: widget.photoService,
               storageMode: widget.storageMode,
+              tagStatus: entity is NfcEntity ? _tagStatus(entity, scan) : null,
               footer: _footer(entity, store, scan, l10n),
             ),
             const SizedBox(height: 24),
@@ -465,6 +495,23 @@ class _EntityPageState extends State<EntityPage> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Строка NFC-метки карточки якоря или коробки.
+  Widget _tagStatus(NfcEntity entity, ScanController scan) {
+    final ScanMode mode = scan.mode;
+    final bool scanning = mode is SetTagScanMode && mode.entityId == entity.id;
+    return NfcTagStatus(
+      nfcUid: entity.nfcUid,
+      canSet: scan.canScan,
+      scanning: scanning,
+      onSet: scan.canScan
+          ? () {
+              scan.startSetTag(entity.id);
+            }
+          : null,
+      onCancel: scan.stopMode,
     );
   }
 

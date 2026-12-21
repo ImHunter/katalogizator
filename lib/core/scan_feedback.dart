@@ -161,5 +161,7 @@ ScanSignal signalForOutcome(ScanOutcome outcome) {
     },
     QuickScanSuccessOutcome() => ScanSignal.success,
     QuickScanMissOutcome() => ScanSignal.error,
+    SetTagSuccessOutcome() => ScanSignal.success,
+    SetTagConflictOutcome() => ScanSignal.error,
   };
 }

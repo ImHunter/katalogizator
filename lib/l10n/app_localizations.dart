@@ -887,6 +887,48 @@ abstract class AppLocalizations {
   /// **'Binding'**
   String get nfcModeBinding;
 
+  /// Card status line: the entity's NFC tag UID.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag: {uid}'**
+  String nfcTagValue(String uid);
+
+  /// Card status line when the entity has no NFC tag.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag set'**
+  String get nfcTagAbsent;
+
+  /// Button that starts scanning a tag to assign it to the entity.
+  ///
+  /// In en, this message translates to:
+  /// **'Set tag'**
+  String get nfcTagInstall;
+
+  /// Current scan mode in the top bar: assigning a tag to the entity.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting tag'**
+  String get nfcTagInstallMode;
+
+  /// Card status line while waiting for a tag to be scanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold a tag to the phone'**
+  String get nfcTagInstallPrompt;
+
+  /// Snackbar after a tag is assigned to the entity.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag set'**
+  String get nfcTagInstalled;
+
+  /// Message when the scanned tag is already assigned to another entity.
+  ///
+  /// In en, this message translates to:
+  /// **'This tag is already bound to \"{name}\"'**
+  String nfcTagAlreadyBound(String name);
+
   /// No description provided for @neighborsStart.
   ///
   /// In en, this message translates to:

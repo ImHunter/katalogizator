@@ -24,6 +24,7 @@ class EntityCard extends StatefulWidget {
     required this.entityId,
     this.photoService,
     this.storageMode = PhotoStorageMode.database,
+    this.tagStatus,
     this.footer,
   });
 
@@ -34,6 +35,9 @@ class EntityCard extends StatefulWidget {
 
   /// Куда сохранять новые фото.
   final PhotoStorageMode storageMode;
+
+  /// Строка состояния NFC-метки; `null` — у сущности нет метки.
+  final Widget? tagStatus;
 
   /// Дополнительные блоки под каруселью.
   final Widget? footer;
@@ -80,6 +84,10 @@ class _EntityCardState extends State<EntityCard> {
             onChanged: (String value) =>
                 _rename(store, entity, null, description: value),
           ),
+        if (widget.tagStatus != null) ...<Widget>[
+          const SizedBox(height: 12),
+          widget.tagStatus!,
+        ],
         const SizedBox(height: 16),
         if (widget.footer != null) ...<Widget>[
           widget.footer!,
