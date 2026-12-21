@@ -144,6 +144,7 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
       context,
       kind: kind,
       nfcUid: uid,
+      allowChooseExisting: true,
     );
     if (created == null || !mounted) {
       return;

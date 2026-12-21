@@ -31,10 +31,24 @@ class PickerResult {
 /// Открытая из меню коробка остаётся в списке до конца выбора, даже если
 /// перестала подходить под фильтр или поиск.
 class BoxPickerPage extends StatefulWidget {
-  const BoxPickerPage({super.key, this.anchorId, required this.onOpenBox});
+  const BoxPickerPage({
+    super.key,
+    this.anchorId,
+    this.onOpenBox,
+    this.showClear = true,
+    this.excludeIds = const <String>{},
+  });
 
   final String? anchorId;
-  final Future<void> Function(Box box) onOpenBox;
+
+  /// Открыть карточку коробки из меню выборщика; `null` — меню недоступно.
+  final Future<void> Function(Box box)? onOpenBox;
+
+  /// Показывать ли строку «Без коробки».
+  final bool showClear;
+
+  /// Коробки, которые не предлагаются для выбора (например, уже с меткой).
+  final Set<String> excludeIds;
 
   @override
   State<BoxPickerPage> createState() => _BoxPickerPageState();
@@ -78,12 +92,16 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
   }
 
   Future<void> _showMenu(Box box) async {
+    final Future<void> Function(Box box)? onOpenBox = widget.onOpenBox;
+    if (onOpenBox == null) {
+      return;
+    }
     final bool open = await _showOpenCardMenu(context);
     if (!open || !mounted) {
       return;
     }
     setState(() => _keptBoxIds.add(box.id));
-    await widget.onOpenBox(box);
+    await onOpenBox(box);
   }
 
   @override
@@ -93,6 +111,9 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
     final String? anchorId = _liveAnchorId(store);
     final String query = _fold(_query.trim());
     final List<Box> boxes = store.boxes.where((Box box) {
+      if (widget.excludeIds.contains(box.id)) {
+        return false;
+      }
       if (_keptBoxIds.contains(box.id)) {
         return true;
       }
@@ -150,16 +171,19 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
                         onTap: () =>
                             Navigator.of(context)
                                 .pop(PickerResult.selected(box.id)),
-                        onLongPress: () => _showMenu(box),
+                        onLongPress: widget.onOpenBox == null
+                            ? null
+                            : () => _showMenu(box),
                       ),
-                    ListTile(
-                      key: const ValueKey<String>('picker-clear-box'),
-                      leading: const Icon(Icons.link_off),
-                      title: Text(l10n.catalogWithoutBox),
-                      onTap: () =>
-                          Navigator.of(context)
-                              .pop(const PickerResult.cleared()),
-                    ),
+                    if (widget.showClear)
+                      ListTile(
+                        key: const ValueKey<String>('picker-clear-box'),
+                        leading: const Icon(Icons.link_off),
+                        title: Text(l10n.catalogWithoutBox),
+                        onTap: () =>
+                            Navigator.of(context)
+                                .pop(const PickerResult.cleared()),
+                      ),
                   ],
                 ),
               ),

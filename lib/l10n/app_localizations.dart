@@ -143,6 +143,12 @@ abstract class AppLocalizations {
   /// **'Name'**
   String get nameLabel;
 
+  /// Button in the new anchor name dialog that opens the list of existing anchors without a tag.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose'**
+  String get choose;
+
   /// No description provided for @settingsTitle.
   ///
   /// In en, this message translates to:

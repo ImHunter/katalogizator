@@ -756,4 +756,86 @@ void main() {
     await tester.pumpAndSettle();
     expect(env.store.boxByNfcUid('UNKNOWN-1')?.name, 'Brand new');
   });
+
+  testWidgets('незнакомая метка: «Выбрать» привязывает её к ручному якорю', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor manual = env.store.addAnchor(name: 'Manual anchor');
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
+          ChangeNotifierProvider<CatalogStore>.value(value: env.store),
+          ChangeNotifierProvider<ScanController>.value(value: env.scan),
+          Provider<AppStorage>.value(
+            value: AppStorage(root: Directory.systemTemp.path, onSd: false),
+          ),
+        ],
+        child: const KatalogizatorApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    env.scanner.scan('UNKNOWN-2');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('This is an anchor'));
+    await tester.pumpAndSettle();
+    expect(find.text('New anchor'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Choose'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose anchor'), findsOneWidget);
+    expect(find.text('Left'), findsNothing);
+    await tester.tap(find.text('Manual anchor'));
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchorByNfcUid('UNKNOWN-2')?.id, manual.id);
+    expect(env.store.anchors, hasLength(4));
+    expect(env.scan.isPaused, isFalse);
+  });
+
+  testWidgets('незнакомая метка: «Выбрать» привязывает её к ручной коробке', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Box manual = env.store.addBox(name: 'Manual box');
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
+          ChangeNotifierProvider<CatalogStore>.value(value: env.store),
+          ChangeNotifierProvider<ScanController>.value(value: env.scan),
+          Provider<AppStorage>.value(
+            value: AppStorage(root: Directory.systemTemp.path, onSd: false),
+          ),
+        ],
+        child: const KatalogizatorApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    env.scanner.scan('UNKNOWN-3');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('This is a box'));
+    await tester.pumpAndSettle();
+    expect(find.text('New box'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Choose'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose box'), findsOneWidget);
+    expect(find.text('Winter'), findsNothing);
+    await tester.tap(find.text('Manual box'));
+    await tester.pumpAndSettle();
+
+    expect(env.store.boxByNfcUid('UNKNOWN-3')?.id, manual.id);
+    expect(env.store.boxes, hasLength(4));
+    expect(env.scan.isPaused, isFalse);
+  });
 }

@@ -34,6 +34,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nameLabel => 'Название';
 
   @override
+  String get choose => 'Выбрать';
+
+  @override
   String get settingsTitle => 'Настройки';
 
   @override

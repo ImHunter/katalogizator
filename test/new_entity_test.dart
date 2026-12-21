@@ -46,6 +46,7 @@ Widget _createButton(
   String? nfcUid,
   String? anchorId,
   String? boxId,
+  bool allowChooseExisting = false,
   ValueChanged<Entity?>? onResult,
 }) {
   return _wrap(
@@ -61,6 +62,7 @@ Widget _createButton(
                 nfcUid: nfcUid,
                 anchorId: anchorId,
                 boxId: boxId,
+                allowChooseExisting: allowChooseExisting,
               );
               onResult?.call(created);
             },
@@ -161,6 +163,7 @@ void main() {
     expect(env.store.boxes.single.name, 'Коробка 12');
     expect(env.store.boxes.single.nfcUid, 'T-1');
     expect(created?.id, env.store.boxes.single.id);
+    expect(find.text('Choose'), findsNothing);
   });
 
   testWidgets('новый якорь заводится через диалог без NFC', (
@@ -188,6 +191,205 @@ void main() {
     expect(env.store.anchors.single.name, 'Левый отсек');
     expect(env.store.anchors.single.nfcUid, isNull);
     expect(env.scan.isPaused, isFalse);
+    expect(find.text('Choose'), findsNothing);
+  });
+
+  testWidgets('«Выбрать» привязывает метку к существующему якорю', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor existing = env.store.addAnchor(name: 'Ручной якорь');
+    Entity? created;
+    await tester.pumpWidget(
+      _createButton(
+        env,
+        kind: EntityKind.anchor,
+        nfcUid: 'T-9',
+        allowChooseExisting: true,
+        onResult: (Entity? value) => created = value,
+      ),
+    );
+
+    await tester.tap(find.text('create'));
+    await tester.pumpAndSettle();
+    expect(find.text('New anchor'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Choose'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose anchor'), findsOneWidget);
+    expect(find.text('Ручной якорь'), findsOneWidget);
+    await tester.tap(find.text('Ручной якорь'));
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchors, hasLength(1));
+    expect(env.store.anchors.single.id, existing.id);
+    expect(env.store.anchors.single.nfcUid, 'T-9');
+    expect(created?.id, existing.id);
+    expect(env.scan.isPaused, isFalse);
+  });
+
+  testWidgets('«Выбрать» предлагает только якоря без метки', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    env.store.addAnchor(name: 'Занятый якорь', nfcUid: 'OLD-1');
+    env.store.addAnchor(name: 'Свободный якорь');
+    await tester.pumpWidget(
+      _createButton(
+        env,
+        kind: EntityKind.anchor,
+        nfcUid: 'T-10',
+        allowChooseExisting: true,
+      ),
+    );
+
+    await tester.tap(find.text('create'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Choose'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Свободный якорь'), findsOneWidget);
+    expect(find.text('Занятый якорь'), findsNothing);
+  });
+
+  testWidgets('отмена «Выбрать» ничего не создаёт и не привязывает', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    env.store.addAnchor(name: 'Ручной якорь');
+    Entity? created;
+    await tester.pumpWidget(
+      _createButton(
+        env,
+        kind: EntityKind.anchor,
+        nfcUid: 'T-11',
+        allowChooseExisting: true,
+        onResult: (Entity? value) => created = value,
+      ),
+    );
+
+    await tester.tap(find.text('create'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Choose'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchors, hasLength(1));
+    expect(env.store.anchors.single.nfcUid, isNull);
+    expect(created, isNull);
+    expect(env.scan.isPaused, isFalse);
+  });
+
+  testWidgets('«Выбрать» привязывает метку к существующей коробке', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final existing = env.store.addBox(name: 'Ручная коробка');
+    Entity? created;
+    await tester.pumpWidget(
+      _createButton(
+        env,
+        kind: EntityKind.box,
+        nfcUid: 'T-12',
+        allowChooseExisting: true,
+        onResult: (Entity? value) => created = value,
+      ),
+    );
+
+    await tester.tap(find.text('create'));
+    await tester.pumpAndSettle();
+    expect(find.text('New box'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Choose'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose box'), findsOneWidget);
+    expect(find.text('Ручная коробка'), findsOneWidget);
+    await tester.tap(find.text('Ручная коробка'));
+    await tester.pumpAndSettle();
+
+    expect(env.store.boxes, hasLength(1));
+    expect(env.store.boxes.single.id, existing.id);
+    expect(env.store.boxes.single.nfcUid, 'T-12');
+    expect(created?.id, existing.id);
+    expect(env.scan.isPaused, isFalse);
+  });
+
+  testWidgets('«Выбрать» предлагает только коробки без метки', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    env.store.addBox(name: 'Занятая коробка', nfcUid: 'OLD-B');
+    env.store.addBox(name: 'Свободная коробка');
+    await tester.pumpWidget(
+      _createButton(
+        env,
+        kind: EntityKind.box,
+        nfcUid: 'T-13',
+        allowChooseExisting: true,
+      ),
+    );
+
+    await tester.tap(find.text('create'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Choose'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Свободная коробка'), findsOneWidget);
+    expect(find.text('Занятая коробка'), findsNothing);
+  });
+
+  testWidgets('без якорей без метки кнопка «Выбрать» неактивна', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    env.store.addAnchor(name: 'Занятый якорь', nfcUid: 'OLD-1');
+    await tester.pumpWidget(
+      _createButton(
+        env,
+        kind: EntityKind.anchor,
+        nfcUid: 'T-14',
+        allowChooseExisting: true,
+      ),
+    );
+
+    await tester.tap(find.text('create'));
+    await tester.pumpAndSettle();
+
+    final TextButton choose = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Choose'),
+    );
+    expect(choose.onPressed, isNull);
+  });
+
+  testWidgets('без коробок без метки кнопка «Выбрать» неактивна', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    env.store.addBox(name: 'Занятая коробка', nfcUid: 'OLD-2');
+    await tester.pumpWidget(
+      _createButton(
+        env,
+        kind: EntityKind.box,
+        nfcUid: 'T-15',
+        allowChooseExisting: true,
+      ),
+    );
+
+    await tester.tap(find.text('create'));
+    await tester.pumpAndSettle();
+
+    final TextButton choose = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'Choose'),
+    );
+    expect(choose.onPressed, isNull);
   });
 
   testWidgets('отмена диалога названия ничего не создаёт', (

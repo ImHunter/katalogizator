@@ -23,6 +23,10 @@
     "@nameLabel":  {
                        "description":  "Label of the required name field."
                    },
+    "choose":  "Choose",
+    "@choose":  {
+                    "description":  "Button in the new anchor name dialog that opens the list of existing anchors without a tag."
+                },
     "settingsTitle":  "Settings",
     "languageSection":  "Language",
     "@languageSection":  {

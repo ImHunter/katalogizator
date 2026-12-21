@@ -34,6 +34,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nameLabel => 'Name';
 
   @override
+  String get choose => 'Choose';
+
+  @override
   String get settingsTitle => 'Settings';
 
   @override
