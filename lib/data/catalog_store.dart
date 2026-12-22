@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/tag_colors.dart';
@@ -24,8 +26,11 @@ class CatalogStore extends ChangeNotifier {
     List<TagType>? tagTypes,
     List<Tag>? tags,
     CatalogPersistence? persistence,
+    Duration retryBaseDelay = const Duration(seconds: 1),
     // ignore: prefer_initializing_formals
-  }) : _persistence = persistence {
+  }) : _persistence = persistence,
+       // ignore: prefer_initializing_formals
+       _retryBaseDelay = retryBaseDelay {
     if (anchors != null) {
       _anchors.addAll(anchors);
     }
@@ -49,6 +54,7 @@ class CatalogStore extends ChangeNotifier {
   final List<TagType> _tagTypes = <TagType>[];
   final List<Tag> _tags = <Tag>[];
   final CatalogPersistence? _persistence;
+  final Duration _retryBaseDelay;
   final Map<String, Uint8List> _photoBytesCache = <String, Uint8List>{};
   int _idCounter = 0;
 
@@ -57,6 +63,8 @@ class CatalogStore extends ChangeNotifier {
   bool _saveScheduled = false;
   bool _dirty = false;
   bool _loading = false;
+  Timer? _retryTimer;
+  int _retryAttempt = 0;
 
   /// Поколение каталога: меняется при загрузке и замене целиком, чтобы
   /// старые снэкбары «Отменить» не откатывали уже другой каталог.
@@ -93,6 +101,8 @@ class CatalogStore extends ChangeNotifier {
     } finally {
       _loading = false;
     }
+    _lastSaveError = null;
+    _resetSaveRetry();
     // Загрузка не повод сохранять то же самое обратно.
     super.notifyListeners();
   }
@@ -139,6 +149,7 @@ class CatalogStore extends ChangeNotifier {
     }
     _generation++;
     _lastSaveError = null;
+    _resetSaveRetry();
     super.notifyListeners();
   }
 
@@ -151,6 +162,21 @@ class CatalogStore extends ChangeNotifier {
         return;
       }
     }
+  }
+
+  /// Повторяет запись текущего состояния после ошибки сохранения.
+  Future<void> retrySave() async {
+    if (_persistence == null) {
+      return;
+    }
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _dirty = true;
+    if (!_saveScheduled) {
+      _saveScheduled = true;
+      _pendingSave = _pendingSave.then((_) => _drainSaves());
+    }
+    await flush();
   }
 
   /// Запоминает состояние [before] и возвращает отмену действия (FR-32).
@@ -310,11 +336,58 @@ class CatalogStore extends ChangeNotifier {
   ) async {
     try {
       await persistence.save(snapshot);
-      _lastSaveError = null;
+      _markSaveSucceeded();
     } catch (error, stackTrace) {
+      final bool hadError = _lastSaveError != null;
       _lastSaveError = error;
       debugPrint('Не удалось сохранить каталог: $error\n$stackTrace');
+      if (!hadError) {
+        super.notifyListeners();
+      }
+      _scheduleSaveRetry();
     }
+  }
+
+  void _markSaveSucceeded() {
+    final bool hadError = _lastSaveError != null;
+    _lastSaveError = null;
+    _resetSaveRetry();
+    if (hadError) {
+      super.notifyListeners();
+    }
+  }
+
+  void _resetSaveRetry() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _retryAttempt = 0;
+  }
+
+  void _scheduleSaveRetry() {
+    if (_retryTimer != null || _persistence == null) {
+      return;
+    }
+    final int exponent = _retryAttempt < 5 ? _retryAttempt : 5;
+    final Duration delay = _retryBaseDelay * (1 << exponent);
+    _retryAttempt++;
+    _retryTimer = Timer(delay, () {
+      _retryTimer = null;
+      if (_lastSaveError == null) {
+        return;
+      }
+      _dirty = true;
+      if (!_saveScheduled) {
+        _saveScheduled = true;
+        _pendingSave = _pendingSave.then((_) => _drainSaves());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    super.dispose();
   }
 
   // --- Якоря ---------------------------------------------------------------
@@ -981,11 +1054,16 @@ class CatalogStore extends ChangeNotifier {
     if (entity == null) {
       throw StateError('Сущность $id не найдена');
     }
-    return switch (entity.kind) {
-      EntityKind.anchor => removeAnchor(id),
-      EntityKind.box => removeBox(id),
-      EntityKind.item => removeItem(id),
-    };
+    if (entity is Anchor) {
+      return removeAnchor(id);
+    }
+    if (entity is Box) {
+      return removeBox(id);
+    }
+    if (entity is Item) {
+      return removeItem(id);
+    }
+    throw StateError('Неизвестный вид сущности $id');
   }
 
   /// Обновляет сущность любого типа: наименование, описание, фотографии.

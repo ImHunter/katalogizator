@@ -58,7 +58,7 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 
   Future<void> _openCatalog(Entity entity) async {
-    final CatalogScope scope = entity.kind == EntityKind.anchor
+    final CatalogScope scope = entity is Anchor
         ? CatalogScope.anchor(entity.id)
         : CatalogScope.box(entity.id);
     await Navigator.of(context).push<void>(

@@ -644,5 +644,13 @@
     "backupErrorUnknown":  "Unexpected error.",
     "@backupErrorUnknown":  {
                                 "description":  "Fallback error message for backup operations."
-                            }
+                            },
+    "saveFailed":  "Could not save changes. Check free space and try again.",
+    "@saveFailed":  {
+                        "description":  "Banner shown when the catalog could not be saved."
+                    },
+    "retry":  "Retry",
+    "@retry":  {
+                   "description":  "Action button that retries the failed catalog save."
+               }
 }

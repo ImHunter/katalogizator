@@ -8,6 +8,7 @@ import 'core/scan_feedback.dart';
 import 'core/settings/settings_storage.dart';
 import 'core/storage/app_storage.dart';
 import 'core/theme.dart';
+import 'data/catalog_store.dart';
 import 'data/models/entity.dart';
 import 'data/nfc/nfc_scanner.dart';
 import 'data/nfc/scan_controller.dart';
@@ -43,7 +44,9 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
   StreamSubscription<ScanOutcome>? _outcomes;
   AppSettings? _settings;
   ScanFeedback? _feedback;
+  CatalogStore? _store;
   bool _nfcNoticeShown = false;
+  bool _saveErrorVisible = false;
 
   @override
   void didChangeDependencies() {
@@ -54,24 +57,71 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
       isEnabled: () => _settings?.scanFeedbackEnabled ?? true,
     );
     final ScanController scan = context.read<ScanController>();
-    if (_scan == scan) {
-      return;
+    if (_scan != scan) {
+      _scan?.removeListener(_onScanChanged);
+      _outcomes?.cancel();
+      _scan = scan;
+      _pauseObserver = _ScanPauseObserver(scan);
+      scan.addListener(_onScanChanged);
+      _outcomes = scan.outcomes.listen(_onOutcome);
+      // Состояние NFC уже могло быть проверено до первого кадра.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onScanChanged());
     }
-    _scan?.removeListener(_onScanChanged);
-    _outcomes?.cancel();
-    _scan = scan;
-    _pauseObserver = _ScanPauseObserver(scan);
-    scan.addListener(_onScanChanged);
-    _outcomes = scan.outcomes.listen(_onOutcome);
-    // Состояние NFC уже могло быть проверено до первого кадра.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _onScanChanged());
+
+    final CatalogStore store = context.read<CatalogStore>();
+    if (_store != store) {
+      _store?.removeListener(_onStoreChanged);
+      _store = store;
+      store.addListener(_onStoreChanged);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onStoreChanged());
+    }
   }
 
   @override
   void dispose() {
     _outcomes?.cancel();
     _scan?.removeListener(_onScanChanged);
+    _store?.removeListener(_onStoreChanged);
     super.dispose();
+  }
+
+  void _onStoreChanged() {
+    final bool hasError = _store?.lastSaveError != null;
+    if (hasError == _saveErrorVisible) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final CatalogStore? store = _store;
+      final bool nowHasError = store?.lastSaveError != null;
+      if (store == null || nowHasError == _saveErrorVisible) {
+        return;
+      }
+      final BuildContext? context = _messengerKey.currentContext;
+      final ScaffoldMessengerState? messenger = _messengerKey.currentState;
+      if (context == null || messenger == null) {
+        return;
+      }
+      final AppLocalizations l10n = AppLocalizations.of(context);
+      _saveErrorVisible = nowHasError;
+      if (nowHasError) {
+        messenger.showMaterialBanner(
+          MaterialBanner(
+            content: Text(l10n.saveFailed),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => unawaited(store.retrySave()),
+                child: Text(l10n.retry),
+              ),
+            ],
+          ),
+        );
+      } else {
+        messenger.hideCurrentMaterialBanner();
+      }
+    });
   }
 
   void _onScanChanged() {

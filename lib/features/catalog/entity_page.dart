@@ -366,7 +366,7 @@ class _EntityPageState extends State<EntityPage> {
   }
 
   void _openCatalog(Entity entity) {
-    final CatalogScope scope = entity.kind == EntityKind.anchor
+    final CatalogScope scope = entity is Anchor
         ? CatalogScope.anchor(entity.id)
         : CatalogScope.box(entity.id);
     Navigator.of(context).push<void>(
@@ -481,24 +481,25 @@ class _EntityPageState extends State<EntityPage> {
     ScanController scan,
     AppLocalizations l10n,
   ) {
-    switch (entity.kind) {
-      case EntityKind.item:
-        final Item item = entity as Item;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            _itemFields(item, store, scan, l10n),
-            const SizedBox(height: 12),
-            _nfcControls(item, scan, l10n),
-            const SizedBox(height: 8),
-            ItemTags(item: entity),
-          ],
-        );
-      case EntityKind.box:
-        return _boxAnchorField(entity as Box, store, scan, l10n);
-      case EntityKind.anchor:
-        return _AnchorNeighbors(anchor: entity as Anchor, store: store);
+    if (entity is Item) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _itemFields(entity, store, scan, l10n),
+          const SizedBox(height: 12),
+          _nfcControls(entity, scan, l10n),
+          const SizedBox(height: 8),
+          ItemTags(item: entity),
+        ],
+      );
     }
+    if (entity is Box) {
+      return _boxAnchorField(entity, store, scan, l10n);
+    }
+    if (entity is Anchor) {
+      return _AnchorNeighbors(anchor: entity, store: store);
+    }
+    throw StateError('Неизвестный вид сущности ${entity.runtimeType}');
   }
 
   /// Строки «Коробка» и «Якорь» с быстрыми действиями (FR-143…FR-145).

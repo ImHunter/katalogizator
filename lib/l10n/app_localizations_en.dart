@@ -675,4 +675,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupErrorUnknown => 'Unexpected error.';
+
+  @override
+  String get saveFailed =>
+      'Could not save changes. Check free space and try again.';
+
+  @override
+  String get retry => 'Retry';
 }

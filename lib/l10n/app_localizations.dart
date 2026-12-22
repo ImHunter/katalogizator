@@ -1274,6 +1274,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unexpected error.'**
   String get backupErrorUnknown;
+
+  /// Banner shown when the catalog could not be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save changes. Check free space and try again.'**
+  String get saveFailed;
+
+  /// Action button that retries the failed catalog save.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
 }
 
 class _AppLocalizationsDelegate

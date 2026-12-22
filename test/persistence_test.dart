@@ -270,6 +270,36 @@ void main() {
     expect((await counting.load()).anchors, hasLength(2));
   });
 
+  test('ручной повтор сохраняет каталог после ошибки', () async {
+    final _FlakyPersistence flaky = _FlakyPersistence(db)..failuresLeft = 1;
+    final CatalogStore store = CatalogStore(persistence: flaky);
+    store.addAnchor(name: 'Якорь', nfcUid: 'A-1');
+    await store.flush();
+    expect(store.lastSaveError, isNotNull);
+
+    await store.retrySave();
+
+    expect(store.lastSaveError, isNull);
+    expect((await flaky.load()).anchors, hasLength(1));
+  });
+
+  test('ошибка записи повторяется автоматически с задержкой', () async {
+    final _FlakyPersistence flaky = _FlakyPersistence(db)..failuresLeft = 2;
+    final CatalogStore store = CatalogStore(
+      persistence: flaky,
+      retryBaseDelay: const Duration(milliseconds: 10),
+    );
+    addTearDown(store.dispose);
+    store.addAnchor(name: 'Якорь', nfcUid: 'A-1');
+    await store.flush();
+    expect(store.lastSaveError, isNotNull);
+
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+
+    expect(store.lastSaveError, isNull);
+    expect((await flaky.load()).anchors, hasLength(1));
+  });
+
   test('изменение вещи обновляет только её строку', () async {
     final DateTime moment = DateTime(2026);
     final Anchor anchor = Anchor(

@@ -566,6 +566,7 @@ void main() {
       final CatalogStore store = CatalogStore(
         persistence: _FailingPersistence(db),
       );
+      addTearDown(store.dispose);
       store.addAnchor(name: 'Старый якорь', nfcUid: 'OLD-1');
       await store.flush();
 

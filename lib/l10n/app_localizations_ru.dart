@@ -680,4 +680,11 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get backupErrorUnknown => 'Непредвиденная ошибка.';
+
+  @override
+  String get saveFailed =>
+      'Не удалось сохранить изменения. Проверьте свободное место и попробуйте снова.';
+
+  @override
+  String get retry => 'Повторить';
 }
