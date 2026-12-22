@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:drift/drift.dart';
 
 import '../models/anchor.dart' as models;
@@ -8,46 +10,22 @@ import '../models/item_photo.dart' as models;
 import '../models/tag.dart' as models;
 import '../models/tag_type.dart' as models;
 import 'app_database.dart';
+import 'catalog_data.dart';
+import 'catalog_unit_of_work.dart';
 
-/// Снимок каталога — всё, что нужно сохранить и загрузить.
-class CatalogData {
-  const CatalogData({
-    this.anchors = const <models.Anchor>[],
-    this.boxes = const <models.Box>[],
-    this.items = const <models.Item>[],
-    this.tagTypes = const <models.TagType>[],
-    this.tags = const <models.Tag>[],
-  });
+export 'catalog_data.dart';
 
-  final List<models.Anchor> anchors;
-  final List<models.Box> boxes;
-  final List<models.Item> items;
-  final List<models.TagType> tagTypes;
-  final List<models.Tag> tags;
-
-  /// Сколько всего фотографий у якорей, коробок и вещей снимка.
-  int get photoCount {
-    int count = 0;
-    for (final models.Entity entity in <models.Entity>[
-      ...anchors,
-      ...boxes,
-      ...items,
-    ]) {
-      count += entity.photos.length;
-    }
-    return count;
-  }
-}
-
-/// Сохранение каталога в SQLite.
+/// Загрузка и инкрементальное сохранение каталога в SQLite.
 ///
-/// Пишет снимок целиком в одной транзакции: каталог небольшой (сотни записей),
-/// а так не бывает частично сохранённого состояния. Фотографии пока хранятся
-/// путями — байты появятся вместе с выбором изображений.
+/// Между сохранениями помнится последний записанный снимок: при вызове
+/// [save] пишется только разница между ним и новым состоянием. Если запись
+/// не удалась, снимок не обновляется и следующая попытка догонит базу.
 class CatalogPersistence {
-  CatalogPersistence(this._db);
+  CatalogPersistence(this._db) : _unitOfWork = CatalogUnitOfWork(_db);
 
   final AppDatabase _db;
+  final CatalogUnitOfWork _unitOfWork;
+  CatalogData _lastSaved = const CatalogData();
 
   Future<CatalogData> load() async {
     final anchorRows = await _db.select(_db.anchors).get();
@@ -103,7 +81,7 @@ class CatalogPersistence {
     String? nfcUidOf(models.EntityKind kind, String ownerId) =>
         nfcUidByOwner['${kind.index}:$ownerId'];
 
-    return CatalogData(
+    final CatalogData data = CatalogData(
       anchors: <models.Anchor>[
         for (final row in anchorRows)
           models.Anchor(
@@ -165,174 +143,21 @@ class CatalogPersistence {
           ),
       ],
     );
+    _lastSaved = _copy(data);
+    return data;
   }
 
+  /// Сохраняет разницу между последним записанным снимком и [data].
   Future<void> save(CatalogData data) async {
-    await _db.transaction(() async {
-      // Сначала дети, потом родители: внешние ключи включены.
-      await _db.delete(_db.nfcTags).go();
-      await _db.delete(_db.itemTags).go();
-      await _db.delete(_db.tags).go();
-      await _db.delete(_db.tagTypes).go();
-      await _db.delete(_db.photos).go();
-      await _db.delete(_db.items).go();
-      await _db.delete(_db.boxes).go();
-      await _db.delete(_db.anchorNeighbors).go();
-      await _db.delete(_db.anchors).go();
-
-      for (final models.Anchor anchor in data.anchors) {
-        await _db
-            .into(_db.anchors)
-            .insert(
-              AnchorsCompanion.insert(
-                id: anchor.id,
-                name: anchor.name,
-                description: Value(anchor.description),
-                createdAt: anchor.createdAt,
-                updatedAt: anchor.updatedAt,
-              ),
-            );
-        final String? nfcUid = anchor.nfcUid;
-        if (nfcUid != null) {
-          await _db
-              .into(_db.nfcTags)
-              .insert(
-                NfcTagsCompanion.insert(
-                  uid: nfcUid,
-                  ownerKind: models.EntityKind.anchor.index,
-                  ownerId: anchor.id,
-                ),
-              );
-        }
-      }
-      // Соседство — отдельным проходом: оба якоря уже должны существовать.
-      for (final models.Anchor anchor in data.anchors) {
-        for (final String neighborId in anchor.neighborIds) {
-          await _db
-              .into(_db.anchorNeighbors)
-              .insert(
-                AnchorNeighborsCompanion.insert(
-                  anchorId: anchor.id,
-                  neighborId: neighborId,
-                ),
-              );
-        }
-        await _insertPhotos(models.EntityKind.anchor, anchor.id, anchor.photos);
-      }
-
-      for (final models.Box box in data.boxes) {
-        await _db
-            .into(_db.boxes)
-            .insert(
-              BoxesCompanion.insert(
-                id: box.id,
-                name: box.name,
-                description: Value(box.description),
-                anchorId: Value(box.anchorId),
-                createdAt: box.createdAt,
-                updatedAt: box.updatedAt,
-              ),
-            );
-        final String? nfcUid = box.nfcUid;
-        if (nfcUid != null) {
-          await _db
-              .into(_db.nfcTags)
-              .insert(
-                NfcTagsCompanion.insert(
-                  uid: nfcUid,
-                  ownerKind: models.EntityKind.box.index,
-                  ownerId: box.id,
-                ),
-              );
-        }
-        await _insertPhotos(models.EntityKind.box, box.id, box.photos);
-      }
-
-      // Виды и теги — раньше связи «вещь — тег».
-      for (final models.TagType type in data.tagTypes) {
-        await _db
-            .into(_db.tagTypes)
-            .insert(
-              TagTypesCompanion.insert(
-                id: type.id,
-                name: type.name,
-                color: type.color,
-                createdAt: type.createdAt,
-                updatedAt: type.updatedAt,
-              ),
-            );
-      }
-      for (final models.Tag tag in data.tags) {
-        await _db
-            .into(_db.tags)
-            .insert(
-              TagsCompanion.insert(
-                id: tag.id,
-                tagTypeId: tag.tagTypeId,
-                name: tag.name,
-                createdAt: tag.createdAt,
-                updatedAt: tag.updatedAt,
-              ),
-            );
-      }
-
-      for (final models.Item item in data.items) {
-        await _db
-            .into(_db.items)
-            .insert(
-              ItemsCompanion.insert(
-                id: item.id,
-                name: item.name,
-                description: Value(item.description),
-                boxId: Value(item.boxId),
-                anchorId: Value(item.anchorId),
-                createdAt: item.createdAt,
-                updatedAt: item.updatedAt,
-              ),
-            );
-        await _insertPhotos(models.EntityKind.item, item.id, item.photos);
-      }
-      for (final models.Item item in data.items) {
-        for (final String tagId in item.tagIds) {
-          await _db
-              .into(_db.itemTags)
-              .insert(ItemTagsCompanion.insert(itemId: item.id, tagId: tagId));
-        }
-      }
-    });
+    await _unitOfWork.commit(_lastSaved, data);
+    _lastSaved = _copy(data);
   }
 
-  Future<void> _insertPhotos(
-    models.EntityKind kind,
-    String ownerId,
-    List<models.ItemPhoto> photos,
-  ) async {
-    for (int position = 0; position < photos.length; position++) {
-      final models.ItemPhoto photo = photos[position];
-      await _db
-          .into(_db.photos)
-          .insert(
-            PhotosCompanion.insert(
-              id: photo.id,
-              ownerKind: kind.index,
-              ownerId: ownerId,
-              position: position,
-              caption: Value(photo.caption),
-              path: Value(photo.path),
-              origin: Value(photo.origin.index),
-              sourcePath: Value(photo.sourcePath),
-              createdAt: Value(photo.createdAt),
-              modifiedAt: Value(photo.modifiedAt),
-            ),
-          );
-      final Uint8List? bytes = photo.bytes;
-      if (bytes != null) {
-        await _db
-            .into(_db.photoBlobs)
-            .insert(
-              PhotoBlobsCompanion.insert(photoId: photo.id, bytes: bytes),
-            );
-      }
-    }
-  }
+  static CatalogData _copy(CatalogData data) => CatalogData(
+    anchors: List<models.Anchor>.of(data.anchors),
+    boxes: List<models.Box>.of(data.boxes),
+    items: List<models.Item>.of(data.items),
+    tagTypes: List<models.TagType>.of(data.tagTypes),
+    tags: List<models.Tag>.of(data.tags),
+  );
 }

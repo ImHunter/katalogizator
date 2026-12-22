@@ -33,6 +33,13 @@ class _FlakyPersistence extends CatalogPersistence {
   }
 }
 
+Future<int> _totalChanges(AppDatabase db) async {
+  final row = await db
+      .customSelect('SELECT total_changes() AS value')
+      .getSingle();
+  return row.read<int>('value');
+}
+
 void main() {
   late AppDatabase db;
   late CatalogPersistence persistence;
@@ -235,7 +242,81 @@ void main() {
     expect(store.lastSaveError, isNull);
 
     final CatalogData loaded = await persistence.load();
+    expect(loaded.anchors, hasLength(2));
     expect(loaded.boxes, hasLength(1));
+  });
+
+  test('изменение вещи обновляет только её строку', () async {
+    final DateTime moment = DateTime(2026);
+    final Anchor anchor = Anchor(
+      id: 'a1',
+      name: 'Якорь',
+      nfcUid: 'A-1',
+      createdAt: moment,
+      updatedAt: moment,
+    );
+    final Box box = Box(
+      id: 'b1',
+      name: 'Коробка',
+      nfcUid: 'B-1',
+      anchorId: anchor.id,
+      createdAt: moment,
+      updatedAt: moment,
+    );
+    final ItemPhoto photo = ItemPhoto(
+      id: 'p1',
+      bytes: Uint8List.fromList(<int>[1, 2, 3]),
+      createdAt: moment,
+      modifiedAt: moment,
+    );
+    final Item item = Item(
+      id: 'i1',
+      name: 'Кеды',
+      boxId: box.id,
+      photos: <ItemPhoto>[photo],
+      tagIds: const <String>['t1'],
+      createdAt: moment,
+      updatedAt: moment,
+    );
+    final TagType type = TagType(
+      id: 'tt1',
+      name: 'Сезон',
+      color: kTagTypeColors[1],
+      createdAt: moment,
+      updatedAt: moment,
+    );
+    final Tag tag = Tag(
+      id: 't1',
+      tagTypeId: type.id,
+      name: 'Лето',
+      createdAt: moment,
+      updatedAt: moment,
+    );
+    final CatalogData initial = CatalogData(
+      anchors: <Anchor>[anchor],
+      boxes: <Box>[box],
+      items: <Item>[item],
+      tagTypes: <TagType>[type],
+      tags: <Tag>[tag],
+    );
+    await persistence.save(initial);
+
+    final int before = await _totalChanges(db);
+    await persistence.save(
+      CatalogData(
+        anchors: initial.anchors,
+        boxes: initial.boxes,
+        items: <Item>[item.copyWith(name: 'Ботинки')],
+        tagTypes: initial.tagTypes,
+        tags: initial.tags,
+      ),
+    );
+    final int after = await _totalChanges(db);
+
+    expect(after - before, 1);
+    final CatalogData loaded = await persistence.load();
+    expect(loaded.items.single.name, 'Ботинки');
+    expect(loaded.items.single.photos.single.bytes, photo.bytes);
   });
 
   test('байты фото сохраняются в отдельной таблице', () async {
