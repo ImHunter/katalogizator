@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/db/app_database.dart';
+import 'support/temp_dir.dart';
 
 class _FakePlatform implements StoragePlatform {
   _FakePlatform(this.internalPath, {this.sdFilesDir, this.externalInstall = false});
@@ -36,11 +37,7 @@ void main() {
     Directory(sdRoot).createSync(recursive: true);
   });
 
-  tearDown(() {
-    if (temp.existsSync()) {
-      temp.deleteSync(recursive: true);
-    }
-  });
+  tearDown(() => deleteTempDirectory(temp));
 
   void createDb(String root, {String content = 'db'}) {
     File('$root/${StorageResolver.dbName}').writeAsStringSync(content);

@@ -70,9 +70,9 @@ class CatalogNfcService {
     if (owner.id == entityId) {
       return null;
     }
-    if (owner.kind != entity.kind) {
+    if (!_sameKind(owner, entity)) {
       throw StateError(
-        'Метку типа ${owner.kind.name} нельзя перенести на ${entity.kind.name}',
+        'Метку типа ${_kindName(owner)} нельзя перенести на ${_kindName(entity)}',
       );
     }
     final CatalogData before = _store.snapshot();
@@ -81,4 +81,10 @@ class CatalogNfcService {
     _store.notifyListeners();
     return _store._recordUndo(before);
   }
+
+  static bool _sameKind(NfcEntity first, NfcEntity second) =>
+      (first is Anchor && second is Anchor) || (first is Box && second is Box);
+
+  static String _kindName(NfcEntity entity) =>
+      entity is Anchor ? 'anchor' : 'box';
 }

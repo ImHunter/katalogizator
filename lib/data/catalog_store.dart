@@ -750,22 +750,24 @@ class CatalogStore extends ChangeNotifier {
 
   /// Заменяет сущность в её списке — фото меняются у всех типов одинаково.
   void _replaceEntity(Entity updated) {
-    final int anchorIndex = _anchors.indexWhere(
-      (Anchor a) => a.id == updated.id,
-    );
-    if (anchorIndex != -1) {
-      _anchors[anchorIndex] = updated as Anchor;
-      return;
-    }
-    final int boxIndex = _boxes.indexWhere((Box b) => b.id == updated.id);
-    if (boxIndex != -1) {
-      _boxes[boxIndex] = updated as Box;
-      return;
-    }
-    final int itemIndex = _items.indexWhere((Item i) => i.id == updated.id);
-    if (itemIndex != -1) {
-      _items[itemIndex] = updated as Item;
-      return;
+    if (updated is Anchor) {
+      final int index = _anchors.indexWhere((Anchor a) => a.id == updated.id);
+      if (index != -1) {
+        _anchors[index] = updated;
+        return;
+      }
+    } else if (updated is Box) {
+      final int index = _boxes.indexWhere((Box b) => b.id == updated.id);
+      if (index != -1) {
+        _boxes[index] = updated;
+        return;
+      }
+    } else if (updated is Item) {
+      final int index = _items.indexWhere((Item i) => i.id == updated.id);
+      if (index != -1) {
+        _items[index] = updated;
+        return;
+      }
     }
     throw StateError('Сущность ${updated.id} не найдена');
   }

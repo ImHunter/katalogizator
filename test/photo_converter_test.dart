@@ -11,6 +11,7 @@ import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
 import 'package:katalogizator/data/photo_converter.dart';
+import 'support/temp_dir.dart';
 
 PhotoConverter _converter(
   String root, {
@@ -32,11 +33,7 @@ void main() {
     Directory(root).createSync(recursive: true);
   });
 
-  tearDown(() {
-    if (temp.existsSync()) {
-      temp.deleteSync(recursive: true);
-    }
-  });
+  tearDown(() => deleteTempDirectory(temp));
 
   test('база → файлы: имя из вида, id сущности, названия и id фото',
       () async {
