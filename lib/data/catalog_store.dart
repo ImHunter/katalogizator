@@ -18,6 +18,10 @@ import 'db/catalog_persistence.dart';
 
 export 'catalog/catalog_queries.dart' show GeoTagRelation;
 
+part 'catalog/photo_service.dart';
+part 'catalog/tag_service.dart';
+part 'catalog/nfc_service.dart';
+
 /// Хранилище каталога: якоря, коробки, вещи, виды тегов и теги.
 ///
 /// Якорь, коробка и вещь — наследники [Entity]. NFC-код есть только у якоря
@@ -35,6 +39,9 @@ class CatalogStore extends ChangeNotifier {
   }) : _persistence = persistence,
        // ignore: prefer_initializing_formals
        _retryBaseDelay = retryBaseDelay {
+    _photoService = CatalogPhotoService(this);
+    _tagService = CatalogTagService(this);
+    _nfcService = CatalogNfcService(this);
     if (anchors != null) {
       _anchors.addAll(anchors);
     }
@@ -59,7 +66,9 @@ class CatalogStore extends ChangeNotifier {
   final List<Tag> _tags = <Tag>[];
   final CatalogPersistence? _persistence;
   final Duration _retryBaseDelay;
-  final Map<String, Uint8List> _photoBytesCache = <String, Uint8List>{};
+  late final CatalogPhotoService _photoService;
+  late final CatalogTagService _tagService;
+  late final CatalogNfcService _nfcService;
   int _idCounter = 0;
 
   /// Очередь записи: изменения склеиваются в последний снимок.
@@ -99,7 +108,7 @@ class CatalogStore extends ChangeNotifier {
       _tags
         ..clear()
         ..addAll(data.tags);
-      _photoBytesCache.clear();
+      _photoService.clearCache();
       // Чиним то, что могло остаться от старых версий или сбоев.
       repairIntegrity();
     } finally {
@@ -147,7 +156,7 @@ class CatalogStore extends ChangeNotifier {
       _tags
         ..clear()
         ..addAll(data.tags);
-      _photoBytesCache.clear();
+      _photoService.clearCache();
     } finally {
       _loading = false;
     }
@@ -431,7 +440,7 @@ class CatalogStore extends ChangeNotifier {
   }) {
     final String cleanName = _requireText(name, 'наименование якоря');
     final String? cleanUid = _cleanUid(nfcUid);
-    _requireUniqueUid(cleanUid);
+    _nfcService.requireUniqueUid(cleanUid);
     final DateTime now = DateTime.now();
     final Anchor anchor = Anchor(
       id: _newId('anchor'),
@@ -454,7 +463,7 @@ class CatalogStore extends ChangeNotifier {
     }
     final String cleanName = _requireText(anchor.name, 'наименование якоря');
     final String? cleanUid = _cleanUid(anchor.nfcUid);
-    _requireUniqueUid(cleanUid, exceptId: anchor.id);
+    _nfcService.requireUniqueUid(cleanUid, exceptId: anchor.id);
     _anchors[index] = anchor.copyWith(
       name: cleanName,
       nfcUid: cleanUid,
@@ -472,7 +481,7 @@ class CatalogStore extends ChangeNotifier {
     if (anchor == null) {
       return null;
     }
-    await _hydratePhotos(anchor);
+    await _photoService.hydratePhotos(anchor);
     final CatalogData before = snapshot();
     _anchors.removeWhere((Anchor a) => a.id == id);
     final DateTime now = DateTime.now();
@@ -688,7 +697,7 @@ class CatalogStore extends ChangeNotifier {
     final String cleanName = _requireText(name, 'наименование коробки');
     final String? cleanUid = _cleanUid(nfcUid);
     _requireAnchor(anchorId);
-    _requireUniqueUid(cleanUid);
+    _nfcService.requireUniqueUid(cleanUid);
     final DateTime now = DateTime.now();
     final Box box = Box(
       id: _newId('box'),
@@ -713,7 +722,7 @@ class CatalogStore extends ChangeNotifier {
     }
     final String cleanName = _requireText(box.name, 'наименование коробки');
     final String? cleanUid = _cleanUid(box.nfcUid);
-    _requireUniqueUid(cleanUid, exceptId: box.id);
+    _nfcService.requireUniqueUid(cleanUid, exceptId: box.id);
     _requireAnchor(box.anchorId);
     _boxes[index] = box.copyWith(
       name: cleanName,
@@ -730,7 +739,7 @@ class CatalogStore extends ChangeNotifier {
     if (box == null) {
       return null;
     }
-    await _hydratePhotos(box);
+    await _photoService.hydratePhotos(box);
     final CatalogData before = snapshot();
     final String? preservedAnchorId = _liveAnchorOfBox(id);
     _boxes.removeWhere((Box b) => b.id == id);
@@ -767,21 +776,6 @@ class CatalogStore extends ChangeNotifier {
         _boxes.where((Box box) => box.anchorId == anchorId).toList()
           ..sort((Box a, Box b) => _compareUids(a.nfcUid, b.nfcUid));
     return List<Box>.unmodifiable(sorted);
-  }
-
-  /// Общий NFC-код уникален среди якорей и коробок; отсутствие кода — не код.
-  void _requireUniqueUid(String? uid, {String? exceptId}) {
-    if (uid == null) {
-      return;
-    }
-    final bool taken =
-        _anchors.any(
-          (Anchor anchor) => anchor.id != exceptId && anchor.nfcUid == uid,
-        ) ||
-        _boxes.any((Box box) => box.id != exceptId && box.nfcUid == uid);
-    if (taken) {
-      throw StateError('Метка $uid уже есть в реестре');
-    }
   }
 
   /// Сравнение NFC-кодов: заданные — по возрастанию, отсутствующие — в конце.
@@ -826,7 +820,7 @@ class CatalogStore extends ChangeNotifier {
     List<String> tagIds = const <String>[],
   }) {
     _requireSingleBinding(boxId, anchorId);
-    _requireTags(tagIds);
+    _tagService.requireTags(tagIds);
     final DateTime now = DateTime.now();
     final Item item = Item(
       id: _newId('item'),
@@ -835,7 +829,7 @@ class CatalogStore extends ChangeNotifier {
       boxId: boxId,
       anchorId: anchorId,
       photos: List<ItemPhoto>.unmodifiable(photos),
-      tagIds: _normalizeTagIds(tagIds),
+      tagIds: _tagService.normalizeTagIds(tagIds),
       createdAt: now,
       updatedAt: now,
     );
@@ -850,10 +844,10 @@ class CatalogStore extends ChangeNotifier {
       throw StateError('Вещь ${item.id} не найдена');
     }
     _requireSingleBinding(item.boxId, item.anchorId);
-    _requireTags(item.tagIds);
+    _tagService.requireTags(item.tagIds);
     _items[index] = item.copyWith(
       photos: List<ItemPhoto>.unmodifiable(item.photos),
-      tagIds: _normalizeTagIds(item.tagIds),
+      tagIds: _tagService.normalizeTagIds(item.tagIds),
     );
     notifyListeners();
   }
@@ -979,7 +973,7 @@ class CatalogStore extends ChangeNotifier {
     if (item == null) {
       return null;
     }
-    await _hydratePhotos(item);
+    await _photoService.hydratePhotos(item);
     final CatalogData before = snapshot();
     _items.removeWhere((Item item) => item.id == id);
     notifyListeners();
@@ -1067,62 +1061,19 @@ class CatalogStore extends ChangeNotifier {
   ///
   /// Код должен быть свободен среди якорей и коробок; `null` снимает метку.
   /// Возвращает отмену изменения или `null`, если код не изменился.
-  CatalogUndo? setEntityNfcUid(String entityId, String? nfcUid) {
-    final Entity? entity = entityById(entityId);
-    if (entity is! NfcEntity) {
-      throw StateError('Сущность $entityId не поддерживает NFC-метку');
-    }
-    final String? cleanUid = _cleanUid(nfcUid);
-    if (entity.nfcUid == cleanUid) {
-      return null;
-    }
-    _requireUniqueUid(cleanUid, exceptId: entityId);
-    final CatalogData before = snapshot();
-    updateEntity(entity.withNfcUid(cleanUid));
-    return _recordUndo(before);
-  }
+  CatalogUndo? setEntityNfcUid(String entityId, String? nfcUid) =>
+      _nfcService.setEntityNfcUid(entityId, nfcUid);
 
   /// Владелец NFC-метки среди якорей и коробок; `null` — метка свободна.
-  NfcEntity? nfcOwnerByUid(String uid) {
-    final String? cleanUid = _cleanUid(uid);
-    if (cleanUid == null) {
-      return null;
-    }
-    return boxByNfcUid(cleanUid) ?? anchorByNfcUid(cleanUid);
-  }
+  NfcEntity? nfcOwnerByUid(String uid) => _nfcService.nfcOwnerByUid(uid);
 
   /// Переносит метку [uid] с другой сущности того же вида на [entityId].
   ///
   /// Текущая метка цели, если она есть, снимается. Перенос между якорем и
   /// коробкой запрещён. Возвращает отмену изменения или `null`, если менять
   /// нечего.
-  CatalogUndo? transferNfcUid(String entityId, String uid) {
-    final Entity? entity = entityById(entityId);
-    if (entity is! NfcEntity) {
-      throw StateError('Сущность $entityId не поддерживает NFC-метку');
-    }
-    final String? cleanUid = _cleanUid(uid);
-    if (cleanUid == null) {
-      throw StateError('Пустой NFC-код');
-    }
-    final NfcEntity? owner = nfcOwnerByUid(cleanUid);
-    if (owner == null) {
-      return setEntityNfcUid(entityId, cleanUid);
-    }
-    if (owner.id == entityId) {
-      return null;
-    }
-    if (owner.kind != entity.kind) {
-      throw StateError(
-        'Метку типа ${owner.kind.name} нельзя перенести на ${entity.kind.name}',
-      );
-    }
-    final CatalogData before = snapshot();
-    _replaceEntity(owner.withNfcUid(null));
-    _replaceEntity(entity.withNfcUid(cleanUid));
-    notifyListeners();
-    return _recordUndo(before);
-  }
+  CatalogUndo? transferNfcUid(String entityId, String uid) =>
+      _nfcService.transferNfcUid(entityId, uid);
 
   Entity _requireEntity(String id) {
     final Entity? found = entityById(id);
@@ -1158,71 +1109,8 @@ class CatalogStore extends ChangeNotifier {
   ///
   /// Фото в базе загружаются лениво: метаданные доступны сразу, а blob
   /// читается при первом показе, экспорте или конвертации.
-  Future<Uint8List?> photoBytes(ItemPhoto photo) async {
-    final Uint8List? own = photo.bytes;
-    if (own != null) {
-      return own;
-    }
-    if (!photo.inDatabase) {
-      return null;
-    }
-    final Uint8List? cached = _photoBytesCache[photo.id];
-    if (cached != null) {
-      return cached;
-    }
-    final CatalogPersistence? persistence = _persistence;
-    if (persistence == null) {
-      return null;
-    }
-    final Uint8List? loaded = await persistence.loadPhotoBytes(photo.id);
-    if (loaded != null) {
-      _photoBytesCache[photo.id] = loaded;
-    }
-    return loaded;
-  }
-
-  /// Подгружает байты ленивых фото, чтобы отмена удаления их сохранила.
-  Future<void> _hydratePhotos(Entity entity) async {
-    if (!entity.photos.any(
-      (ItemPhoto photo) => photo.bytes == null && photo.inDatabase,
-    )) {
-      return;
-    }
-    final List<ItemPhoto> photos = <ItemPhoto>[];
-    for (final ItemPhoto photo in entity.photos) {
-      if (photo.bytes != null || !photo.inDatabase) {
-        photos.add(photo);
-        continue;
-      }
-      final Uint8List? bytes = await photoBytes(photo);
-      photos.add(bytes == null ? photo : photo.copyWith(bytes: bytes));
-    }
-    _replaceEntity(
-      _withPhotosKeepingUpdatedAt(entity, List<ItemPhoto>.unmodifiable(photos)),
-    );
-  }
-
-  Entity _withPhotosKeepingUpdatedAt(Entity entity, List<ItemPhoto> photos) {
-    if (entity is Anchor) {
-      return entity.copyWith(photos: photos, updatedAt: entity.updatedAt);
-    }
-    if (entity is Box) {
-      return entity.copyWith(photos: photos, updatedAt: entity.updatedAt);
-    }
-    if (entity is Item) {
-      return entity.copyWith(photos: photos, updatedAt: entity.updatedAt);
-    }
-    throw StateError('Сущность ${entity.id} не найдена');
-  }
-
-  bool _isPhotoPathTaken(String path, {String? exceptPhotoId}) {
-    bool taken(Iterable<Entity> entities) => entities.any(
-      (Entity e) => e.photos.any(
-        (ItemPhoto p) => p.id != exceptPhotoId && p.path == path,
-      ),
-    );
-    return taken(_anchors) || taken(_boxes) || taken(_items);
-  }
+  Future<Uint8List?> photoBytes(ItemPhoto photo) =>
+      _photoService.photoBytes(photo);
 
   /// Добавляет фотографию в конец. Первое фото становится главным.
   ///
@@ -1236,24 +1124,16 @@ class CatalogStore extends ChangeNotifier {
     String? sourcePath,
     DateTime? createdAt,
     DateTime? modifiedAt,
-  }) {
-    final Entity entity = _requireEntity(entityId);
-    final String? cleanPath = _requirePhotoSource(path: path, bytes: bytes);
-    final ItemPhoto photo = ItemPhoto(
-      id: _newId('photo'),
-      path: cleanPath,
-      bytes: bytes,
-      caption: caption.trim(),
-      origin: origin,
-      sourcePath: sourcePath,
-      createdAt: createdAt,
-      modifiedAt: modifiedAt,
-    );
-    final List<ItemPhoto> photos = <ItemPhoto>[...entity.photos, photo];
-    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
-    notifyListeners();
-    return photo;
-  }
+  }) => _photoService.addPhoto(
+    entityId,
+    path: path,
+    bytes: bytes,
+    caption: caption,
+    origin: origin,
+    sourcePath: sourcePath,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt,
+  );
 
   /// Заменяет содержимое фотографии на месте: позиция и подпись сохраняются.
   void replacePhoto(
@@ -1265,173 +1145,33 @@ class CatalogStore extends ChangeNotifier {
     String? sourcePath,
     DateTime? createdAt,
     DateTime? modifiedAt,
-  }) {
-    final Entity entity = _requireEntity(entityId);
-    final int index = entity.photos.indexWhere(
-      (ItemPhoto p) => p.id == photoId,
-    );
-    if (index == -1) {
-      throw StateError('Фотография не найдена');
-    }
-    final String? cleanPath = _requirePhotoSource(path: path, bytes: bytes);
-    final ItemPhoto old = entity.photos[index];
-    final ItemPhoto updated = ItemPhoto(
-      id: old.id,
-      path: cleanPath,
-      bytes: bytes,
-      caption: old.caption,
-      origin: origin ?? old.origin,
-      sourcePath: sourcePath ?? old.sourcePath,
-      createdAt: createdAt ?? old.createdAt,
-      modifiedAt: modifiedAt ?? old.modifiedAt,
-    );
-    final List<ItemPhoto> photos = List<ItemPhoto>.of(entity.photos);
-    photos[index] = updated;
-    _photoBytesCache.remove(photoId);
-    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
-    notifyListeners();
-  }
-
-  /// Проверяет, что задан ровно один источник изображения, и что путь свободен.
-  String? _requirePhotoSource({String? path, Uint8List? bytes}) {
-    final bool hasPath = path != null && path.trim().isNotEmpty;
-    final bool hasBytes = bytes != null && bytes.isNotEmpty;
-    if (hasPath == hasBytes) {
-      throw StateError('Нужно задать либо путь, либо байты фотографии');
-    }
-    if (!hasPath) {
-      return null;
-    }
-    final String cleanPath = path.trim();
-    if (_isPhotoPathTaken(cleanPath)) {
-      throw StateError('Этот файл уже используется другой сущностью');
-    }
-    return cleanPath;
-  }
+  }) => _photoService.replacePhoto(
+    entityId,
+    photoId,
+    path: path,
+    bytes: bytes,
+    origin: origin,
+    sourcePath: sourcePath,
+    createdAt: createdAt,
+    modifiedAt: modifiedAt,
+  );
 
   /// Меняет текстовое описание фотографии.
-  void updatePhotoCaption(String entityId, String photoId, String caption) {
-    final Entity entity = _requireEntity(entityId);
-    final List<ItemPhoto> photos = entity.photos
-        .map(
-          (ItemPhoto p) =>
-              p.id == photoId ? p.copyWith(caption: caption.trim()) : p,
-        )
-        .toList(growable: false);
-    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
-    notifyListeners();
-  }
+  void updatePhotoCaption(String entityId, String photoId, String caption) =>
+      _photoService.updatePhotoCaption(entityId, photoId, caption);
 
   /// Заменяет фотографии сразу у нескольких сущностей и сохраняет каталог
   /// одним снимком. Нужно массовой конвертации (FR-40).
-  void replaceEntityPhotos(Map<String, List<ItemPhoto>> photosByEntity) {
-    if (photosByEntity.isEmpty) {
-      return;
-    }
-    _photoBytesCache.clear();
-    final List<MapEntry<Entity, List<ItemPhoto>>> pending =
-        <MapEntry<Entity, List<ItemPhoto>>>[];
-    for (final MapEntry<String, List<ItemPhoto>> entry
-        in photosByEntity.entries) {
-      pending.add(
-        MapEntry<Entity, List<ItemPhoto>>(
-          _requireEntity(entry.key),
-          entry.value,
-        ),
-      );
-    }
-
-    final Set<String> paths = <String>{};
-    for (final Entity entity in <Entity>[..._anchors, ..._boxes, ..._items]) {
-      final List<ItemPhoto> photos = photosByEntity[entity.id] ?? entity.photos;
-      for (final ItemPhoto photo in photos) {
-        final String? rawPath = photo.path;
-        final bool hasPath = rawPath != null && rawPath.trim().isNotEmpty;
-        final bool hasStoredBytes =
-            (photo.bytes != null && photo.bytes!.isNotEmpty) ||
-            photo.inDatabase;
-        if (hasPath == hasStoredBytes) {
-          throw StateError('Нужно задать либо путь, либо байты фотографии');
-        }
-        if (hasPath && !paths.add(rawPath.trim())) {
-          throw StateError('Этот файл уже используется другой сущностью');
-        }
-      }
-    }
-
-    for (final MapEntry<Entity, List<ItemPhoto>> entry in pending) {
-      final List<ItemPhoto> photos = entry.value
-          .map(
-            (ItemPhoto photo) =>
-                photo.path != null && photo.path != photo.path!.trim()
-                ? photo.copyWith(path: photo.path!.trim())
-                : photo,
-          )
-          .toList(growable: false);
-      _replaceEntity(
-        entry.key.withPhotos(List<ItemPhoto>.unmodifiable(photos)),
-      );
-    }
-    notifyListeners();
-  }
+  void replaceEntityPhotos(Map<String, List<ItemPhoto>> photosByEntity) =>
+      _photoService.replaceEntityPhotos(photosByEntity);
 
   /// Удаляет фотографию. Главной становится первая оставшаяся.
-  Future<CatalogUndo?> removePhoto(String entityId, String photoId) async {
-    final Entity entity = _requireEntity(entityId);
-    ItemPhoto? target;
-    for (final ItemPhoto photo in entity.photos) {
-      if (photo.id == photoId) {
-        target = photo;
-        break;
-      }
-    }
-    if (target == null) {
-      return null;
-    }
-    if (target.bytes == null && target.inDatabase) {
-      final Uint8List? bytes = await photoBytes(target);
-      if (bytes != null) {
-        _replaceEntity(
-          _withPhotosKeepingUpdatedAt(
-            entity,
-            List<ItemPhoto>.unmodifiable(<ItemPhoto>[
-              for (final ItemPhoto photo in entity.photos)
-                photo.id == photoId ? photo.copyWith(bytes: bytes) : photo,
-            ]),
-          ),
-        );
-      }
-    }
-    final CatalogData before = snapshot();
-    _photoBytesCache.remove(photoId);
-    final List<ItemPhoto> photos = entity.photos
-        .where((ItemPhoto p) => p.id != photoId)
-        .toList(growable: false);
-    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
-    notifyListeners();
-    return _recordUndo(before);
-  }
+  Future<CatalogUndo?> removePhoto(String entityId, String photoId) =>
+      _photoService.removePhoto(entityId, photoId);
 
   /// Делает фотографию главной: перемещает её в начало массива.
-  void setDefaultPhoto(String entityId, String photoId) {
-    final Entity entity = _requireEntity(entityId);
-    final int photoIndex = entity.photos.indexWhere(
-      (ItemPhoto p) => p.id == photoId,
-    );
-    if (photoIndex == -1) {
-      throw StateError('Фотография не найдена');
-    }
-    if (photoIndex == 0) {
-      return;
-    }
-    final List<ItemPhoto> reordered = <ItemPhoto>[
-      entity.photos[photoIndex],
-      ...entity.photos.where((ItemPhoto p) => p.id != photoId),
-    ];
-    _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(reordered)));
-    notifyListeners();
-  }
-
+  void setDefaultPhoto(String entityId, String photoId) =>
+      _photoService.setDefaultPhoto(entityId, photoId);
   // --- Поиск ---------------------------------------------------------------
 
   /// Поиск по каталогу: нечёткий по слогам и по тегам.
@@ -1446,160 +1186,40 @@ class CatalogStore extends ChangeNotifier {
   // --- Виды тегов и теги ---------------------------------------------------
 
   /// Виды тегов по алфавиту названий.
-  List<TagType> get tagTypes {
-    final List<TagType> sorted = List<TagType>.of(_tagTypes)
-      ..sort(
-        (TagType a, TagType b) =>
-            CatalogQueries.searchKey(a.name)
-                .compareTo(CatalogQueries.searchKey(b.name)),
-      );
-    return List<TagType>.unmodifiable(sorted);
-  }
+  List<TagType> get tagTypes => _tagService.tagTypes;
 
-  TagType addTagType(String name, {int color = kDefaultTagTypeColor}) {
-    final String normalized = _requireText(name, 'название вида тегов');
-    if (_tagTypes.any((TagType type) => type.name == normalized)) {
-      throw StateError('Вид тегов «$normalized» уже существует');
-    }
-    final DateTime now = DateTime.now();
-    final TagType type = TagType(
-      id: _newId('tagtype'),
-      name: normalized,
-      color: color,
-      createdAt: now,
-      updatedAt: now,
-    );
-    _tagTypes.add(type);
-    notifyListeners();
-    return type;
-  }
+  TagType addTagType(String name, {int color = kDefaultTagTypeColor}) =>
+      _tagService.addTagType(name, color: color);
 
-  void updateTagType(TagType type) {
-    final int index = _tagTypes.indexWhere((TagType t) => t.id == type.id);
-    if (index == -1) {
-      throw StateError('Вид тегов ${type.id} не найден');
-    }
-    final String normalized = _requireText(type.name, 'название вида тегов');
-    if (_tagTypes.any((TagType t) => t.id != type.id && t.name == normalized)) {
-      throw StateError('Вид тегов «$normalized» уже существует');
-    }
-    _tagTypes[index] = type.copyWith(name: normalized);
-    notifyListeners();
-  }
+  void updateTagType(TagType type) => _tagService.updateTagType(type);
 
   /// Удаляет вид тегов вместе с его значениями; значения снимаются с вещей.
-  CatalogUndo? removeTagType(String id) {
-    final CatalogData before = snapshot();
-    final Set<String> removedTagIds = _tags
-        .where((Tag tag) => tag.tagTypeId == id)
-        .map((Tag tag) => tag.id)
-        .toSet();
-    _tagTypes.removeWhere((TagType type) => type.id == id);
-    _tags.removeWhere((Tag tag) => tag.tagTypeId == id);
-    _stripTagsFromItems(removedTagIds);
-    notifyListeners();
-    return _recordUndo(before);
-  }
+  CatalogUndo? removeTagType(String id) => _tagService.removeTagType(id);
 
-  TagType? tagTypeById(String id) {
-    for (final TagType type in _tagTypes) {
-      if (type.id == id) {
-        return type;
-      }
-    }
-    return null;
-  }
+  TagType? tagTypeById(String id) => _tagService.tagTypeById(id);
 
   /// Цвет тега по цвету его вида; неизвестный вид даёт цвет по умолчанию.
-  int colorOfTag(Tag tag) =>
-      tagTypeById(tag.tagTypeId)?.color ?? kDefaultTagTypeColor;
+  int colorOfTag(Tag tag) => _tagService.colorOfTag(tag);
 
   /// Теги одного вида, по алфавиту.
-  List<Tag> tagsOfType(String tagTypeId) {
-    return List<Tag>.unmodifiable(
-      _tags.where((Tag tag) => tag.tagTypeId == tagTypeId).toList()..sort(
-        (Tag a, Tag b) =>
-            CatalogQueries.searchKey(a.name)
-                .compareTo(CatalogQueries.searchKey(b.name)),
-      ),
-    );
-  }
+  List<Tag> tagsOfType(String tagTypeId) => _tagService.tagsOfType(tagTypeId);
 
-  Tag addTag({required String tagTypeId, required String name}) {
-    _requireTagType(tagTypeId);
-    final String normalized = _requireText(name, 'название тега');
-    if (_tags.any(
-      (Tag tag) => tag.tagTypeId == tagTypeId && tag.name == normalized,
-    )) {
-      throw StateError('Тег «$normalized» уже есть в этом виде');
-    }
-    final DateTime now = DateTime.now();
-    final Tag tag = Tag(
-      id: _newId('tag'),
-      tagTypeId: tagTypeId,
-      name: normalized,
-      createdAt: now,
-      updatedAt: now,
-    );
-    _tags.add(tag);
-    notifyListeners();
-    return tag;
-  }
+  Tag addTag({required String tagTypeId, required String name}) =>
+      _tagService.addTag(tagTypeId: tagTypeId, name: name);
 
-  void updateTag(Tag tag) {
-    final int index = _tags.indexWhere((Tag t) => t.id == tag.id);
-    if (index == -1) {
-      throw StateError('Тег ${tag.id} не найден');
-    }
-    _requireTagType(tag.tagTypeId);
-    final String normalized = _requireText(tag.name, 'название тега');
-    if (_tags.any(
-      (Tag t) =>
-          t.id != tag.id &&
-          t.tagTypeId == tag.tagTypeId &&
-          t.name == normalized,
-    )) {
-      throw StateError('Тег «$normalized» уже есть в этом виде');
-    }
-    _tags[index] = tag.copyWith(name: normalized);
-    notifyListeners();
-  }
+  void updateTag(Tag tag) => _tagService.updateTag(tag);
 
   /// Удаляет тег и снимает его со всех вещей.
-  CatalogUndo? removeTag(String id) {
-    final CatalogData before = snapshot();
-    _tags.removeWhere((Tag tag) => tag.id == id);
-    _stripTagsFromItems(<String>{id});
-    notifyListeners();
-    return _recordUndo(before);
-  }
+  CatalogUndo? removeTag(String id) => _tagService.removeTag(id);
 
-  Tag? catalogTagById(String id) {
-    for (final Tag tag in _tags) {
-      if (tag.id == id) {
-        return tag;
-      }
-    }
-    return null;
-  }
+  Tag? catalogTagById(String id) => _tagService.catalogTagById(id);
 
   /// Все теги каталога по алфавиту.
-  List<Tag> get tags {
-    final List<Tag> sorted = List<Tag>.of(_tags)
-      ..sort((Tag a, Tag b) => a.name.compareTo(b.name));
-    return List<Tag>.unmodifiable(sorted);
-  }
+  List<Tag> get tags => _tagService.tags;
 
   /// Полностью заменяет набор тегов у вещи.
-  void setItemTags(String itemId, List<String> tagIds) {
-    final int index = _items.indexWhere((Item i) => i.id == itemId);
-    if (index == -1) {
-      throw StateError('Вещь $itemId не найдена');
-    }
-    _requireTags(tagIds);
-    _items[index] = _items[index].copyWith(tagIds: _normalizeTagIds(tagIds));
-    notifyListeners();
-  }
+  void setItemTags(String itemId, List<String> tagIds) =>
+      _tagService.setItemTags(itemId, tagIds);
 
   /// Теги вещи.
   List<Tag> tagsOfItem(String itemId) =>
@@ -1635,53 +1255,6 @@ class CatalogStore extends ChangeNotifier {
   }
 
   // --- Внутреннее ----------------------------------------------------------
-
-  void _requireTagType(String tagTypeId) {
-    if (tagTypeById(tagTypeId) == null) {
-      throw StateError('Вид тегов $tagTypeId не найден');
-    }
-  }
-
-  void _requireTags(List<String> tagIds) {
-    // Один вид — максимум один тег: «Летняя» и «Зимняя» одновременно нельзя.
-    final Set<String> usedTypes = <String>{};
-    for (final String tagId in tagIds) {
-      final Tag? tag = catalogTagById(tagId);
-      if (tag == null) {
-        throw StateError('Тег $tagId не найден');
-      }
-      if (!usedTypes.add(tag.tagTypeId)) {
-        final String typeName = tagTypeById(tag.tagTypeId)?.name ?? 'вид';
-        throw StateError('У вещи может быть только один тег вида «$typeName»');
-      }
-    }
-  }
-
-  List<String> _normalizeTagIds(List<String> tagIds) {
-    final List<String> result = <String>[];
-    for (final String tagId in tagIds) {
-      if (!result.contains(tagId)) {
-        result.add(tagId);
-      }
-    }
-    return List<String>.unmodifiable(result);
-  }
-
-  void _stripTagsFromItems(Set<String> tagIds) {
-    if (tagIds.isEmpty) {
-      return;
-    }
-    for (int i = 0; i < _items.length; i++) {
-      final Item item = _items[i];
-      if (item.tagIds.any(tagIds.contains)) {
-        _items[i] = item.copyWith(
-          tagIds: item.tagIds
-              .where((String id) => !tagIds.contains(id))
-              .toList(growable: false),
-        );
-      }
-    }
-  }
 
   String _requireText(String value, String field) {
     final String trimmed = value.trim();
