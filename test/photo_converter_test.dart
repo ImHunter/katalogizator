@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katalogizator/core/settings/settings_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/db/app_database.dart' show AppDatabase;
+import 'package:katalogizator/data/db/catalog_persistence.dart';
 import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
@@ -233,5 +236,30 @@ void main() {
     expect(result.total, 0);
     expect(result.converted, 0);
     expect(result.errors, isEmpty);
+  });
+
+  test('ленивое фото из базы конвертируется в файл и убирает blob', () async {
+    final AppDatabase db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final CatalogPersistence persistence = CatalogPersistence(db);
+    final CatalogStore writer = CatalogStore(persistence: persistence);
+    final Item item = writer.addItem(name: 'Кеды');
+    final Uint8List bytes = Uint8List.fromList(<int>[1, 2, 3]);
+    writer.addPhoto(item.id, bytes: bytes, origin: PhotoOrigin.camera);
+    await writer.flush();
+
+    final CatalogStore store = CatalogStore(persistence: persistence);
+    await store.load();
+    expect(store.items.single.photos.single.bytes, isNull);
+
+    final PhotoConversionResult result =
+        await _converter(root).convert(store, PhotoStorageMode.fileSystem);
+
+    expect(result.converted, 1);
+    final ItemPhoto converted = store.itemById(item.id)!.photos.single;
+    expect(converted.inDatabase, isFalse);
+    expect(converted.bytes, isNull);
+    expect(File(converted.path!).readAsBytesSync(), bytes);
+    expect(await persistence.loadPhotoBytes(converted.id), isNull);
   });
 }

@@ -101,6 +101,7 @@ class CatalogBackupService {
     CatalogData data,
     String targetPath, {
     void Function(BackupExportProgress progress)? onProgress,
+    Future<Uint8List?> Function(ItemPhoto photo)? loadBytes,
   }) async {
     final File target = File(targetPath);
     final List<ItemPhoto> photos = <ItemPhoto>[
@@ -123,7 +124,7 @@ class CatalogBackupService {
       encoder.create(targetPath);
       opened = true;
       for (final ItemPhoto photo in photos) {
-        final Uint8List? bytes = await _photoBytes(photo);
+        final Uint8List? bytes = await _photoBytes(photo, loadBytes);
         if (bytes != null && bytes.isNotEmpty) {
           final String extension = photoFileExtension(bytes);
           final String entryName = 'photos/${photo.id}.$extension';
@@ -490,13 +491,13 @@ class CatalogBackupService {
         after: repaired,
         dataRoot: dataRoot,
       );
-    return BackupImportResult(
-      anchorCount: repaired.anchors.length,
-      boxCount: repaired.boxes.length,
-      itemCount: repaired.items.length,
-      photoCount: repaired.photoCount,
-      repairs: issues.length,
-    );
+      return BackupImportResult(
+        anchorCount: repaired.anchors.length,
+        boxCount: repaired.boxes.length,
+        itemCount: repaired.items.length,
+        photoCount: repaired.photoCount,
+        repairs: issues.length,
+      );
     } on BackupException {
       rethrow;
     } on ArchiveException catch (error) {
@@ -540,8 +541,14 @@ class CatalogBackupService {
     }
   }
 
-  Future<Uint8List?> _photoBytes(ItemPhoto photo) async {
-    final Uint8List? own = photo.bytes;
+  Future<Uint8List?> _photoBytes(
+    ItemPhoto photo,
+    Future<Uint8List?> Function(ItemPhoto photo)? loadBytes,
+  ) async {
+    Uint8List? own = photo.bytes;
+    if (own == null && photo.inDatabase && loadBytes != null) {
+      own = await loadBytes(photo);
+    }
     if (own != null && own.isNotEmpty) {
       return own;
     }

@@ -512,7 +512,10 @@ class _TreeList extends StatelessWidget {
       return;
     }
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final CatalogUndo? undo = store.removeEntity(entity.id);
+    final CatalogUndo? undo = await store.removeEntity(entity.id);
+    if (!context.mounted) {
+      return;
+    }
     if (controller.scope.anchorId == entity.id ||
         controller.scope.boxId == entity.id) {
       controller.showAll();

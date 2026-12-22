@@ -258,7 +258,14 @@ class CatalogUnitOfWork {
         current.position,
         current.photo,
       );
-      if (!_sameBytes(update.before.photo.bytes, current.photo.bytes)) {
+      final bool wasInDatabase = update.before.photo.inDatabase;
+      final bool nowInDatabase = current.photo.inDatabase;
+      if (!nowInDatabase) {
+        if (wasInDatabase) {
+          await _photos.setBlob(current.photo.id, null);
+        }
+      } else if (!wasInDatabase ||
+          !_sameBytes(update.before.photo.bytes, current.photo.bytes)) {
         await _photos.setBlob(current.photo.id, current.photo.bytes);
       }
     }

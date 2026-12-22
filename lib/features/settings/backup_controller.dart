@@ -53,6 +53,7 @@ class BackupController {
       store.snapshot(),
       targetPath,
       onProgress: onProgress,
+      loadBytes: store.photoBytes,
     );
     await shareArchive(result.filePath);
     return result;

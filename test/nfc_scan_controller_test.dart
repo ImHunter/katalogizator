@@ -400,8 +400,8 @@ void main() {
       expect(controller.mode, mode);
     });
 
-    test('быстрый выбор недоступен для удалённой сущности', () {
-      store.removeItem(itemInBoxA1.id);
+    test('быстрый выбор недоступен для удалённой сущности', () async {
+      await store.removeItem(itemInBoxA1.id);
       expect(
         controller.startQuickScan(
           QuickScanMode(QuickScanTarget.itemBox, itemInBoxA1.id),

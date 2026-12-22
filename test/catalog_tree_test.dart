@@ -299,7 +299,7 @@ void main() {
     );
   });
 
-  test('удалённая область показа не оставляет пустой экран', () {
+  test('удалённая область показа не оставляет пустой экран', () async {
     final CatalogStore store = _store(
       <Anchor>[_anchor('g1', name: 'Левый отсек')],
       <Box>[_box('b1', anchorId: 'g1')],
@@ -309,7 +309,7 @@ void main() {
       ],
     );
 
-    store.removeBox('b1');
+    await store.removeBox('b1');
 
     final CatalogTree tree = store.catalogTree(onlyBoxId: 'b1');
 

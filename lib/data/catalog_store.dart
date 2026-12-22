@@ -49,10 +49,13 @@ class CatalogStore extends ChangeNotifier {
   final List<TagType> _tagTypes = <TagType>[];
   final List<Tag> _tags = <Tag>[];
   final CatalogPersistence? _persistence;
+  final Map<String, Uint8List> _photoBytesCache = <String, Uint8List>{};
   int _idCounter = 0;
 
-  /// Очередь записи: каждая мутация дописывается после предыдущей.
+  /// Очередь записи: изменения склеиваются в последний снимок.
   Future<void> _pendingSave = Future<void>.value();
+  bool _saveScheduled = false;
+  bool _dirty = false;
   bool _loading = false;
 
   /// Поколение каталога: меняется при загрузке и замене целиком, чтобы
@@ -84,6 +87,7 @@ class CatalogStore extends ChangeNotifier {
       _tags
         ..clear()
         ..addAll(data.tags);
+      _photoBytesCache.clear();
       // Чиним то, что могло остаться от старых версий или сбоев.
       repairIntegrity();
     } finally {
@@ -129,6 +133,7 @@ class CatalogStore extends ChangeNotifier {
       _tags
         ..clear()
         ..addAll(data.tags);
+      _photoBytesCache.clear();
     } finally {
       _loading = false;
     }
@@ -138,7 +143,15 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Дожидается записи всех изменений. Нужно при сворачивании приложения.
-  Future<void> flush() => _pendingSave;
+  Future<void> flush() async {
+    while (true) {
+      final Future<void> pending = _pendingSave;
+      await pending;
+      if (!_saveScheduled && !_dirty) {
+        return;
+      }
+    }
+  }
 
   /// Запоминает состояние [before] и возвращает отмену действия (FR-32).
   ///
@@ -252,11 +265,13 @@ class CatalogStore extends ChangeNotifier {
     }
   }
 
-  /// Каждое изменение уведомляет слушателей и ставит снимок в очередь записи.
+  /// Каждое изменение уведомляет слушателей и помечает каталог грязным.
   ///
-  /// Так весь существующий код остаётся синхронным: экран не ждёт диск.
-  /// Ошибка одной записи не рвёт очередь: она запоминается в [lastSaveError],
-  /// а следующие записи продолжают выполняться.
+  /// Пока идёт запись, новые изменения не создают отдельные снимки: после
+  /// завершения текущей записи сохраняется только самый свежий. Так экран
+  /// остаётся синхронным, а серия быстрых правок не раздувает очередь.
+  /// Ошибка записи не рвёт очередь: она запоминается в [lastSaveError],
+  /// а следующие изменения продолжают выполняться.
   @override
   void notifyListeners() {
     super.notifyListeners();
@@ -264,16 +279,25 @@ class CatalogStore extends ChangeNotifier {
     if (persistence == null || _loading) {
       return;
     }
-    final CatalogData snapshot = CatalogData(
-      anchors: List<Anchor>.of(_anchors),
-      boxes: List<Box>.of(_boxes),
-      items: List<Item>.of(_items),
-      tagTypes: List<TagType>.of(_tagTypes),
-      tags: List<Tag>.of(_tags),
-    );
-    _pendingSave = _pendingSave.then(
-      (_) => _saveSnapshot(persistence, snapshot),
-    );
+    _dirty = true;
+    if (_saveScheduled) {
+      return;
+    }
+    _saveScheduled = true;
+    _pendingSave = _pendingSave.then((_) => _drainSaves());
+  }
+
+  /// Сохраняет самый свежий снимок, пока каталог меняется.
+  Future<void> _drainSaves() async {
+    final CatalogPersistence? persistence = _persistence;
+    try {
+      while (_dirty && persistence != null) {
+        _dirty = false;
+        await _saveSnapshot(persistence, snapshot());
+      }
+    } finally {
+      _saveScheduled = false;
+    }
   }
 
   /// Последняя ошибка записи в базу; `null` — всё сохранилось.
@@ -366,11 +390,12 @@ class CatalogStore extends ChangeNotifier {
   ///
   /// Связанные коробки остаются, но без якоря; вещи, привязанные прямо
   /// к якорю, тоже теряют привязку. Из соседей других якорей он убирается.
-  CatalogUndo? removeAnchor(String id) {
+  Future<CatalogUndo?> removeAnchor(String id) async {
     final Anchor? anchor = anchorById(id);
     if (anchor == null) {
       return null;
     }
+    await _hydratePhotos(anchor);
     final CatalogData before = snapshot();
     _anchors.removeWhere((Anchor a) => a.id == id);
     final DateTime now = DateTime.now();
@@ -643,11 +668,12 @@ class CatalogStore extends ChangeNotifier {
 
   /// Удаляет коробку. Вещи остаются без коробки, но сохраняют её якорь как
   /// ручной — «удержать хоть что-то» (FR-169).
-  CatalogUndo? removeBox(String id) {
+  Future<CatalogUndo?> removeBox(String id) async {
     final Box? box = boxById(id);
     if (box == null) {
       return null;
     }
+    await _hydratePhotos(box);
     final CatalogData before = snapshot();
     final String? preservedAnchorId = _liveAnchorOfBox(id);
     _boxes.removeWhere((Box b) => b.id == id);
@@ -891,10 +917,12 @@ class CatalogStore extends ChangeNotifier {
     throw StateError('Метка $cleanUid не найдена');
   }
 
-  CatalogUndo? removeItem(String id) {
-    if (itemById(id) == null) {
+  Future<CatalogUndo?> removeItem(String id) async {
+    final Item? item = itemById(id);
+    if (item == null) {
       return null;
     }
+    await _hydratePhotos(item);
     final CatalogData before = snapshot();
     _items.removeWhere((Item item) => item.id == id);
     notifyListeners();
@@ -948,7 +976,7 @@ class CatalogStore extends ChangeNotifier {
   ///
   /// Удаление каскадное: коробки теряют якорь, вещи — коробку, сама сущность
   /// исчезает. Ошибки здесь не ожидаются, кроме неизвестного идентификатора.
-  CatalogUndo? removeEntity(String id) {
+  Future<CatalogUndo?> removeEntity(String id) async {
     final Entity? entity = entityById(id);
     if (entity == null) {
       throw StateError('Сущность $id не найдена');
@@ -1068,6 +1096,67 @@ class CatalogStore extends ChangeNotifier {
     throw StateError('Сущность ${updated.id} не найдена');
   }
 
+  /// Возвращает байты фотографии из памяти или подгружает их из базы.
+  ///
+  /// Фото в базе загружаются лениво: метаданные доступны сразу, а blob
+  /// читается при первом показе, экспорте или конвертации.
+  Future<Uint8List?> photoBytes(ItemPhoto photo) async {
+    final Uint8List? own = photo.bytes;
+    if (own != null) {
+      return own;
+    }
+    if (!photo.inDatabase) {
+      return null;
+    }
+    final Uint8List? cached = _photoBytesCache[photo.id];
+    if (cached != null) {
+      return cached;
+    }
+    final CatalogPersistence? persistence = _persistence;
+    if (persistence == null) {
+      return null;
+    }
+    final Uint8List? loaded = await persistence.loadPhotoBytes(photo.id);
+    if (loaded != null) {
+      _photoBytesCache[photo.id] = loaded;
+    }
+    return loaded;
+  }
+
+  /// Подгружает байты ленивых фото, чтобы отмена удаления их сохранила.
+  Future<void> _hydratePhotos(Entity entity) async {
+    if (!entity.photos.any(
+      (ItemPhoto photo) => photo.bytes == null && photo.inDatabase,
+    )) {
+      return;
+    }
+    final List<ItemPhoto> photos = <ItemPhoto>[];
+    for (final ItemPhoto photo in entity.photos) {
+      if (photo.bytes != null || !photo.inDatabase) {
+        photos.add(photo);
+        continue;
+      }
+      final Uint8List? bytes = await photoBytes(photo);
+      photos.add(bytes == null ? photo : photo.copyWith(bytes: bytes));
+    }
+    _replaceEntity(
+      _withPhotosKeepingUpdatedAt(entity, List<ItemPhoto>.unmodifiable(photos)),
+    );
+  }
+
+  Entity _withPhotosKeepingUpdatedAt(Entity entity, List<ItemPhoto> photos) {
+    if (entity is Anchor) {
+      return entity.copyWith(photos: photos, updatedAt: entity.updatedAt);
+    }
+    if (entity is Box) {
+      return entity.copyWith(photos: photos, updatedAt: entity.updatedAt);
+    }
+    if (entity is Item) {
+      return entity.copyWith(photos: photos, updatedAt: entity.updatedAt);
+    }
+    throw StateError('Сущность ${entity.id} не найдена');
+  }
+
   bool _isPhotoPathTaken(String path, {String? exceptPhotoId}) {
     bool taken(Iterable<Entity> entities) => entities.any(
       (Entity e) => e.photos.any(
@@ -1140,6 +1229,7 @@ class CatalogStore extends ChangeNotifier {
     );
     final List<ItemPhoto> photos = List<ItemPhoto>.of(entity.photos);
     photos[index] = updated;
+    _photoBytesCache.remove(photoId);
     _replaceEntity(entity.withPhotos(List<ItemPhoto>.unmodifiable(photos)));
     notifyListeners();
   }
@@ -1180,6 +1270,7 @@ class CatalogStore extends ChangeNotifier {
     if (photosByEntity.isEmpty) {
       return;
     }
+    _photoBytesCache.clear();
     final List<MapEntry<Entity, List<ItemPhoto>>> pending =
         <MapEntry<Entity, List<ItemPhoto>>>[];
     for (final MapEntry<String, List<ItemPhoto>> entry
@@ -1198,8 +1289,10 @@ class CatalogStore extends ChangeNotifier {
       for (final ItemPhoto photo in photos) {
         final String? rawPath = photo.path;
         final bool hasPath = rawPath != null && rawPath.trim().isNotEmpty;
-        final bool hasBytes = photo.bytes != null && photo.bytes!.isNotEmpty;
-        if (hasPath == hasBytes) {
+        final bool hasStoredBytes =
+            (photo.bytes != null && photo.bytes!.isNotEmpty) ||
+            photo.inDatabase;
+        if (hasPath == hasStoredBytes) {
           throw StateError('Нужно задать либо путь, либо байты фотографии');
         }
         if (hasPath && !paths.add(rawPath.trim())) {
@@ -1225,12 +1318,34 @@ class CatalogStore extends ChangeNotifier {
   }
 
   /// Удаляет фотографию. Главной становится первая оставшаяся.
-  CatalogUndo? removePhoto(String entityId, String photoId) {
+  Future<CatalogUndo?> removePhoto(String entityId, String photoId) async {
     final Entity entity = _requireEntity(entityId);
-    if (!entity.photos.any((ItemPhoto p) => p.id == photoId)) {
+    ItemPhoto? target;
+    for (final ItemPhoto photo in entity.photos) {
+      if (photo.id == photoId) {
+        target = photo;
+        break;
+      }
+    }
+    if (target == null) {
       return null;
     }
+    if (target.bytes == null && target.inDatabase) {
+      final Uint8List? bytes = await photoBytes(target);
+      if (bytes != null) {
+        _replaceEntity(
+          _withPhotosKeepingUpdatedAt(
+            entity,
+            List<ItemPhoto>.unmodifiable(<ItemPhoto>[
+              for (final ItemPhoto photo in entity.photos)
+                photo.id == photoId ? photo.copyWith(bytes: bytes) : photo,
+            ]),
+          ),
+        );
+      }
+    }
     final CatalogData before = snapshot();
+    _photoBytesCache.remove(photoId);
     final List<ItemPhoto> photos = entity.photos
         .where((ItemPhoto p) => p.id != photoId)
         .toList(growable: false);
@@ -1672,8 +1787,10 @@ class CatalogStore extends ChangeNotifier {
       for (final ItemPhoto photo in item.photos) {
         final String? path = photo.path;
         final bool hasPath = path != null && path.trim().isNotEmpty;
-        final bool hasBytes = photo.bytes != null && photo.bytes!.isNotEmpty;
-        if (!hasPath && !hasBytes) {
+        final bool hasStoredBytes =
+            (photo.bytes != null && photo.bytes!.isNotEmpty) ||
+            photo.inDatabase;
+        if (!hasPath && !hasStoredBytes) {
           issues.add('У вещи «${item.name}» убрано битое фото');
           continue;
         }

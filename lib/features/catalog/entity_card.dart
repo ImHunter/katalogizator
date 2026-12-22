@@ -104,9 +104,10 @@ class _EntityCardState extends State<EntityCard> {
             child: AspectRatio(
               aspectRatio: 4 / 3,
               child: _Photo(
-                path: photos[selected].path,
-                bytes: photos[selected].bytes,
+                key: ValueKey<String>('main-photo-${photos[selected].id}'),
+                photo: photos[selected],
                 fit: BoxFit.cover,
+                loadBytes: store.photoBytes,
               ),
             ),
           ),
@@ -135,9 +136,10 @@ class _EntityCardState extends State<EntityCard> {
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: _Photo(
-                      path: photos[index].path,
-                      bytes: photos[index].bytes,
+                      key: ValueKey<String>('photo-${photos[index].id}'),
+                      photo: photos[index],
                       fit: BoxFit.cover,
+                      loadBytes: store.photoBytes,
                     ),
                   ),
                 );
@@ -351,7 +353,10 @@ class _EntityCardState extends State<EntityCard> {
         if (confirmed != true || !mounted) {
           break;
         }
-        final CatalogUndo? undo = store.removePhoto(entity.id, photo.id);
+        final CatalogUndo? undo = await store.removePhoto(entity.id, photo.id);
+        if (!mounted) {
+          break;
+        }
         setState(() => _selected = 0);
         if (undo != null) {
           showUndoSnackBar(
@@ -473,8 +478,14 @@ class _EditableTextState extends State<_EditableText> {
   }
 
   void _commit() {
+    if (!_editing) {
+      return;
+    }
+    final String value = _controller.text;
     setState(() => _editing = false);
-    widget.onChanged(_controller.text);
+    if (value != widget.value) {
+      widget.onChanged(value);
+    }
   }
 
   @override
@@ -496,38 +507,106 @@ class _EditableTextState extends State<_EditableText> {
       autofocus: true,
       textCapitalization: widget.textCapitalization,
       maxLines: null,
-      onChanged: widget.onChanged,
+      onTapOutside: (_) => _focus.unfocus(),
       onSubmitted: (_) => _commit(),
       decoration: const InputDecoration(isDense: true),
     );
   }
 }
 
-class _Photo extends StatelessWidget {
-  const _Photo({required this.path, required this.bytes, required this.fit});
+class _Photo extends StatefulWidget {
+  const _Photo({
+    super.key,
+    required this.photo,
+    required this.fit,
+    required this.loadBytes,
+  });
 
-  /// Файл на диске; может отсутствовать, если фото в базе.
-  final String? path;
-
-  /// Байты изображения из базы.
-  final Uint8List? bytes;
-
+  final ItemPhoto photo;
   final BoxFit fit;
+  final Future<Uint8List?> Function(ItemPhoto photo) loadBytes;
+
+  @override
+  State<_Photo> createState() => _PhotoState();
+}
+
+class _PhotoState extends State<_Photo> {
+  Future<Uint8List?>? _pending;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepare();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Photo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.photo.bytes != null || !widget.photo.inDatabase) {
+      _pending = null;
+      return;
+    }
+    if (widget.photo.id != oldWidget.photo.id ||
+        _pending == null ||
+        oldWidget.photo.bytes != null ||
+        !oldWidget.photo.inDatabase) {
+      _prepare();
+    }
+  }
+
+  void _prepare() {
+    final ItemPhoto photo = widget.photo;
+    _pending = photo.bytes == null && photo.inDatabase
+        ? widget.loadBytes(photo)
+        : null;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final Uint8List? data = bytes;
-    if (data != null) {
+    final ItemPhoto photo = widget.photo;
+    final Uint8List? bytes = photo.bytes;
+    if (bytes != null) {
       return Image.memory(
-        data,
-        fit: fit,
+        bytes,
+        fit: widget.fit,
         errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
             _NoPhotoPlaceholder(
               text: AppLocalizations.of(context).entityNoPhoto,
             ),
       );
     }
-    final String? filePath = path;
+    if (photo.inDatabase) {
+      final Future<Uint8List?>? pending = _pending;
+      if (pending == null) {
+        return _NoPhotoPlaceholder(
+          text: AppLocalizations.of(context).entityNoPhoto,
+        );
+      }
+      return FutureBuilder<Uint8List?>(
+        future: pending,
+        builder: (BuildContext context, AsyncSnapshot<Uint8List?> snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final Uint8List? data = snapshot.data;
+          if (data == null || data.isEmpty) {
+            return _NoPhotoPlaceholder(
+              text: AppLocalizations.of(context).entityNoPhoto,
+            );
+          }
+          return Image.memory(
+            data,
+            fit: widget.fit,
+            errorBuilder:
+                (BuildContext context, Object error, StackTrace? stack) =>
+                    _NoPhotoPlaceholder(
+                      text: AppLocalizations.of(context).entityNoPhoto,
+                    ),
+          );
+        },
+      );
+    }
+    final String? filePath = photo.path;
     if (filePath == null || filePath.isEmpty) {
       return _NoPhotoPlaceholder(
         text: AppLocalizations.of(context).entityNoPhoto,
@@ -535,7 +614,7 @@ class _Photo extends StatelessWidget {
     }
     return Image.file(
       File(filePath),
-      fit: fit,
+      fit: widget.fit,
       errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
           _NoPhotoPlaceholder(text: AppLocalizations.of(context).entityNoPhoto),
     );

@@ -283,7 +283,7 @@ class _EntityPageState extends State<EntityPage> {
     if (!confirmed || !mounted) {
       return;
     }
-    final CatalogUndo? undo = _store.removeEntity(entity.id);
+    final CatalogUndo? undo = await _store.removeEntity(entity.id);
     if (!mounted) {
       return;
     }

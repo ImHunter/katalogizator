@@ -1,11 +1,14 @@
 import 'dart:typed_data';
 
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:katalogizator/core/settings/settings_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
+import 'package:katalogizator/data/db/app_database.dart' show AppDatabase;
+import 'package:katalogizator/data/db/catalog_persistence.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
 import 'package:katalogizator/data/photo_service.dart';
@@ -70,6 +73,25 @@ void main() {
 
     expect(find.text('Левый отсек'), findsOneWidget);
     expect(find.text('add description'), findsOneWidget);
+  });
+
+  testWidgets('название сохраняется после завершения ввода', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Левый отсек'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Новый отсек');
+    await tester.pump();
+
+    expect(store.anchorById(anchor.id)!.name, 'Левый отсек');
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(store.anchorById(anchor.id)!.name, 'Новый отсек');
   });
 
   testWidgets('описание вводится и сохраняется в сущности', (
@@ -332,5 +354,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.anchorById(anchor.id)!.photos.first.path, 'photos/b.jpg');
+  });
+
+  testWidgets('фото из базы догружается при показе', (
+    WidgetTester tester,
+  ) async {
+    final AppDatabase db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final CatalogPersistence persistence = CatalogPersistence(db);
+    final CatalogStore writer = CatalogStore(persistence: persistence);
+    final String itemId = writer.addItem(name: 'Кеды').id;
+    final Uint8List bytes = Uint8List.fromList(<int>[1, 2, 3]);
+    writer.addPhoto(itemId, bytes: bytes, origin: PhotoOrigin.camera);
+    await writer.flush();
+
+    final CatalogStore loaded = CatalogStore(persistence: persistence);
+    await loaded.load();
+    expect(loaded.items.single.photos.single.bytes, isNull);
+
+    await tester.pumpWidget(_wrap(loaded, EntityCard(entityId: itemId)));
+    await tester.pumpAndSettle();
+
+    final List<Image> images = tester
+        .widgetList<Image>(find.byType(Image))
+        .toList();
+    expect(images, isNotEmpty);
+    expect(images.every((Image image) => image.image is MemoryImage), isTrue);
+    expect((images.first.image as MemoryImage).bytes, bytes);
   });
 }

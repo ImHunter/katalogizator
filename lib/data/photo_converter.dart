@@ -120,25 +120,37 @@ class PhotoConverter {
         try {
           final ItemPhoto result = target == PhotoStorageMode.database
               ? await _toDatabase(photo, photosDir, filesToDelete)
-              : _toFile(entity, photo, photosDir, usedPaths);
+              : await _toFile(
+                  entity,
+                  photo,
+                  photosDir,
+                  usedPaths,
+                  () => store.photoBytes(photo),
+                );
           updated ??= List<ItemPhoto>.of(entity.photos);
           updated[index] = result;
           converted++;
         } on _ConversionException catch (e) {
-          errors.add(PhotoConversionError(
-            entityName: entity.name,
-            photoId: photo.id,
-            kind: e.kind,
-          ));
+          errors.add(
+            PhotoConversionError(
+              entityName: entity.name,
+              photoId: photo.id,
+              kind: e.kind,
+            ),
+          );
         } on Object {
-          errors.add(PhotoConversionError(
-            entityName: entity.name,
-            photoId: photo.id,
-            kind: PhotoConversionErrorKind.other,
-          ));
+          errors.add(
+            PhotoConversionError(
+              entityName: entity.name,
+              photoId: photo.id,
+              kind: PhotoConversionErrorKind.other,
+            ),
+          );
         }
         processed++;
-        onProgress?.call(PhotoConversionProgress(done: processed, total: total));
+        onProgress?.call(
+          PhotoConversionProgress(done: processed, total: total),
+        );
       }
       if (updated != null) {
         replacements[entity.id] = updated;
@@ -178,25 +190,22 @@ class PhotoConverter {
 
   static bool _needsConversion(ItemPhoto photo, PhotoStorageMode target) =>
       target == PhotoStorageMode.database
-          ? photo.path != null
-          : photo.bytes != null;
+      ? photo.path != null
+      : photo.inDatabase;
 
   static List<Entity> _entities(CatalogStore store) => <Entity>[
-        ...store.anchors,
-        ...store.boxes,
-        ...store.items,
-      ];
+    ...store.anchors,
+    ...store.boxes,
+    ...store.items,
+  ];
 
-  ItemPhoto _toFile(
+  Future<ItemPhoto> _toFile(
     Entity entity,
     ItemPhoto photo,
     Directory photosDir,
     Set<String> usedPaths,
-  ) {
-    final Uint8List? bytes = photo.bytes;
-    if (bytes == null || bytes.isEmpty) {
-      throw const _ConversionException(PhotoConversionErrorKind.other);
-    }
+    Future<Uint8List?> Function() loadBytes,
+  ) async {
     final String? sourcePath = photo.sourcePath;
     if (photo.origin == PhotoOrigin.gallery &&
         sourcePath != null &&
@@ -206,6 +215,10 @@ class PhotoConverter {
       // Галерейное фото возвращаем по исходному пути, если он доступен.
       usedPaths.add(sourcePath);
       return photo.copyWith(path: sourcePath, clearBytes: true);
+    }
+    final Uint8List? bytes = photo.bytes ?? await loadBytes();
+    if (bytes == null || bytes.isEmpty) {
+      throw const _ConversionException(PhotoConversionErrorKind.other);
     }
 
     final String baseName = photoFileName(
@@ -273,5 +286,4 @@ class PhotoConverter {
           : photo.sourcePath,
     );
   }
-
 }

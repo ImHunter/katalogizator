@@ -33,6 +33,18 @@ class _FlakyPersistence extends CatalogPersistence {
   }
 }
 
+class _CountingPersistence extends CatalogPersistence {
+  _CountingPersistence(super.db);
+
+  int saves = 0;
+
+  @override
+  Future<void> save(CatalogData data) async {
+    saves++;
+    await super.save(data);
+  }
+}
+
 Future<int> _totalChanges(AppDatabase db) async {
   final row = await db
       .customSelect('SELECT total_changes() AS value')
@@ -225,10 +237,10 @@ void main() {
   });
 
   test('ошибка записи не ломает очередь сохранения', () async {
-    final _FlakyPersistence flaky = _FlakyPersistence(db)..failuresLeft = 2;
+    final _FlakyPersistence flaky = _FlakyPersistence(db)..failuresLeft = 1;
     final CatalogStore store = CatalogStore(persistence: flaky);
 
-    // Обе записи про якоря падают — очередь не должна умереть.
+    // Первая запись падает — очередь не должна умереть.
     store.addAnchor(name: 'Первый', nfcUid: 'A-1');
     store.addAnchor(name: 'Второй', nfcUid: 'A-2');
     await store.flush();
@@ -244,6 +256,18 @@ void main() {
     final CatalogData loaded = await persistence.load();
     expect(loaded.anchors, hasLength(2));
     expect(loaded.boxes, hasLength(1));
+  });
+
+  test('несколько изменений подряд пишутся одним сохранением', () async {
+    final _CountingPersistence counting = _CountingPersistence(db);
+    final CatalogStore store = CatalogStore(persistence: counting);
+
+    store.addAnchor(name: 'Первый', nfcUid: 'A-1');
+    store.addAnchor(name: 'Второй', nfcUid: 'A-2');
+    await store.flush();
+
+    expect(counting.saves, 1);
+    expect((await counting.load()).anchors, hasLength(2));
   });
 
   test('изменение вещи обновляет только её строку', () async {
@@ -316,7 +340,10 @@ void main() {
     expect(after - before, 1);
     final CatalogData loaded = await persistence.load();
     expect(loaded.items.single.name, 'Ботинки');
-    expect(loaded.items.single.photos.single.bytes, photo.bytes);
+    final ItemPhoto loadedPhoto = loaded.items.single.photos.single;
+    expect(loadedPhoto.bytes, isNull);
+    expect(loadedPhoto.inDatabase, isTrue);
+    expect(await persistence.loadPhotoBytes(loadedPhoto.id), photo.bytes);
   });
 
   test('байты фото сохраняются в отдельной таблице', () async {
@@ -336,9 +363,12 @@ void main() {
     await store.flush();
 
     final CatalogData loaded = await persistence.load();
+    final ItemPhoto loadedPhoto = loaded.items.single.photos.single;
 
-    expect(loaded.items.single.photos.single.bytes, bytes);
-    expect(loaded.items.single.photos.single.origin, PhotoOrigin.camera);
+    expect(loadedPhoto.bytes, isNull);
+    expect(loadedPhoto.inDatabase, isTrue);
+    expect(await persistence.loadPhotoBytes(loadedPhoto.id), bytes);
+    expect(loadedPhoto.origin, PhotoOrigin.camera);
   });
 
   test('фото из базы переживают загрузку и следующую правку', () async {
@@ -353,14 +383,72 @@ void main() {
     await second.load();
 
     expect(second.items.single.photos, hasLength(1));
-    expect(second.items.single.photos.single.bytes, bytes);
+    final ItemPhoto lazyPhoto = second.items.single.photos.single;
+    expect(lazyPhoto.bytes, isNull);
+    expect(lazyPhoto.inDatabase, isTrue);
+    expect(await second.photoBytes(lazyPhoto), bytes);
 
     second.updateItem(second.items.single.copyWith(name: 'Ботинки'));
     await second.flush();
 
     final CatalogData loaded = await persistence.load();
     expect(loaded.items.single.name, 'Ботинки');
-    expect(loaded.items.single.photos.single.bytes, bytes);
+    expect(loaded.items.single.photos.single.bytes, isNull);
+    expect(
+      await persistence.loadPhotoBytes(loaded.items.single.photos.single.id),
+      bytes,
+    );
+  });
+
+  test('отмена удаления ленивого фото возвращает его blob', () async {
+    final CatalogStore writer = CatalogStore(persistence: persistence);
+    final Item item = writer.addItem(name: 'Кеды');
+    final Uint8List bytes = Uint8List.fromList(<int>[4, 5, 6]);
+    writer.addPhoto(item.id, bytes: bytes, origin: PhotoOrigin.camera);
+    await writer.flush();
+
+    final CatalogStore store = CatalogStore(persistence: persistence);
+    await store.load();
+    final ItemPhoto lazy = store.items.single.photos.single;
+    expect(lazy.bytes, isNull);
+    expect(lazy.inDatabase, isTrue);
+
+    final CatalogUndo? undo = await store.removePhoto(item.id, lazy.id);
+    await store.flush();
+    expect((await persistence.load()).items.single.photos, isEmpty);
+    expect(await persistence.loadPhotoBytes(lazy.id), isNull);
+
+    undo!.undo();
+    await store.flush();
+
+    final ItemPhoto restored =
+        (await persistence.load()).items.single.photos.single;
+    expect(restored.inDatabase, isTrue);
+    expect(await persistence.loadPhotoBytes(restored.id), bytes);
+  });
+
+  test('отмена удаления вещи с ленивым фото возвращает его blob', () async {
+    final CatalogStore writer = CatalogStore(persistence: persistence);
+    final Item item = writer.addItem(name: 'Кеды');
+    final Uint8List bytes = Uint8List.fromList(<int>[7, 8, 9]);
+    writer.addPhoto(item.id, bytes: bytes, origin: PhotoOrigin.camera);
+    await writer.flush();
+
+    final CatalogStore store = CatalogStore(persistence: persistence);
+    await store.load();
+    expect(store.items.single.photos.single.bytes, isNull);
+
+    final CatalogUndo? undo = await store.removeItem(item.id);
+    await store.flush();
+    expect((await persistence.load()).items, isEmpty);
+
+    undo!.undo();
+    await store.flush();
+
+    final CatalogData loaded = await persistence.load();
+    final ItemPhoto restored = loaded.items.single.photos.single;
+    expect(restored.inDatabase, isTrue);
+    expect(await persistence.loadPhotoBytes(restored.id), bytes);
   });
 
   test('отмена удаления записывается в базу', () async {
@@ -369,7 +457,7 @@ void main() {
     final Item item = store.addItem(name: 'Кеды', boxId: box.id);
     await store.flush();
 
-    final CatalogUndo? undo = store.removeItem(item.id);
+    final CatalogUndo? undo = await store.removeItem(item.id);
     await store.flush();
     expect((await persistence.load()).items, isEmpty);
 

@@ -226,6 +226,41 @@ void main() {
     );
   });
 
+  test('экспорт подгружает ленивое фото из базы', () async {
+    final CatalogData base = _sampleData();
+    final ItemPhoto original = base.items.single.photos.single;
+    final ItemPhoto lazy = ItemPhoto(
+      id: original.id,
+      inDatabase: true,
+      caption: original.caption,
+      origin: original.origin,
+      createdAt: original.createdAt,
+      modifiedAt: original.modifiedAt,
+    );
+    final CatalogData data = CatalogData(
+      anchors: base.anchors,
+      boxes: base.boxes,
+      items: <Item>[
+        base.items.single.copyWith(photos: <ItemPhoto>[lazy]),
+      ],
+      tagTypes: base.tagTypes,
+      tags: base.tags,
+    );
+    final String zipPath = '${tempDir.path}/export.zip';
+
+    final BackupExportResult result = await service.export(
+      data,
+      zipPath,
+      loadBytes: (ItemPhoto photo) async =>
+          photo.id == lazy.id ? Uint8List.fromList(_webpBytes) : null,
+    );
+
+    expect(result.photoCount, 1);
+    expect(result.skippedPhotos, 0);
+    final BackupCatalog catalog = await service.inspect(zipPath);
+    expect(catalog.photoCount, 1);
+  });
+
   test('недоступный файл фото пропускается с отчётом', () async {
     final CatalogData data = _sampleData(
       photoPath: '${tempDir.path}/missing.jpg',
@@ -582,7 +617,10 @@ void main() {
       containsAll(<String>['anchor-1', 'anchor-2']),
     );
     expect(loaded.items.single.id, 'item-1');
-    expect(loaded.items.single.photos.single.bytes, _webpBytes);
+    final ItemPhoto loadedPhoto = loaded.items.single.photos.single;
+    expect(loadedPhoto.bytes, isNull);
+    expect(loadedPhoto.inDatabase, isTrue);
+    expect(await persistence.loadPhotoBytes(loadedPhoto.id), _webpBytes);
     expect(loaded.boxes.single.anchorId, 'anchor-1');
   });
 }

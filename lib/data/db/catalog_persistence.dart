@@ -32,9 +32,11 @@ class CatalogPersistence {
     final boxRows = await _db.select(_db.boxes).get();
     final itemRows = await _db.select(_db.items).get();
     final photoRows = await _db.select(_db.photos).get();
-    final blobRows = await _db.select(_db.photoBlobs).get();
-    final Map<String, Uint8List> blobByPhoto = <String, Uint8List>{
-      for (final row in blobRows) row.photoId: row.bytes,
+    final blobIdRows = await _db
+        .customSelect('SELECT photo_id FROM photo_blobs')
+        .get();
+    final Set<String> blobIds = <String>{
+      for (final row in blobIdRows) row.read<String>('photo_id'),
     };
     final neighborRows = await _db.select(_db.anchorNeighbors).get();
     final tagTypeRows = await _db.select(_db.tagTypes).get();
@@ -55,7 +57,7 @@ class CatalogPersistence {
           models.ItemPhoto(
             id: row.id,
             path: row.path,
-            bytes: blobByPhoto[row.id],
+            inDatabase: blobIds.contains(row.id),
             caption: row.caption,
             origin: models.PhotoOrigin.values[row.origin],
             sourcePath: row.sourcePath,
@@ -151,6 +153,14 @@ class CatalogPersistence {
   Future<void> save(CatalogData data) async {
     await _unitOfWork.commit(_lastSaved, data);
     _lastSaved = _copy(data);
+  }
+
+  /// Подгружает байты фотографии из базы по требованию.
+  Future<Uint8List?> loadPhotoBytes(String photoId) async {
+    final row = await (_db.select(
+      _db.photoBlobs,
+    )..where((table) => table.photoId.equals(photoId))).getSingleOrNull();
+    return row?.bytes;
   }
 
   static CatalogData _copy(CatalogData data) => CatalogData(
