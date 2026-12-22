@@ -31,4 +31,30 @@ void main() {
 
     expect(() => store.setEntityNfcUid(itemId, 'TAG-X'), throwsStateError);
   });
+
+  test('transferNfcUid переносит метку между якорями и заменяет текущую', () {
+    final CatalogStore store = CatalogStore();
+    final Anchor source = store.addAnchor(name: 'Источник', nfcUid: 'TAG-A');
+    final Anchor target = store.addAnchor(name: 'Цель', nfcUid: 'TAG-B');
+
+    final undo = store.transferNfcUid(target.id, 'TAG-A');
+    expect(store.anchorById(source.id)!.nfcUid, isNull);
+    expect(store.anchorById(target.id)!.nfcUid, 'TAG-A');
+    expect(store.anchorByNfcUid('TAG-B'), isNull);
+    expect(undo, isNotNull);
+
+    undo!.undo();
+    expect(store.anchorById(source.id)!.nfcUid, 'TAG-A');
+    expect(store.anchorById(target.id)!.nfcUid, 'TAG-B');
+  });
+
+  test('transferNfcUid запрещает перенос между якорем и коробкой', () {
+    final CatalogStore store = CatalogStore();
+    store.addAnchor(name: 'Якорь', nfcUid: 'TAG-A');
+    final Box box = store.addBox(name: 'Коробка');
+
+    expect(() => store.transferNfcUid(box.id, 'TAG-A'), throwsStateError);
+    expect(store.anchorByNfcUid('TAG-A')?.name, 'Якорь');
+    expect(store.boxById(box.id)!.nfcUid, isNull);
+  });
 }

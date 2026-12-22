@@ -18,6 +18,9 @@ void showUndoSnackBar(
     SnackBar(
       content: Text(message),
       action: SnackBarAction(label: label, onPressed: onUndo),
+      // Снэкбар с действием по умолчанию остаётся на экране до нажатия;
+      // отмена должна быть доступна ограниченное время (FR-32).
+      persist: false,
     ),
   );
 }

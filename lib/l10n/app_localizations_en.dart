@@ -453,9 +453,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nfcTagInstalled => 'Tag set';
 
   @override
-  String nfcTagAlreadyBound(String name) {
-    return 'This tag is already bound to \"$name\"';
+  String get nfcTagAlreadyInstalled => 'Tag already set';
+
+  @override
+  String get nfcTagRemoved => 'Tag removed';
+
+  @override
+  String get nfcTagMoveTitle => 'Move tag?';
+
+  @override
+  String nfcTagMoveFromBox(String owner, String target) {
+    return 'This tag is already bound to box \"$owner\". Move the binding to this box \"$target\"?';
   }
+
+  @override
+  String nfcTagMoveFromAnchor(String owner, String target) {
+    return 'This tag is already bound to anchor \"$owner\". Move the binding to this anchor \"$target\"?';
+  }
+
+  @override
+  String nfcTagMoveRemovesCurrent(String uid) {
+    return 'The current tag \"$uid\" will be removed.';
+  }
+
+  @override
+  String get nfcTagMoveConfirm => 'Move';
+
+  @override
+  String get nfcTagWrongTypeBox => 'A box cannot be assigned an anchor tag.';
+
+  @override
+  String get nfcTagWrongTypeAnchor => 'An anchor cannot be assigned a box tag.';
+
+  @override
+  String get pickTagTitle => 'Choose tag';
+
+  @override
+  String get nfcTagNone => 'No tag';
+
+  @override
+  String get nfcTagPickerEmpty => 'No saved tags. Set a new one by scanning.';
 
   @override
   String get neighborsStart => 'Start defining neighbors';

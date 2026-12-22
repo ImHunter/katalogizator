@@ -10,6 +10,7 @@ import '../models/entity.dart';
 import '../models/item.dart';
 import '../models/nfc_entity.dart';
 import 'nfc_scanner.dart';
+import 'nfc_tag_assignment.dart';
 import 'scan_mode.dart';
 import 'scan_outcome.dart';
 
@@ -164,6 +165,9 @@ class ScanController extends ChangeNotifier {
     if (!canScan || entity is! NfcEntity) {
       return false;
     }
+    // Новый режим установки начинает отсчёт повтора заново: та же метка,
+    // приложенная сразу после предыдущего скана, должна обработаться.
+    _lastAccepted.clear();
     _setMode(SetTagScanMode(entityId));
     return true;
   }
@@ -409,14 +413,21 @@ class ScanController extends ChangeNotifier {
       _setMode(const NormalScanMode());
       return null;
     }
-    final NfcEntity? owner =
-        store.boxByNfcUid(uid) ?? store.anchorByNfcUid(uid);
-    if (owner != null && owner.id != target.id) {
-      return SetTagConflictOutcome(mode, owner: owner, uid: uid);
+    final NfcTagAssignmentService assignments = NfcTagAssignmentService(store);
+    final NfcTagDecision decision = assignments.decide(target, uid);
+    switch (decision) {
+      case NfcTagFree():
+        final CatalogUndo? undo = assignments.assignFree(target, uid);
+        _setMode(const NormalScanMode());
+        return SetTagSuccessOutcome(mode, uid: uid, undo: undo);
+      case NfcTagOwn():
+        _setMode(const NormalScanMode());
+        return SetTagSuccessOutcome(mode, uid: uid);
+      case NfcTagTransferRequired(:final NfcEntity owner):
+        return SetTagConflictOutcome(mode, owner: owner, uid: uid);
+      case NfcTagWrongKind(:final NfcEntity owner):
+        return SetTagConflictOutcome(mode, owner: owner, uid: uid);
     }
-    final CatalogUndo? undo = store.setEntityNfcUid(target.id, uid);
-    _setMode(const NormalScanMode());
-    return SetTagSuccessOutcome(mode, uid: uid, undo: undo);
   }
 
   @override

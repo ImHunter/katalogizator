@@ -107,7 +107,10 @@ void main() {
 
     expect(loaded.anchors, hasLength(2));
     expect(loaded.anchors.first.neighborIds, <String>['a2']);
+    expect(loaded.anchors.first.nfcUid, 'A-1');
+    expect(loaded.anchors.last.nfcUid, 'A-2');
     expect(loaded.boxes.single.anchorId, 'a1');
+    expect(loaded.boxes.single.nfcUid, 'B-1');
     expect(loaded.items.single.boxId, 'b1');
     expect(loaded.items.single.tagIds, <String>['t1']);
     expect(loaded.tagTypes.single.name, 'Сезон');
@@ -142,6 +145,34 @@ void main() {
     expect(loaded.anchors.single.nfcUid, isNull);
     expect(loaded.boxes.single.nfcUid, isNull);
     expect(loaded.boxes.single.anchorId, anchor.id);
+  });
+
+  test('реестр не даёт записать одну метку якорю и коробке', () async {
+    await expectLater(
+      persistence.save(
+        CatalogData(
+          anchors: <Anchor>[
+            Anchor(
+              id: 'a1',
+              name: 'Якорь',
+              nfcUid: 'SAME',
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+            ),
+          ],
+          boxes: <Box>[
+            Box(
+              id: 'b1',
+              name: 'Коробка',
+              nfcUid: 'SAME',
+              createdAt: DateTime(2026),
+              updatedAt: DateTime(2026),
+            ),
+          ],
+        ),
+      ),
+      throwsA(isA<Exception>()),
+    );
   });
 
   test('фотографии сохраняются по порядку', () async {

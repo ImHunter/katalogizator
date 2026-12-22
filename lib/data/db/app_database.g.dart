@@ -38,16 +38,6 @@ class $AnchorsTable extends Anchors with TableInfo<$AnchorsTable, Anchor> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _nfcUidMeta = const VerificationMeta('nfcUid');
-  @override
-  late final GeneratedColumn<String> nfcUid = GeneratedColumn<String>(
-    'nfc_uid',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
-  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -75,7 +65,6 @@ class $AnchorsTable extends Anchors with TableInfo<$AnchorsTable, Anchor> {
     id,
     name,
     description,
-    nfcUid,
     createdAt,
     updatedAt,
   ];
@@ -111,12 +100,6 @@ class $AnchorsTable extends Anchors with TableInfo<$AnchorsTable, Anchor> {
           data['description']!,
           _descriptionMeta,
         ),
-      );
-    }
-    if (data.containsKey('nfc_uid')) {
-      context.handle(
-        _nfcUidMeta,
-        nfcUid.isAcceptableOrUnknown(data['nfc_uid']!, _nfcUidMeta),
       );
     }
     if (data.containsKey('created_at')) {
@@ -156,10 +139,6 @@ class $AnchorsTable extends Anchors with TableInfo<$AnchorsTable, Anchor> {
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       )!,
-      nfcUid: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}nfc_uid'],
-      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -181,14 +160,12 @@ class Anchor extends DataClass implements Insertable<Anchor> {
   final String id;
   final String name;
   final String description;
-  final String? nfcUid;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Anchor({
     required this.id,
     required this.name,
     required this.description,
-    this.nfcUid,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -198,9 +175,6 @@ class Anchor extends DataClass implements Insertable<Anchor> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['description'] = Variable<String>(description);
-    if (!nullToAbsent || nfcUid != null) {
-      map['nfc_uid'] = Variable<String>(nfcUid);
-    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -211,9 +185,6 @@ class Anchor extends DataClass implements Insertable<Anchor> {
       id: Value(id),
       name: Value(name),
       description: Value(description),
-      nfcUid: nfcUid == null && nullToAbsent
-          ? const Value.absent()
-          : Value(nfcUid),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -228,7 +199,6 @@ class Anchor extends DataClass implements Insertable<Anchor> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String>(json['description']),
-      nfcUid: serializer.fromJson<String?>(json['nfcUid']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -240,7 +210,6 @@ class Anchor extends DataClass implements Insertable<Anchor> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String>(description),
-      'nfcUid': serializer.toJson<String?>(nfcUid),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -250,14 +219,12 @@ class Anchor extends DataClass implements Insertable<Anchor> {
     String? id,
     String? name,
     String? description,
-    Value<String?> nfcUid = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Anchor(
     id: id ?? this.id,
     name: name ?? this.name,
     description: description ?? this.description,
-    nfcUid: nfcUid.present ? nfcUid.value : this.nfcUid,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -268,7 +235,6 @@ class Anchor extends DataClass implements Insertable<Anchor> {
       description: data.description.present
           ? data.description.value
           : this.description,
-      nfcUid: data.nfcUid.present ? data.nfcUid.value : this.nfcUid,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -280,7 +246,6 @@ class Anchor extends DataClass implements Insertable<Anchor> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
-          ..write('nfcUid: $nfcUid, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -288,8 +253,7 @@ class Anchor extends DataClass implements Insertable<Anchor> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, description, nfcUid, createdAt, updatedAt);
+  int get hashCode => Object.hash(id, name, description, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -297,7 +261,6 @@ class Anchor extends DataClass implements Insertable<Anchor> {
           other.id == this.id &&
           other.name == this.name &&
           other.description == this.description &&
-          other.nfcUid == this.nfcUid &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -306,7 +269,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> description;
-  final Value<String?> nfcUid;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -314,7 +276,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.description = const Value.absent(),
-    this.nfcUid = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -323,7 +284,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
     required String id,
     required String name,
     this.description = const Value.absent(),
-    this.nfcUid = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -335,7 +295,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? description,
-    Expression<String>? nfcUid,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -344,7 +303,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (description != null) 'description': description,
-      if (nfcUid != null) 'nfc_uid': nfcUid,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -355,7 +313,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? description,
-    Value<String?>? nfcUid,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -364,7 +321,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
       id: id ?? this.id,
       name: name ?? this.name,
       description: description ?? this.description,
-      nfcUid: nfcUid ?? this.nfcUid,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -382,9 +338,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
-    }
-    if (nfcUid.present) {
-      map['nfc_uid'] = Variable<String>(nfcUid.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -404,7 +357,6 @@ class AnchorsCompanion extends UpdateCompanion<Anchor> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
-          ..write('nfcUid: $nfcUid, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -674,16 +626,6 @@ class $BoxesTable extends Boxes with TableInfo<$BoxesTable, Boxe> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _nfcUidMeta = const VerificationMeta('nfcUid');
-  @override
-  late final GeneratedColumn<String> nfcUid = GeneratedColumn<String>(
-    'nfc_uid',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
-  );
   static const VerificationMeta _anchorIdMeta = const VerificationMeta(
     'anchorId',
   );
@@ -725,7 +667,6 @@ class $BoxesTable extends Boxes with TableInfo<$BoxesTable, Boxe> {
     id,
     name,
     description,
-    nfcUid,
     anchorId,
     createdAt,
     updatedAt,
@@ -762,12 +703,6 @@ class $BoxesTable extends Boxes with TableInfo<$BoxesTable, Boxe> {
           data['description']!,
           _descriptionMeta,
         ),
-      );
-    }
-    if (data.containsKey('nfc_uid')) {
-      context.handle(
-        _nfcUidMeta,
-        nfcUid.isAcceptableOrUnknown(data['nfc_uid']!, _nfcUidMeta),
       );
     }
     if (data.containsKey('anchor_id')) {
@@ -813,10 +748,6 @@ class $BoxesTable extends Boxes with TableInfo<$BoxesTable, Boxe> {
         DriftSqlType.string,
         data['${effectivePrefix}description'],
       )!,
-      nfcUid: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}nfc_uid'],
-      ),
       anchorId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}anchor_id'],
@@ -842,7 +773,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
   final String id;
   final String name;
   final String description;
-  final String? nfcUid;
   final String? anchorId;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -850,7 +780,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
     required this.id,
     required this.name,
     required this.description,
-    this.nfcUid,
     this.anchorId,
     required this.createdAt,
     required this.updatedAt,
@@ -861,9 +790,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['description'] = Variable<String>(description);
-    if (!nullToAbsent || nfcUid != null) {
-      map['nfc_uid'] = Variable<String>(nfcUid);
-    }
     if (!nullToAbsent || anchorId != null) {
       map['anchor_id'] = Variable<String>(anchorId);
     }
@@ -877,9 +803,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
       id: Value(id),
       name: Value(name),
       description: Value(description),
-      nfcUid: nfcUid == null && nullToAbsent
-          ? const Value.absent()
-          : Value(nfcUid),
       anchorId: anchorId == null && nullToAbsent
           ? const Value.absent()
           : Value(anchorId),
@@ -897,7 +820,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String>(json['description']),
-      nfcUid: serializer.fromJson<String?>(json['nfcUid']),
       anchorId: serializer.fromJson<String?>(json['anchorId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -910,7 +832,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String>(description),
-      'nfcUid': serializer.toJson<String?>(nfcUid),
       'anchorId': serializer.toJson<String?>(anchorId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -921,7 +842,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
     String? id,
     String? name,
     String? description,
-    Value<String?> nfcUid = const Value.absent(),
     Value<String?> anchorId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -929,7 +849,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
     id: id ?? this.id,
     name: name ?? this.name,
     description: description ?? this.description,
-    nfcUid: nfcUid.present ? nfcUid.value : this.nfcUid,
     anchorId: anchorId.present ? anchorId.value : this.anchorId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -941,7 +860,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
       description: data.description.present
           ? data.description.value
           : this.description,
-      nfcUid: data.nfcUid.present ? data.nfcUid.value : this.nfcUid,
       anchorId: data.anchorId.present ? data.anchorId.value : this.anchorId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -954,7 +872,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
-          ..write('nfcUid: $nfcUid, ')
           ..write('anchorId: $anchorId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -963,15 +880,8 @@ class Boxe extends DataClass implements Insertable<Boxe> {
   }
 
   @override
-  int get hashCode => Object.hash(
-    id,
-    name,
-    description,
-    nfcUid,
-    anchorId,
-    createdAt,
-    updatedAt,
-  );
+  int get hashCode =>
+      Object.hash(id, name, description, anchorId, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -979,7 +889,6 @@ class Boxe extends DataClass implements Insertable<Boxe> {
           other.id == this.id &&
           other.name == this.name &&
           other.description == this.description &&
-          other.nfcUid == this.nfcUid &&
           other.anchorId == this.anchorId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -989,7 +898,6 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> description;
-  final Value<String?> nfcUid;
   final Value<String?> anchorId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -998,7 +906,6 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.description = const Value.absent(),
-    this.nfcUid = const Value.absent(),
     this.anchorId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1008,7 +915,6 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
     required String id,
     required String name,
     this.description = const Value.absent(),
-    this.nfcUid = const Value.absent(),
     this.anchorId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -1021,7 +927,6 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? description,
-    Expression<String>? nfcUid,
     Expression<String>? anchorId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1031,7 +936,6 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (description != null) 'description': description,
-      if (nfcUid != null) 'nfc_uid': nfcUid,
       if (anchorId != null) 'anchor_id': anchorId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1043,7 +947,6 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? description,
-    Value<String?>? nfcUid,
     Value<String?>? anchorId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -1053,7 +956,6 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
       id: id ?? this.id,
       name: name ?? this.name,
       description: description ?? this.description,
-      nfcUid: nfcUid ?? this.nfcUid,
       anchorId: anchorId ?? this.anchorId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1072,9 +974,6 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
-    }
-    if (nfcUid.present) {
-      map['nfc_uid'] = Variable<String>(nfcUid.value);
     }
     if (anchorId.present) {
       map['anchor_id'] = Variable<String>(anchorId.value);
@@ -1097,10 +996,275 @@ class BoxesCompanion extends UpdateCompanion<Boxe> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('description: $description, ')
-          ..write('nfcUid: $nfcUid, ')
           ..write('anchorId: $anchorId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NfcTagsTable extends NfcTags with TableInfo<$NfcTagsTable, NfcTag> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NfcTagsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uidMeta = const VerificationMeta('uid');
+  @override
+  late final GeneratedColumn<String> uid = GeneratedColumn<String>(
+    'uid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerKindMeta = const VerificationMeta(
+    'ownerKind',
+  );
+  @override
+  late final GeneratedColumn<int> ownerKind = GeneratedColumn<int>(
+    'owner_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [uid, ownerKind, ownerId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'nfc_tags';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NfcTag> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uid')) {
+      context.handle(
+        _uidMeta,
+        uid.isAcceptableOrUnknown(data['uid']!, _uidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uidMeta);
+    }
+    if (data.containsKey('owner_kind')) {
+      context.handle(
+        _ownerKindMeta,
+        ownerKind.isAcceptableOrUnknown(data['owner_kind']!, _ownerKindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerKindMeta);
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uid};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {ownerKind, ownerId},
+  ];
+  @override
+  NfcTag map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NfcTag(
+      uid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uid'],
+      )!,
+      ownerKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}owner_kind'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+    );
+  }
+
+  @override
+  $NfcTagsTable createAlias(String alias) {
+    return $NfcTagsTable(attachedDatabase, alias);
+  }
+}
+
+class NfcTag extends DataClass implements Insertable<NfcTag> {
+  final String uid;
+  final int ownerKind;
+  final String ownerId;
+  const NfcTag({
+    required this.uid,
+    required this.ownerKind,
+    required this.ownerId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uid'] = Variable<String>(uid);
+    map['owner_kind'] = Variable<int>(ownerKind);
+    map['owner_id'] = Variable<String>(ownerId);
+    return map;
+  }
+
+  NfcTagsCompanion toCompanion(bool nullToAbsent) {
+    return NfcTagsCompanion(
+      uid: Value(uid),
+      ownerKind: Value(ownerKind),
+      ownerId: Value(ownerId),
+    );
+  }
+
+  factory NfcTag.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NfcTag(
+      uid: serializer.fromJson<String>(json['uid']),
+      ownerKind: serializer.fromJson<int>(json['ownerKind']),
+      ownerId: serializer.fromJson<String>(json['ownerId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uid': serializer.toJson<String>(uid),
+      'ownerKind': serializer.toJson<int>(ownerKind),
+      'ownerId': serializer.toJson<String>(ownerId),
+    };
+  }
+
+  NfcTag copyWith({String? uid, int? ownerKind, String? ownerId}) => NfcTag(
+    uid: uid ?? this.uid,
+    ownerKind: ownerKind ?? this.ownerKind,
+    ownerId: ownerId ?? this.ownerId,
+  );
+  NfcTag copyWithCompanion(NfcTagsCompanion data) {
+    return NfcTag(
+      uid: data.uid.present ? data.uid.value : this.uid,
+      ownerKind: data.ownerKind.present ? data.ownerKind.value : this.ownerKind,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NfcTag(')
+          ..write('uid: $uid, ')
+          ..write('ownerKind: $ownerKind, ')
+          ..write('ownerId: $ownerId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(uid, ownerKind, ownerId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NfcTag &&
+          other.uid == this.uid &&
+          other.ownerKind == this.ownerKind &&
+          other.ownerId == this.ownerId);
+}
+
+class NfcTagsCompanion extends UpdateCompanion<NfcTag> {
+  final Value<String> uid;
+  final Value<int> ownerKind;
+  final Value<String> ownerId;
+  final Value<int> rowid;
+  const NfcTagsCompanion({
+    this.uid = const Value.absent(),
+    this.ownerKind = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NfcTagsCompanion.insert({
+    required String uid,
+    required int ownerKind,
+    required String ownerId,
+    this.rowid = const Value.absent(),
+  }) : uid = Value(uid),
+       ownerKind = Value(ownerKind),
+       ownerId = Value(ownerId);
+  static Insertable<NfcTag> custom({
+    Expression<String>? uid,
+    Expression<int>? ownerKind,
+    Expression<String>? ownerId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uid != null) 'uid': uid,
+      if (ownerKind != null) 'owner_kind': ownerKind,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NfcTagsCompanion copyWith({
+    Value<String>? uid,
+    Value<int>? ownerKind,
+    Value<String>? ownerId,
+    Value<int>? rowid,
+  }) {
+    return NfcTagsCompanion(
+      uid: uid ?? this.uid,
+      ownerKind: ownerKind ?? this.ownerKind,
+      ownerId: ownerId ?? this.ownerId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uid.present) {
+      map['uid'] = Variable<String>(uid.value);
+    }
+    if (ownerKind.present) {
+      map['owner_kind'] = Variable<int>(ownerKind.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NfcTagsCompanion(')
+          ..write('uid: $uid, ')
+          ..write('ownerKind: $ownerKind, ')
+          ..write('ownerId: $ownerId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3532,6 +3696,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $BoxesTable boxes = $BoxesTable(this);
+  late final $NfcTagsTable nfcTags = $NfcTagsTable(this);
   late final $ItemsTable items = $ItemsTable(this);
   late final $PhotosTable photos = $PhotosTable(this);
   late final $PhotoBlobsTable photoBlobs = $PhotoBlobsTable(this);
@@ -3549,6 +3714,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     anchors,
     anchorNeighbors,
     boxes,
+    nfcTags,
     items,
     photos,
     photoBlobs,
@@ -3629,7 +3795,6 @@ typedef $$AnchorsTableCreateCompanionBuilder = AnchorsCompanion Function({
   required String id,
   required String name,
   Value<String> description,
-  Value<String?> nfcUid,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<int> rowid,
@@ -3638,7 +3803,6 @@ typedef $$AnchorsTableUpdateCompanionBuilder = AnchorsCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<String> description,
-  Value<String?> nfcUid,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -3708,11 +3872,6 @@ class $$AnchorsTableFilterComposer
 
   ColumnFilters<String> get description => $composableBuilder(
     column: $table.description,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get nfcUid => $composableBuilder(
-    column: $table.nfcUid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3801,11 +3960,6 @@ class $$AnchorsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get nfcUid => $composableBuilder(
-    column: $table.nfcUid,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -3836,9 +3990,6 @@ class $$AnchorsTableAnnotationComposer
     column: $table.description,
     builder: (column) => column,
   );
-
-  GeneratedColumn<String> get nfcUid =>
-      $composableBuilder(column: $table.nfcUid, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -3928,7 +4079,6 @@ class $$AnchorsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> description = const Value.absent(),
-                Value<String?> nfcUid = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -3936,7 +4086,6 @@ class $$AnchorsTableTableManager
                 id: id,
                 name: name,
                 description: description,
-                nfcUid: nfcUid,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -3946,7 +4095,6 @@ class $$AnchorsTableTableManager
                 required String id,
                 required String name,
                 Value<String> description = const Value.absent(),
-                Value<String?> nfcUid = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -3954,7 +4102,6 @@ class $$AnchorsTableTableManager
                 id: id,
                 name: name,
                 description: description,
-                nfcUid: nfcUid,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -4386,7 +4533,6 @@ typedef $$BoxesTableCreateCompanionBuilder = BoxesCompanion Function({
   required String id,
   required String name,
   Value<String> description,
-  Value<String?> nfcUid,
   Value<String?> anchorId,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -4396,7 +4542,6 @@ typedef $$BoxesTableUpdateCompanionBuilder = BoxesCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<String> description,
-  Value<String?> nfcUid,
   Value<String?> anchorId,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -4464,11 +4609,6 @@ class $$BoxesTableFilterComposer extends Composer<_$AppDatabase, $BoxesTable> {
 
   ColumnFilters<String> get description => $composableBuilder(
     column: $table.description,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get nfcUid => $composableBuilder(
-    column: $table.nfcUid,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4555,11 +4695,6 @@ class $$BoxesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get nfcUid => $composableBuilder(
-    column: $table.nfcUid,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4613,9 +4748,6 @@ class $$BoxesTableAnnotationComposer
     column: $table.description,
     builder: (column) => column,
   );
-
-  GeneratedColumn<String> get nfcUid =>
-      $composableBuilder(column: $table.nfcUid, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -4703,7 +4835,6 @@ class $$BoxesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> description = const Value.absent(),
-                Value<String?> nfcUid = const Value.absent(),
                 Value<String?> anchorId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -4712,7 +4843,6 @@ class $$BoxesTableTableManager
                 id: id,
                 name: name,
                 description: description,
-                nfcUid: nfcUid,
                 anchorId: anchorId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -4723,7 +4853,6 @@ class $$BoxesTableTableManager
                 required String id,
                 required String name,
                 Value<String> description = const Value.absent(),
-                Value<String?> nfcUid = const Value.absent(),
                 Value<String?> anchorId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -4732,7 +4861,6 @@ class $$BoxesTableTableManager
                 id: id,
                 name: name,
                 description: description,
-                nfcUid: nfcUid,
                 anchorId: anchorId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -4821,6 +4949,169 @@ typedef $$BoxesTableProcessedTableManager =
       (Boxe, $$BoxesTableReferences),
       Boxe,
       PrefetchHooks Function({bool anchorId, bool itemsRefs})
+    >;
+typedef $$NfcTagsTableCreateCompanionBuilder = NfcTagsCompanion Function({
+  required String uid,
+  required int ownerKind,
+  required String ownerId,
+  Value<int> rowid,
+});
+typedef $$NfcTagsTableUpdateCompanionBuilder = NfcTagsCompanion Function({
+  Value<String> uid,
+  Value<int> ownerKind,
+  Value<String> ownerId,
+  Value<int> rowid,
+});
+
+class $$NfcTagsTableFilterComposer
+    extends Composer<_$AppDatabase, $NfcTagsTable> {
+  $$NfcTagsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ownerKind => $composableBuilder(
+    column: $table.ownerKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NfcTagsTableOrderingComposer
+    extends Composer<_$AppDatabase, $NfcTagsTable> {
+  $$NfcTagsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uid => $composableBuilder(
+    column: $table.uid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ownerKind => $composableBuilder(
+    column: $table.ownerKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NfcTagsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NfcTagsTable> {
+  $$NfcTagsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uid =>
+      $composableBuilder(column: $table.uid, builder: (column) => column);
+
+  GeneratedColumn<int> get ownerKind =>
+      $composableBuilder(column: $table.ownerKind, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+}
+
+class $$NfcTagsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NfcTagsTable,
+          NfcTag,
+          $$NfcTagsTableFilterComposer,
+          $$NfcTagsTableOrderingComposer,
+          $$NfcTagsTableAnnotationComposer,
+          $$NfcTagsTableCreateCompanionBuilder,
+          $$NfcTagsTableUpdateCompanionBuilder,
+          (NfcTag, BaseReferences<_$AppDatabase, $NfcTagsTable, NfcTag>),
+          NfcTag,
+          PrefetchHooks Function()
+        > {
+  $$NfcTagsTableTableManager(_$AppDatabase db, $NfcTagsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NfcTagsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$NfcTagsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$NfcTagsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uid = const Value.absent(),
+                Value<int> ownerKind = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NfcTagsCompanion(
+                uid: uid,
+                ownerKind: ownerKind,
+                ownerId: ownerId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uid,
+                required int ownerKind,
+                required String ownerId,
+                Value<int> rowid = const Value.absent(),
+              }) => NfcTagsCompanion.insert(
+                uid: uid,
+                ownerKind: ownerKind,
+                ownerId: ownerId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$NfcTagsTable, NfcTag>(table),
+                  BaseReferences<_$AppDatabase, $NfcTagsTable, NfcTag>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NfcTagsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NfcTagsTable,
+      NfcTag,
+      $$NfcTagsTableFilterComposer,
+      $$NfcTagsTableOrderingComposer,
+      $$NfcTagsTableAnnotationComposer,
+      $$NfcTagsTableCreateCompanionBuilder,
+      $$NfcTagsTableUpdateCompanionBuilder,
+      (NfcTag, BaseReferences<_$AppDatabase, $NfcTagsTable, NfcTag>),
+      NfcTag,
+      PrefetchHooks Function()
     >;
 typedef $$ItemsTableCreateCompanionBuilder = ItemsCompanion Function({
   required String id,
@@ -7204,6 +7495,8 @@ class $AppDatabaseManager {
       $$AnchorNeighborsTableTableManager(_db, _db.anchorNeighbors);
   $$BoxesTableTableManager get boxes =>
       $$BoxesTableTableManager(_db, _db.boxes);
+  $$NfcTagsTableTableManager get nfcTags =>
+      $$NfcTagsTableTableManager(_db, _db.nfcTags);
   $$ItemsTableTableManager get items =>
       $$ItemsTableTableManager(_db, _db.items);
   $$PhotosTableTableManager get photos =>

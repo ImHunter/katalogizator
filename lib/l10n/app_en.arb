@@ -289,16 +289,80 @@
     "@nfcTagInstalled":  {
                              "description":  "Snackbar after a tag is assigned to the entity."
                          },
-    "nfcTagAlreadyBound":  "This tag is already bound to \"{name}\"",
-    "@nfcTagAlreadyBound":  {
-                                "description":  "Message when the scanned tag is already assigned to another entity.",
-                                "placeholders":  {
-                                                     "name":  {
+    "nfcTagAlreadyInstalled":  "Tag already set",
+    "@nfcTagAlreadyInstalled":  {
+                                    "description":  "Message when the scanned tag is already assigned to this entity."
+                                },
+    "nfcTagRemoved":  "Tag removed",
+    "@nfcTagRemoved":  {
+                           "description":  "Snackbar after a tag is removed from the entity."
+                       },
+    "nfcTagMoveTitle":  "Move tag?",
+    "@nfcTagMoveTitle":  {
+                             "description":  "Title of the confirmation dialog that moves a tag from another entity."
+                         },
+    "nfcTagMoveFromBox":  "This tag is already bound to box \"{owner}\". Move the binding to this box \"{target}\"?",
+    "@nfcTagMoveFromBox":  {
+                               "description":  "Confirmation when a tag from another box is assigned to this box.",
+                               "placeholders":  {
+                                                    "owner":  {
                                                                   "type":  "String",
-                                                                  "example":  "Box 12"
-                                                              }
-                                                 }
+                                                                  "example":  "Winter shoes"
+                                                              },
+                                                    "target":  {
+                                                                   "type":  "String",
+                                                                   "example":  "Shelf 2"
+                                                               }
+                                                }
+                           },
+    "nfcTagMoveFromAnchor":  "This tag is already bound to anchor \"{owner}\". Move the binding to this anchor \"{target}\"?",
+    "@nfcTagMoveFromAnchor":  {
+                                  "description":  "Confirmation when a tag from another anchor is assigned to this anchor.",
+                                  "placeholders":  {
+                                                       "owner":  {
+                                                                     "type":  "String",
+                                                                     "example":  "Left side"
+                                                                 },
+                                                       "target":  {
+                                                                      "type":  "String",
+                                                                      "example":  "Right side"
+                                                                  }
+                                                   }
+                              },
+    "nfcTagMoveRemovesCurrent":  "The current tag \"{uid}\" will be removed.",
+    "@nfcTagMoveRemovesCurrent":  {
+                                      "description":  "Warning in the tag transfer dialog when the target already has a tag.",
+                                      "placeholders":  {
+                                                           "uid":  {
+                                                                       "type":  "String",
+                                                                       "example":  "04:A2:7B:1C"
+                                                                   }
+                                                       }
+                                  },
+    "nfcTagMoveConfirm":  "Move",
+    "@nfcTagMoveConfirm":  {
+                               "description":  "Confirm button in the tag transfer dialog."
+                           },
+    "nfcTagWrongTypeBox":  "A box cannot be assigned an anchor tag.",
+    "@nfcTagWrongTypeBox":  {
+                                "description":  "Refusal when a tag owned by an anchor is scanned in a box card."
                             },
+    "nfcTagWrongTypeAnchor":  "An anchor cannot be assigned a box tag.",
+    "@nfcTagWrongTypeAnchor":  {
+                                   "description":  "Refusal when a tag owned by a box is scanned in an anchor card."
+                               },
+    "pickTagTitle":  "Choose tag",
+    "@pickTagTitle":  {
+                          "description":  "Title of the screen that lists saved NFC tags."
+                      },
+    "nfcTagNone":  "No tag",
+    "@nfcTagNone":  {
+                        "description":  "Item in the tag picker that removes the current tag."
+                    },
+    "nfcTagPickerEmpty":  "No saved tags. Set a new one by scanning.",
+    "@nfcTagPickerEmpty":  {
+                               "description":  "Hint in the tag picker when no saved tags of this type exist."
+                           },
     "neighborsStart":  "Start defining neighbors",
     "neighborsFinish":  "Finish defining neighbors",
     "neighborsStopTitle":  "Stop defining neighbors?",

@@ -487,5 +487,17 @@ void main() {
       expect(controller.startSetTag(anchor.id), isFalse);
       expect(controller.mode, const NormalScanMode());
     });
+
+    test('старт режима сбрасывает окно повтора', () async {
+      await scan('G-A');
+      expect(outcomes.single, isA<OpenEntityOutcome>());
+
+      final Anchor anchor = store.addAnchor(name: 'Ручной якорь');
+      expect(controller.startSetTag(anchor.id), isTrue);
+      await scan('G-A');
+
+      expect(outcomes.last, isA<SetTagConflictOutcome>());
+      expect(controller.mode, SetTagScanMode(anchor.id));
+    });
   });
 }

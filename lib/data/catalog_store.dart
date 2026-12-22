@@ -996,6 +996,48 @@ class CatalogStore extends ChangeNotifier {
     return _recordUndo(before);
   }
 
+  /// Владелец NFC-метки среди якорей и коробок; `null` — метка свободна.
+  NfcEntity? nfcOwnerByUid(String uid) {
+    final String? cleanUid = _cleanUid(uid);
+    if (cleanUid == null) {
+      return null;
+    }
+    return boxByNfcUid(cleanUid) ?? anchorByNfcUid(cleanUid);
+  }
+
+  /// Переносит метку [uid] с другой сущности того же вида на [entityId].
+  ///
+  /// Текущая метка цели, если она есть, снимается. Перенос между якорем и
+  /// коробкой запрещён. Возвращает отмену изменения или `null`, если менять
+  /// нечего.
+  CatalogUndo? transferNfcUid(String entityId, String uid) {
+    final Entity? entity = entityById(entityId);
+    if (entity is! NfcEntity) {
+      throw StateError('Сущность $entityId не поддерживает NFC-метку');
+    }
+    final String? cleanUid = _cleanUid(uid);
+    if (cleanUid == null) {
+      throw StateError('Пустой NFC-код');
+    }
+    final NfcEntity? owner = nfcOwnerByUid(cleanUid);
+    if (owner == null) {
+      return setEntityNfcUid(entityId, cleanUid);
+    }
+    if (owner.id == entityId) {
+      return null;
+    }
+    if (owner.kind != entity.kind) {
+      throw StateError(
+        'Метку типа ${owner.kind.name} нельзя перенести на ${entity.kind.name}',
+      );
+    }
+    final CatalogData before = snapshot();
+    _replaceEntity(owner.withNfcUid(null));
+    _replaceEntity(entity.withNfcUid(cleanUid));
+    notifyListeners();
+    return _recordUndo(before);
+  }
+
   Entity _requireEntity(String id) {
     final Entity? found = entityById(id);
     if (found == null) {

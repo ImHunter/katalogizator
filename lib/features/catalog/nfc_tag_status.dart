@@ -14,6 +14,7 @@ class NfcTagStatus extends StatelessWidget {
     required this.scanning,
     required this.onSet,
     required this.onCancel,
+    required this.onTap,
   });
 
   /// UID установленной метки; `null` — метки нет.
@@ -30,6 +31,9 @@ class NfcTagStatus extends StatelessWidget {
 
   /// Прекратить ожидание метки.
   final VoidCallback? onCancel;
+
+  /// Открыть выбор сохранённой метки или «Без метки».
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -48,11 +52,18 @@ class NfcTagStatus extends StatelessWidget {
     return ListTile(
       key: const ValueKey<String>('nfc-tag-status'),
       contentPadding: EdgeInsets.zero,
+      onTap: scanning ? null : onTap,
       leading: Icon(
         Icons.nfc,
         color: hasTag || scanning ? colors.primary : colors.onSurfaceVariant,
       ),
-      title: Text(label),
+      title: Row(
+        children: <Widget>[
+          Expanded(child: Text(label)),
+          if (!scanning && onTap != null)
+            Icon(Icons.expand_more, size: 18, color: colors.onSurfaceVariant),
+        ],
+      ),
       trailing: TextButton(
         key: const ValueKey<String>('nfc-tag-action'),
         onPressed: scanning ? onCancel : (canSet ? onSet : null),

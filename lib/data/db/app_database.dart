@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../../core/tag_colors.dart';
+import '../models/entity.dart' show EntityKind;
 
 part 'app_database.g.dart';
 
@@ -10,7 +11,6 @@ class Anchors extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
-  TextColumn get nfcUid => text().nullable().unique()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -34,7 +34,6 @@ class Boxes extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
-  TextColumn get nfcUid => text().nullable().unique()();
   TextColumn get anchorId =>
       text().nullable().references(Anchors, #id, onDelete: KeyAction.setNull)();
   DateTimeColumn get createdAt => dateTime()();
@@ -42,6 +41,24 @@ class Boxes extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
+}
+
+/// Реестр NFC-меток: один код принадлежит только одной сущности.
+///
+/// Владелец задаётся видом ([ownerKind]) и идентификатором ([ownerId]);
+/// внешнего ключа нет, потому что владелец бывает якорем или коробкой.
+class NfcTags extends Table {
+  TextColumn get uid => text()();
+  IntColumn get ownerKind => integer()();
+  TextColumn get ownerId => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{uid};
+
+  @override
+  List<Set<Column>> get uniqueKeys => <Set<Column>>[
+    <Column>{ownerKind, ownerId},
+  ];
 }
 
 /// Вещи. Привязка — коробка или якорь, взаимоисключающе.
@@ -143,6 +160,7 @@ class AppSettingsTable extends Table {
     Anchors,
     AnchorNeighbors,
     Boxes,
+    NfcTags,
     Items,
     Photos,
     PhotoBlobs,
@@ -177,7 +195,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -234,8 +252,22 @@ class AppDatabase extends _$AppDatabase {
           'DEFAULT $kDefaultTagTypeColor',
         );
       }
-      if (from < 5) {
-        // v5: NFC-код стал необязательным у якорей и коробок.
+      if (from < 6) {
+        // v6: NFC-метки вынесены в отдельный реестр с общим уникальным кодом
+        // для якорей и коробок. Старые колонки nfc_uid переносятся в реестр,
+        // затем таблицы пересоздаются без них. При редком дубле между
+        // якорем и коробкой приоритет у якоря — так же, как в repairIntegrity.
+        await m.createTable(nfcTags);
+        await customStatement(
+          'INSERT OR IGNORE INTO nfc_tags (uid, owner_kind, owner_id) '
+          'SELECT nfc_uid, ${EntityKind.anchor.index}, id FROM anchors '
+          "WHERE nfc_uid IS NOT NULL AND trim(nfc_uid) <> ''",
+        );
+        await customStatement(
+          'INSERT OR IGNORE INTO nfc_tags (uid, owner_kind, owner_id) '
+          'SELECT nfc_uid, ${EntityKind.box.index}, id FROM boxes '
+          "WHERE nfc_uid IS NOT NULL AND trim(nfc_uid) <> ''",
+        );
         await m.alterTable(TableMigration(anchors));
         await m.alterTable(TableMigration(boxes));
       }

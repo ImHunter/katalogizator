@@ -62,6 +62,7 @@ class CatalogPersistence {
     final tagTypeRows = await _db.select(_db.tagTypes).get();
     final tagRows = await _db.select(_db.tags).get();
     final itemTagRows = await _db.select(_db.itemTags).get();
+    final nfcTagRows = await _db.select(_db.nfcTags).get();
 
     List<models.ItemPhoto> photosOf(models.EntityKind kind, String ownerId) {
       final rows =
@@ -96,6 +97,12 @@ class CatalogPersistence {
         if (row.itemId == itemId) row.tagId,
     ];
 
+    final Map<String, String> nfcUidByOwner = <String, String>{
+      for (final row in nfcTagRows) '${row.ownerKind}:${row.ownerId}': row.uid,
+    };
+    String? nfcUidOf(models.EntityKind kind, String ownerId) =>
+        nfcUidByOwner['${kind.index}:$ownerId'];
+
     return CatalogData(
       anchors: <models.Anchor>[
         for (final row in anchorRows)
@@ -103,7 +110,7 @@ class CatalogPersistence {
             id: row.id,
             name: row.name,
             description: row.description,
-            nfcUid: row.nfcUid,
+            nfcUid: nfcUidOf(models.EntityKind.anchor, row.id),
             photos: photosOf(models.EntityKind.anchor, row.id),
             neighborIds: neighborsOf(row.id),
             createdAt: row.createdAt,
@@ -116,7 +123,7 @@ class CatalogPersistence {
             id: row.id,
             name: row.name,
             description: row.description,
-            nfcUid: row.nfcUid,
+            nfcUid: nfcUidOf(models.EntityKind.box, row.id),
             anchorId: row.anchorId,
             photos: photosOf(models.EntityKind.box, row.id),
             createdAt: row.createdAt,
@@ -163,6 +170,7 @@ class CatalogPersistence {
   Future<void> save(CatalogData data) async {
     await _db.transaction(() async {
       // Сначала дети, потом родители: внешние ключи включены.
+      await _db.delete(_db.nfcTags).go();
       await _db.delete(_db.itemTags).go();
       await _db.delete(_db.tags).go();
       await _db.delete(_db.tagTypes).go();
@@ -180,11 +188,22 @@ class CatalogPersistence {
                 id: anchor.id,
                 name: anchor.name,
                 description: Value(anchor.description),
-                nfcUid: Value<String?>(anchor.nfcUid),
                 createdAt: anchor.createdAt,
                 updatedAt: anchor.updatedAt,
               ),
             );
+        final String? nfcUid = anchor.nfcUid;
+        if (nfcUid != null) {
+          await _db
+              .into(_db.nfcTags)
+              .insert(
+                NfcTagsCompanion.insert(
+                  uid: nfcUid,
+                  ownerKind: models.EntityKind.anchor.index,
+                  ownerId: anchor.id,
+                ),
+              );
+        }
       }
       // Соседство — отдельным проходом: оба якоря уже должны существовать.
       for (final models.Anchor anchor in data.anchors) {
@@ -209,12 +228,23 @@ class CatalogPersistence {
                 id: box.id,
                 name: box.name,
                 description: Value(box.description),
-                nfcUid: Value<String?>(box.nfcUid),
                 anchorId: Value(box.anchorId),
                 createdAt: box.createdAt,
                 updatedAt: box.updatedAt,
               ),
             );
+        final String? nfcUid = box.nfcUid;
+        if (nfcUid != null) {
+          await _db
+              .into(_db.nfcTags)
+              .insert(
+                NfcTagsCompanion.insert(
+                  uid: nfcUid,
+                  ownerKind: models.EntityKind.box.index,
+                  ownerId: box.id,
+                ),
+              );
+        }
         await _insertPhotos(models.EntityKind.box, box.id, box.photos);
       }
 

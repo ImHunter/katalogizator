@@ -455,9 +455,49 @@ class AppLocalizationsRu extends AppLocalizations {
   String get nfcTagInstalled => 'Метка установлена';
 
   @override
-  String nfcTagAlreadyBound(String name) {
-    return 'Эта метка уже привязана к «$name»';
+  String get nfcTagAlreadyInstalled => 'Метка уже установлена';
+
+  @override
+  String get nfcTagRemoved => 'Метка снята';
+
+  @override
+  String get nfcTagMoveTitle => 'Перенести метку?';
+
+  @override
+  String nfcTagMoveFromBox(String owner, String target) {
+    return 'Метка уже привязана к коробке «$owner». Перенести привязку на эту коробку «$target»?';
   }
+
+  @override
+  String nfcTagMoveFromAnchor(String owner, String target) {
+    return 'Метка уже привязана к якорю «$owner». Перенести привязку на этот якорь «$target»?';
+  }
+
+  @override
+  String nfcTagMoveRemovesCurrent(String uid) {
+    return 'Текущая метка «$uid» будет снята.';
+  }
+
+  @override
+  String get nfcTagMoveConfirm => 'Перенести';
+
+  @override
+  String get nfcTagWrongTypeBox =>
+      'Для коробки нельзя установить метку типа Якорь.';
+
+  @override
+  String get nfcTagWrongTypeAnchor =>
+      'Для якоря нельзя установить метку типа Коробка.';
+
+  @override
+  String get pickTagTitle => 'Выбор метки';
+
+  @override
+  String get nfcTagNone => 'Без метки';
+
+  @override
+  String get nfcTagPickerEmpty =>
+      'Сохранённых меток нет — установите новую сканированием.';
 
   @override
   String get neighborsStart => 'Начать определение соседей';

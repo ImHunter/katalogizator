@@ -923,11 +923,77 @@ abstract class AppLocalizations {
   /// **'Tag set'**
   String get nfcTagInstalled;
 
-  /// Message when the scanned tag is already assigned to another entity.
+  /// Message when the scanned tag is already assigned to this entity.
   ///
   /// In en, this message translates to:
-  /// **'This tag is already bound to \"{name}\"'**
-  String nfcTagAlreadyBound(String name);
+  /// **'Tag already set'**
+  String get nfcTagAlreadyInstalled;
+
+  /// Snackbar after a tag is removed from the entity.
+  ///
+  /// In en, this message translates to:
+  /// **'Tag removed'**
+  String get nfcTagRemoved;
+
+  /// Title of the confirmation dialog that moves a tag from another entity.
+  ///
+  /// In en, this message translates to:
+  /// **'Move tag?'**
+  String get nfcTagMoveTitle;
+
+  /// Confirmation when a tag from another box is assigned to this box.
+  ///
+  /// In en, this message translates to:
+  /// **'This tag is already bound to box \"{owner}\". Move the binding to this box \"{target}\"?'**
+  String nfcTagMoveFromBox(String owner, String target);
+
+  /// Confirmation when a tag from another anchor is assigned to this anchor.
+  ///
+  /// In en, this message translates to:
+  /// **'This tag is already bound to anchor \"{owner}\". Move the binding to this anchor \"{target}\"?'**
+  String nfcTagMoveFromAnchor(String owner, String target);
+
+  /// Warning in the tag transfer dialog when the target already has a tag.
+  ///
+  /// In en, this message translates to:
+  /// **'The current tag \"{uid}\" will be removed.'**
+  String nfcTagMoveRemovesCurrent(String uid);
+
+  /// Confirm button in the tag transfer dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get nfcTagMoveConfirm;
+
+  /// Refusal when a tag owned by an anchor is scanned in a box card.
+  ///
+  /// In en, this message translates to:
+  /// **'A box cannot be assigned an anchor tag.'**
+  String get nfcTagWrongTypeBox;
+
+  /// Refusal when a tag owned by a box is scanned in an anchor card.
+  ///
+  /// In en, this message translates to:
+  /// **'An anchor cannot be assigned a box tag.'**
+  String get nfcTagWrongTypeAnchor;
+
+  /// Title of the screen that lists saved NFC tags.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose tag'**
+  String get pickTagTitle;
+
+  /// Item in the tag picker that removes the current tag.
+  ///
+  /// In en, this message translates to:
+  /// **'No tag'**
+  String get nfcTagNone;
+
+  /// Hint in the tag picker when no saved tags of this type exist.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved tags. Set a new one by scanning.'**
+  String get nfcTagPickerEmpty;
 
   /// No description provided for @neighborsStart.
   ///

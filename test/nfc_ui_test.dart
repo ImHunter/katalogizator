@@ -916,7 +916,7 @@ void main() {
     expect(find.text('Set tag'), findsOneWidget);
   });
 
-  testWidgets('метка другой сущности не устанавливается, режим ждёт', (
+  testWidgets('метка другого якоря переносится после подтверждения', (
     WidgetTester tester,
   ) async {
     final _Env env = _Env();
@@ -934,9 +934,173 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
+    expect(find.text('Move tag?'), findsOneWidget);
+    expect(
+      find.text(
+        'This tag is already bound to anchor "Left". '
+        'Move the binding to this anchor "Plain anchor"?',
+      ),
+      findsOneWidget,
+    );
     expect(env.store.anchorById(plain.id)!.nfcUid, isNull);
     expect(env.scan.mode, SetTagScanMode(plain.id));
-    expect(find.text('This tag is already bound to "Left"'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('nfc-tag-move-confirm')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchorById(plain.id)!.nfcUid, 'G-A');
+    expect(env.store.anchorById(env.anchorA.id)!.nfcUid, isNull);
+    expect(env.scan.mode, isA<NormalScanMode>());
+    expect(find.text('Tag set'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(env.store.anchorById(plain.id)!.nfcUid, isNull);
+    expect(env.store.anchorById(env.anchorA.id)!.nfcUid, 'G-A');
+  });
+
+  testWidgets('перенос метки предупреждает о снятии текущей метки', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor plain = env.store.addAnchor(
+      name: 'Plain anchor',
+      nfcUid: 'OLD-TAG',
+    );
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: plain.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('nfc-tag-action')));
+    await tester.pumpAndSettle();
+    env.scanner.scan('G-A');
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Move tag?'), findsOneWidget);
+    expect(
+      find.text('The current tag "OLD-TAG" will be removed.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('nfc-tag-move-cancel')));
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchorById(plain.id)!.nfcUid, 'OLD-TAG');
+    expect(env.store.anchorById(env.anchorA.id)!.nfcUid, 'G-A');
+    expect(env.scan.mode, SetTagScanMode(plain.id));
+  });
+
+  testWidgets('метка якоря не ставится на коробку', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Box plain = env.store.addBox(name: 'Plain box');
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: plain.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('nfc-tag-action')));
+    await tester.pumpAndSettle();
+    env.scanner.scan('G-A');
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('A box cannot be assigned an anchor tag.'),
+      findsOneWidget,
+    );
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(env.store.boxById(plain.id)!.nfcUid, isNull);
+    expect(env.scan.mode, SetTagScanMode(plain.id));
+  });
+
+  testWidgets('тап по строке метки открывает выбор и переносит метку', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor plain = env.store.addAnchor(name: 'Plain anchor');
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: plain.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No tag set'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose tag'), findsOneWidget);
+    expect(find.text('No tag'), findsOneWidget);
+    await tester.tap(
+      find.byKey(ValueKey<String>('nfc-tag-option-${env.anchorA.id}')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Move tag?'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('nfc-tag-move-confirm')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchorById(plain.id)!.nfcUid, 'G-A');
+    expect(env.store.anchorById(env.anchorA.id)!.nfcUid, isNull);
+  });
+
+  testWidgets('«Без метки» в выборе метки снимает метку', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor tagged = env.store.addAnchor(
+      name: 'Tagged anchor',
+      nfcUid: 'TAG-X',
+    );
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: tagged.id)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tag: TAG-X'), findsOneWidget);
+    await tester.tap(find.text('Tag: TAG-X'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('nfc-tag-clear')));
+    await tester.pumpAndSettle();
+
+    expect(env.store.anchorById(tagged.id)!.nfcUid, isNull);
+    expect(find.text('No tag set'), findsOneWidget);
+    expect(find.text('Tag removed'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(env.store.anchorById(tagged.id)!.nfcUid, 'TAG-X');
+  });
+
+  testWidgets('установка своей же метки сообщает, что она уже стоит', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final Anchor tagged = env.store.addAnchor(
+      name: 'Tagged anchor',
+      nfcUid: 'TAG-X',
+    );
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: tagged.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('nfc-tag-action')));
+    await tester.pumpAndSettle();
+    env.scanner.scan('TAG-X');
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tag already set'), findsOneWidget);
+    expect(env.store.anchorById(tagged.id)!.nfcUid, 'TAG-X');
+    expect(env.scan.mode, isA<NormalScanMode>());
   });
 
   testWidgets('в карточке вещи строки метки нет', (WidgetTester tester) async {
