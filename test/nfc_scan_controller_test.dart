@@ -4,9 +4,9 @@ import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/nfc/nfc_scanner.dart';
-import 'package:katalogizator/data/nfc/scan_controller.dart';
-import 'package:katalogizator/data/nfc/scan_mode.dart';
-import 'package:katalogizator/data/nfc/scan_outcome.dart';
+import 'package:katalogizator/application/scan/scan_controller.dart';
+import 'package:katalogizator/application/scan/scan_mode.dart';
+import 'package:katalogizator/application/scan/scan_outcome.dart';
 
 import 'support/fake_nfc_scanner.dart';
 

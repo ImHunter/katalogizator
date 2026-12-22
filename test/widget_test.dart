@@ -11,7 +11,7 @@ import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/db/app_database.dart' show AppDatabase;
 import 'package:katalogizator/data/db/catalog_persistence.dart';
-import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/application/scan/scan_controller.dart';
 
 import 'support/fake_nfc_scanner.dart';
 

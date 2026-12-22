@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:katalogizator/core/scan_feedback.dart';
 import 'package:katalogizator/data/models/anchor.dart';
-import 'package:katalogizator/data/nfc/scan_mode.dart';
-import 'package:katalogizator/data/nfc/scan_outcome.dart';
+import 'package:katalogizator/application/scan/scan_mode.dart';
+import 'package:katalogizator/application/scan/scan_outcome.dart';
 
 class _FakeDriver implements HapticDriver {
   final List<HapticWaveform> waveforms = <HapticWaveform>[];

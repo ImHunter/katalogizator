@@ -7,7 +7,7 @@ import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/features/catalog/catalog_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
-import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/application/scan/scan_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 

@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/entity.dart';
-import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/application/scan/scan_controller.dart';
 import 'package:katalogizator/features/catalog/new_entity_flow.dart';
 import 'package:katalogizator/features/catalog/new_entity_sheet.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';

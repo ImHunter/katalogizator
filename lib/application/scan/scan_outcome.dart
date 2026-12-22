@@ -1,7 +1,7 @@
-import '../catalog_undo.dart';
-import '../models/anchor.dart';
-import '../models/box.dart';
-import '../models/entity.dart';
+import '../../data/catalog_undo.dart';
+import '../../data/models/anchor.dart';
+import '../../data/models/box.dart';
+import '../../data/models/entity.dart';
 import 'scan_mode.dart';
 
 /// Вердикт скана в режиме поиска «Бинго» (FR-21…FR-26).

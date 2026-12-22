@@ -20,7 +20,7 @@ import 'data/catalog_store.dart';
 import 'data/db/app_database.dart';
 import 'data/db/catalog_persistence.dart';
 import 'data/nfc/flutter_nfc_kit_scanner.dart';
-import 'data/nfc/scan_controller.dart';
+import 'application/scan/scan_controller.dart';
 import 'features/settings/backup_controller.dart';
 
 /// Слушатель жизненного цикла живёт всё приложение.

@@ -3,8 +3,8 @@ import '../../data/catalog_undo.dart';
 import '../../data/models/entity.dart';
 import '../../data/models/nfc_entity.dart';
 import '../../data/nfc/nfc_tag_assignment.dart';
-import '../../data/nfc/scan_controller.dart';
-import '../../data/nfc/scan_mode.dart';
+import '../../application/scan/scan_controller.dart';
+import '../../application/scan/scan_mode.dart';
 
 /// Действия с NFC-меткой сущности без привязки к виджетам.
 class NfcTagController {

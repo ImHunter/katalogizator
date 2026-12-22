@@ -4,7 +4,7 @@ import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/tag.dart';
 import 'package:katalogizator/data/models/tag_type.dart';
-import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/application/scan/scan_controller.dart';
 import 'package:katalogizator/features/catalog/item_tags.dart';
 import 'package:katalogizator/features/catalog/tags_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../data/nfc/scan_outcome.dart';
+import '../application/scan/scan_outcome.dart';
 
 /// Смысловой тактильный сигнал, не зависящий от конкретного режима.
 enum ScanSignal { tick, warm, hot, success, error, activation, repeat }

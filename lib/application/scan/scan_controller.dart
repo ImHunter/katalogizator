@@ -2,28 +2,36 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../catalog_store.dart';
-import '../catalog_undo.dart';
-import '../models/anchor.dart';
-import '../models/box.dart';
-import '../models/entity.dart';
-import '../models/item.dart';
-import '../models/nfc_entity.dart';
-import 'nfc_scanner.dart';
-import 'nfc_tag_assignment.dart';
+import '../../data/catalog_store.dart';
+import '../../data/models/entity.dart';
+import '../../data/models/item.dart';
+import '../../data/models/nfc_entity.dart';
+import '../../data/nfc/nfc_scanner.dart';
+import 'handlers/neighbors_scan_mode_handler.dart';
+import 'handlers/normal_scan_mode_handler.dart';
+import 'handlers/quick_scan_mode_handler.dart';
+import 'handlers/search_scan_mode_handler.dart';
+import 'handlers/set_tag_scan_mode_handler.dart';
 import 'scan_mode.dart';
+import 'scan_mode_handler.dart';
 import 'scan_outcome.dart';
 
 /// Обработка всех NFC-сканов приложения.
 ///
 /// Держит текущий режим (FR-150), гасит повтор одной и той же метки за
 /// 2 секунды (FR-151) и отдаёт результат скана экрану через [outcomes].
+/// Логика конкретных режимов вынесена в [ScanModeHandler]-стратегии.
 class ScanController extends ChangeNotifier {
   ScanController({
     required this.scanner,
     required this.store,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now {
+  }) : _now = now ?? DateTime.now,
+       _normalHandler = NormalScanModeHandler(store: store),
+       _searchHandler = SearchScanModeHandler(store: store),
+       _neighborsHandler = NeighborsScanModeHandler(store: store),
+       _quickHandler = QuickScanModeHandler(store: store),
+       _setTagHandler = SetTagScanModeHandler(store: store) {
     _subscription = scanner.uids.listen(_onUid);
   }
 
@@ -33,6 +41,11 @@ class ScanController extends ChangeNotifier {
   final NfcScanner scanner;
   final CatalogStore store;
   final DateTime Function() _now;
+  final ScanModeHandler<NormalScanMode> _normalHandler;
+  final ScanModeHandler<SearchScanMode> _searchHandler;
+  final ScanModeHandler<NeighborsScanMode> _neighborsHandler;
+  final ScanModeHandler<QuickScanMode> _quickHandler;
+  final ScanModeHandler<SetTagScanMode> _setTagHandler;
   late final StreamSubscription<String> _subscription;
   final StreamController<ScanOutcome> _outcomes =
       StreamController<ScanOutcome>.broadcast();
@@ -198,7 +211,7 @@ class ScanController extends ChangeNotifier {
     }
     _lastAccepted[uid] = now;
     _pruneAccepted(now);
-    final ScanOutcome? outcome = _handle(uid);
+    final ScanOutcome? outcome = _handle(uid, now);
     if (outcome != null) {
       _outcomes.add(outcome);
     }
@@ -213,221 +226,19 @@ class ScanController extends ChangeNotifier {
     );
   }
 
-  ScanOutcome? _handle(String uid) {
+  ScanOutcome? _handle(String uid, DateTime now) {
     final ScanMode mode = _mode;
-    if (mode is SearchScanMode) {
-      return _handleSearch(mode.itemId, uid);
-    }
-    if (mode is NeighborsScanMode) {
-      return _handleNeighbors(mode.anchorId, uid);
-    }
-    if (mode is QuickScanMode) {
-      return _handleQuickScan(mode, uid);
-    }
-    if (mode is SetTagScanMode) {
-      return _handleSetTag(mode, uid);
-    }
-    return _handleNormal(uid);
-  }
-
-  ScanOutcome _handleNormal(String uid) {
-    final Box? box = store.boxByNfcUid(uid);
-    if (box != null) {
-      return OpenEntityOutcome(box);
-    }
-    final Anchor? anchor = store.anchorByNfcUid(uid);
-    if (anchor != null) {
-      return OpenEntityOutcome(anchor);
-    }
-    return NewTagOutcome(uid);
-  }
-
-  ScanOutcome? _handleSearch(String itemId, String uid) {
-    final Item? item = store.itemById(itemId);
-    if (item == null) {
-      _setMode(const NormalScanMode());
-      return null;
-    }
-    final String? targetBoxId = item.boxId;
-    final String? targetAnchorId = targetBoxId != null
-        ? store.boxById(targetBoxId)?.anchorId
-        : item.anchorId;
-    final Anchor? targetAnchor = targetAnchorId == null
-        ? null
-        : store.anchorById(targetAnchorId);
-    if (targetAnchor == null) {
-      _setMode(const NormalScanMode());
-      return null;
-    }
-
-    final Box? box = store.boxByNfcUid(uid);
-    Entity? scanned;
-    SearchHeat heat;
-    if (box != null) {
-      scanned = box;
-      if (box.id == targetBoxId) {
-        heat = SearchHeat.bingo;
-      } else if (box.anchorId == null) {
-        heat = SearchHeat.miss;
-      } else {
-        heat = _heatFor(targetAnchor, box.anchorId!);
-      }
-    } else {
-      final Anchor? anchor = store.anchorByNfcUid(uid);
-      if (anchor == null) {
-        heat = SearchHeat.miss;
-      } else {
-        scanned = anchor;
-        if (anchor.id == targetAnchor.id) {
-          heat = targetBoxId == null ? SearchHeat.bingo : SearchHeat.hot;
-        } else {
-          heat = _heatFor(targetAnchor, anchor.id);
-        }
-      }
-    }
-
-    final SearchScanOutcome outcome = SearchScanOutcome(
-      uid: uid,
-      heat: heat,
-      time: _now(),
-      scanned: scanned,
-    );
-    if (heat == SearchHeat.bingo) {
-      _setMode(const NormalScanMode());
-    }
-    return outcome;
-  }
-
-  /// Оценка якоря относительно якоря цели.
-  SearchHeat _heatFor(Anchor target, String anchorId) {
-    if (anchorId == target.id) {
-      return SearchHeat.hot;
-    }
-    if (target.neighborIds.contains(anchorId)) {
-      return SearchHeat.warm;
-    }
-    return SearchHeat.cold;
-  }
-
-  ScanOutcome? _handleNeighbors(String anchorId, String uid) {
-    final Anchor? current = store.anchorById(anchorId);
-    if (current == null) {
-      _setMode(const NormalScanMode());
-      return null;
-    }
-    final Box? box = store.boxByNfcUid(uid);
-    if (box != null) {
-      final String? anchorOfBox = box.anchorId;
-      final Anchor? target = anchorOfBox == null
-          ? null
-          : store.anchorById(anchorOfBox);
-      if (target == null) {
-        return NeighborsScanOutcome(
-          kind: NeighborEventKind.boxWithoutAnchor,
-          uid: uid,
-          box: box,
-        );
-      }
-      return _neighborForAnchor(current, target, uid, box);
-    }
-    final Anchor? anchor = store.anchorByNfcUid(uid);
-    if (anchor == null) {
-      return NeighborsScanOutcome(kind: NeighborEventKind.unknownTag, uid: uid);
-    }
-    return _neighborForAnchor(current, anchor, uid, null);
-  }
-
-  NeighborsScanOutcome _neighborForAnchor(
-    Anchor current,
-    Anchor target,
-    String uid,
-    Box? box,
-  ) {
-    if (target.id == current.id) {
-      return NeighborsScanOutcome(
-        kind: NeighborEventKind.selfRead,
-        uid: uid,
-        anchor: target,
-        box: box,
-      );
-    }
-    if (current.neighborIds.contains(target.id)) {
-      return NeighborsScanOutcome(
-        kind: NeighborEventKind.confirmed,
-        uid: uid,
-        anchor: target,
-        box: box,
-      );
-    }
-    store.setNeighbors(current.id, <String>[...current.neighborIds, target.id]);
-    return NeighborsScanOutcome(
-      kind: NeighborEventKind.added,
-      uid: uid,
-      anchor: target,
-      box: box,
-    );
-  }
-
-  ScanOutcome? _handleQuickScan(QuickScanMode mode, String uid) {
-    final Item? item = switch (mode.target) {
-      QuickScanTarget.itemBox ||
-      QuickScanTarget.itemAnchor => store.itemById(mode.targetId),
-      QuickScanTarget.boxAnchor => null,
+    final ScanModeResult result = switch (mode) {
+      NormalScanMode() => _normalHandler.handle(mode, uid, now),
+      SearchScanMode() => _searchHandler.handle(mode, uid, now),
+      NeighborsScanMode() => _neighborsHandler.handle(mode, uid, now),
+      QuickScanMode() => _quickHandler.handle(mode, uid, now),
+      SetTagScanMode() => _setTagHandler.handle(mode, uid, now),
     };
-    if ((mode.target == QuickScanTarget.itemBox ||
-            mode.target == QuickScanTarget.itemAnchor) &&
-        item == null) {
+    if (result.stopMode) {
       _setMode(const NormalScanMode());
-      return null;
     }
-    if (mode.target == QuickScanTarget.boxAnchor &&
-        store.boxById(mode.targetId) == null) {
-      _setMode(const NormalScanMode());
-      return null;
-    }
-
-    if (mode.target == QuickScanTarget.itemBox) {
-      final Box? box = store.boxByNfcUid(uid);
-      if (box == null) {
-        return QuickScanMissOutcome(mode);
-      }
-      final CatalogUndo? undo = store.setItemBox(item!.id, box.id);
-      _setMode(const NormalScanMode());
-      return QuickScanSuccessOutcome(mode, undo: undo);
-    }
-
-    final Anchor? anchor = store.anchorByNfcUid(uid);
-    if (anchor == null) {
-      return QuickScanMissOutcome(mode);
-    }
-    final CatalogUndo? undo = mode.target == QuickScanTarget.itemAnchor
-        ? store.setItemAnchor(item!.id, anchor.id)
-        : store.setBoxAnchor(mode.targetId, anchor.id);
-    _setMode(const NormalScanMode());
-    return QuickScanSuccessOutcome(mode, undo: undo);
-  }
-
-  ScanOutcome? _handleSetTag(SetTagScanMode mode, String uid) {
-    final Entity? target = store.entityById(mode.entityId);
-    if (target is! NfcEntity) {
-      _setMode(const NormalScanMode());
-      return null;
-    }
-    final NfcTagAssignmentService assignments = NfcTagAssignmentService(store);
-    final NfcTagDecision decision = assignments.decide(target, uid);
-    switch (decision) {
-      case NfcTagFree():
-        final CatalogUndo? undo = assignments.assignFree(target, uid);
-        _setMode(const NormalScanMode());
-        return SetTagSuccessOutcome(mode, uid: uid, undo: undo);
-      case NfcTagOwn():
-        _setMode(const NormalScanMode());
-        return SetTagSuccessOutcome(mode, uid: uid);
-      case NfcTagTransferRequired(:final NfcEntity owner):
-        return SetTagConflictOutcome(mode, owner: owner, uid: uid);
-      case NfcTagWrongKind(:final NfcEntity owner):
-        return SetTagConflictOutcome(mode, owner: owner, uid: uid);
-    }
+    return result.outcome;
   }
 
   @override

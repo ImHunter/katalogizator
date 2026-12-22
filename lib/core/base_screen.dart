@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../data/nfc/nfc_scanner.dart';
-import '../data/nfc/scan_controller.dart';
-import '../data/nfc/scan_mode.dart';
+import '../application/scan/scan_controller.dart';
+import '../application/scan/scan_mode.dart';
 import '../l10n/app_localizations.dart';
 import 'theme.dart';
 

@@ -5,7 +5,7 @@ import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
-import '../../data/nfc/scan_controller.dart';
+import '../../application/scan/scan_controller.dart';
 import '../../l10n/app_localizations.dart';
 import 'name_dialog.dart';
 import 'picker_page.dart';

@@ -12,7 +12,7 @@ import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
-import 'package:katalogizator/data/nfc/scan_controller.dart';
+import 'package:katalogizator/application/scan/scan_controller.dart';
 import 'package:katalogizator/features/settings/settings_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 

@@ -8,8 +8,8 @@ import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/nfc/nfc_scanner.dart';
-import 'package:katalogizator/data/nfc/scan_controller.dart';
-import 'package:katalogizator/data/nfc/scan_mode.dart';
+import 'package:katalogizator/application/scan/scan_controller.dart';
+import 'package:katalogizator/application/scan/scan_mode.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 
 import 'support/fake_nfc_scanner.dart';
