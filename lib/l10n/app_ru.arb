@@ -24,7 +24,7 @@
     "scanRepeat":  "повтор",
     "aboutSection":  "О программе",
     "versionLabel":  "Версия {version}",
-    "catalogSearchHint":  "Поиск по слогам",
+    "catalogSearchHint":  "Поиск по каталогу",
     "catalogWithoutAnchor":  "Без якоря",
     "catalogWithoutBox":  "Без коробки",
     "catalogEmpty":  "Каталог пуст",

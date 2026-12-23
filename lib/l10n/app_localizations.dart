@@ -242,7 +242,7 @@ abstract class AppLocalizations {
   /// No description provided for @catalogSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search by syllables'**
+  /// **'Search catalog'**
   String get catalogSearchHint;
 
   /// No description provided for @catalogWithoutAnchor.

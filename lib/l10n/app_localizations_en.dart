@@ -85,7 +85,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get catalogSearchHint => 'Search by syllables';
+  String get catalogSearchHint => 'Search catalog';
 
   @override
   String get catalogWithoutAnchor => 'No anchor';

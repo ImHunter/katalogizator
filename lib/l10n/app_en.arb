@@ -66,7 +66,7 @@
                                                            }
                                            }
                       },
-    "catalogSearchHint":  "Search by syllables",
+    "catalogSearchHint":  "Search catalog",
     "catalogWithoutAnchor":  "No anchor",
     "catalogWithoutBox":  "No box",
     "catalogEmpty":  "Catalog is empty",

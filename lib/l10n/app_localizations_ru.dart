@@ -85,7 +85,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get catalogSearchHint => 'Поиск по слогам';
+  String get catalogSearchHint => 'Поиск по каталогу';
 
   @override
   String get catalogWithoutAnchor => 'Без якоря';
