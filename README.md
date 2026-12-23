@@ -1,11 +1,15 @@
 # Антресоль
 
+[English version](README.en.md)
+
 Мобильное приложение-каталог на Flutter (Android) для личного учёта вещей: якоря,
 коробки и вещи, NFC-метки, фотографии, теги, поиск и резервные копии. Интерфейс
 на русском и английском, все данные хранятся только на устройстве.
 
-Инструкция для пользователя (в игровом стиле) — [docs/user-guide.md](docs/user-guide.md);
-она же для просмотра в браузере — [docs/user-guide.html](docs/user-guide.html).
+Инструкция для пользователя (в игровом стиле) — [docs/user-guide.md](docs/user-guide.md)
+(русский) и [docs/user-guide.en.md](docs/user-guide.en.md) (English); для просмотра в
+браузере — [docs/user-guide.html](docs/user-guide.html) и
+[docs/user-guide.en.html](docs/user-guide.en.html).
 
 ## Возможности
 
