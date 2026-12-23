@@ -56,6 +56,8 @@
                         "description":  "Verdict shown for a repeated scan of the same tag."
                     },
     "aboutSection":  "About",
+    "privacyPolicyTitle":  "Privacy policy",
+    "privacyPolicyLoadError":  "Couldn't load the privacy policy",
     "versionLabel":  "Version {version}",
     "@versionLabel":  {
                           "description":  "Shows the application version.",

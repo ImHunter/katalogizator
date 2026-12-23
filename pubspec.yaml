@@ -38,3 +38,5 @@ flutter:
   generate: true
   assets:
     - EULA.md
+    - assets/legal/privacy_ru.txt
+    - assets/legal/privacy_en.txt

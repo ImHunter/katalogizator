@@ -80,6 +80,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutSection => 'About';
 
   @override
+  String get privacyPolicyTitle => 'Privacy policy';
+
+  @override
+  String get privacyPolicyLoadError => 'Couldn\'t load the privacy policy';
+
+  @override
   String versionLabel(String version) {
     return 'Version $version';
   }

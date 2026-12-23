@@ -1,0 +1,98 @@
+PRIVACY POLICY
+of the Entresol application
+
+Version dated 23 December 2026
+
+1. GENERAL
+
+1.1. This Privacy Policy (the "Policy") describes how the Entresol application
+(the "App") for Android handles user data.
+
+1.2. Operator: Sergey Dolinin (individual), Russian Federation.
+Contact email: imhunter22@yandex.ru.
+
+1.3. The App is a local catalog. It does not require registration or an account,
+contains no advertising or analytics services, and does not transfer data to the
+Operator's servers.
+
+2. DATA PROCESSED
+
+2.1. The user may enter the following data into the App:
+
+- names and descriptions of items, boxes, and anchors;
+- photos chosen from the gallery or taken with the camera, and their captions;
+- tag names and their assignment to items;
+- NFC tag identifiers (UIDs) read during scanning;
+- App settings.
+
+2.2. This data is processed only on the user's device and stored in the App's
+local storage (the database and App files). The Operator does not have access
+to it.
+
+2.3. The App does not collect location data, contacts, the list of installed
+applications, advertising identifiers, or other data not listed in section 2.1.
+
+3. PURPOSES OF PROCESSING
+
+3.1. The data is used solely to operate the App: displaying the catalog,
+searching, storing and showing photos, assigning tags, binding NFC tags, and
+creating backups at the user's request.
+
+3.2. The App does not use data for advertising, profiling, or analytics.
+
+4. DATA TRANSFER
+
+4.1. The Operator does not transfer data to third parties.
+
+4.2. The user may independently export a backup and send it through the system
+"Share" menu to a service of their choice. After such a transfer, the processing
+of data by the chosen service is governed by its own policy. The Operator does
+not control such services.
+
+5. PERMISSIONS
+
+5.1. The App uses the NFC permission to read tags and the vibration permission
+for scan feedback.
+
+5.2. Access to the camera and gallery is initiated by the user through Android
+system tools. The App does not obtain permanent access to all files or photos on
+the device.
+
+5.3. The App does not request internet access.
+
+6. STORAGE AND DELETION
+
+6.1. Data is stored on the device until the user deletes it in the App, clears
+the App's data, or uninstalls the App.
+
+6.2. The Operator has no server-side copies of this data. Deleting data on the
+device means it is deleted from the App.
+
+6.3. Backups created by the user are stored wherever the user saved or sent
+them. The user is responsible for their safekeeping and deletion.
+
+7. SECURITY
+
+7.1. The App does not transmit data over the network. Local data is protected
+by the Android operating system and the user's device settings.
+
+7.2. The user is advised to restrict access to the device and backups.
+
+8. CHILDREN
+
+8.1. The App is not intended to collect children's data. It does not collect
+personal data and does not require an account.
+
+9. CHANGES TO THE POLICY
+
+9.1. The Operator may update the Policy. The current version is published at:
+https://imhunter.github.io/katalogizator/privacy.html.
+The version date is shown at the beginning of the document.
+
+9.2. Using the App after a new version is published constitutes acceptance of
+that version. If the user does not agree with the Policy, they may stop using
+the App and uninstall it.
+
+10. CONTACT
+
+10.1. Questions about the Policy: imhunter22@yandex.ru.

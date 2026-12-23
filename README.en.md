@@ -69,6 +69,9 @@ powershell -ExecutionPolicy Bypass -File tool\build_release.ps1 -Target appbundl
 flutter pub run build_runner build
 ```
 
+A release build requires `private/key.properties` and the keystore in `private/`;
+that directory is not tracked in Git. Debug builds work without it.
+
 ## Prototype
 
 A separate demo application lives in [`prototype/`](prototype/README.md). It
@@ -100,6 +103,8 @@ flutter run
 ## License and copyright
 
 - Copyright holder: **Sergey Dolinin**, 2026 (`© 2026 Sergey Dolinin`).
+- Privacy policy: [docs/privacy.en.html](docs/privacy.en.html) (English) and
+  [docs/privacy.html](docs/privacy.html) (Russian).
 - The source code is distributed under a proprietary license: [LICENSE](LICENSE).
 - Terms of use of the application: [EULA.md](EULA.md).
 - Third-party components: [NOTICE.md](NOTICE.md).

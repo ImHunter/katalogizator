@@ -233,6 +233,18 @@ abstract class AppLocalizations {
   /// **'About'**
   String get aboutSection;
 
+  /// No description provided for @privacyPolicyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get privacyPolicyTitle;
+
+  /// No description provided for @privacyPolicyLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the privacy policy'**
+  String get privacyPolicyLoadError;
+
   /// Shows the application version.
   ///
   /// In en, this message translates to:

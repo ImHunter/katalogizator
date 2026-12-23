@@ -80,6 +80,13 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aboutSection => 'О программе';
 
   @override
+  String get privacyPolicyTitle => 'Политика конфиденциальности';
+
+  @override
+  String get privacyPolicyLoadError =>
+      'Не удалось загрузить политику конфиденциальности';
+
+  @override
   String versionLabel(String version) {
     return 'Версия $version';
   }

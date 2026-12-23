@@ -335,7 +335,7 @@ In settings:
   after confirmation, replaces it entirely. On import, photos are laid out according to
   the current storage mode; the language, theme, and settings from the archive are not
   transferred.
-- **About** — name and version.
+- **About** — name, version, and privacy policy.
 
 The catalog, photos, and settings live only on this phone; they do not need the
 internet. **Secret move "Relocation":** if Android offers to move the app to a memory

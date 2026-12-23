@@ -12,6 +12,7 @@ import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
 import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../settings/privacy_policy_page.dart';
 import '../settings/settings_page.dart';
 import 'catalog_view.dart';
 import 'entity_icons.dart';
@@ -120,6 +121,14 @@ class _CatalogPageState extends State<CatalogPage> {
       context: context,
       applicationName: l10n.appTitle,
       applicationVersion: kAppVersion,
+      children: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyPage()),
+          ),
+          child: Text(l10n.privacyPolicyTitle),
+        ),
+      ],
     );
   }
 

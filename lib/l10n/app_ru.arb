@@ -23,6 +23,8 @@
     "scanFeedbackNote":  "Короткая вибрация подтверждает чтение метки. Визуальные подсказки остаются.",
     "scanRepeat":  "повтор",
     "aboutSection":  "О программе",
+    "privacyPolicyTitle":  "Политика конфиденциальности",
+    "privacyPolicyLoadError":  "Не удалось загрузить политику конфиденциальности",
     "versionLabel":  "Версия {version}",
     "catalogSearchHint":  "Поиск по каталогу",
     "catalogWithoutAnchor":  "Без якоря",

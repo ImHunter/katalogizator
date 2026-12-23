@@ -228,4 +228,37 @@ void main() {
       PhotoStorageMode.fileSystem.name,
     );
   });
+
+  testWidgets('политика конфиденциальности открывается из настроек', (
+    WidgetTester tester,
+  ) async {
+    final AppSettings settings = AppSettings(storage: MemorySettingsStorage());
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(
+        settings: settings,
+        store: store,
+        root: Directory.systemTemp.path,
+        locale: const Locale('ru'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Политика конфиденциальности'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Политика конфиденциальности'));
+    await tester.pumpAndSettle();
+
+    final SelectableText policy = tester.widget<SelectableText>(
+      find.byType(SelectableText),
+    );
+    expect(policy.data, contains('ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ'));
+    expect(policy.data, contains('imhunter22@yandex.ru'));
+  });
 }

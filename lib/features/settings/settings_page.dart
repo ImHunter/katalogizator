@@ -11,6 +11,7 @@ import '../../data/photo_converter.dart';
 import '../../l10n/app_localizations.dart';
 import 'backup_controller.dart';
 import 'backup_ui.dart';
+import 'privacy_policy_page.dart';
 
 /// Версия показывается в разделе «О программе».
 const String kAppVersion = '1.1.0';
@@ -163,6 +164,17 @@ class SettingsPage extends StatelessWidget {
               applicationName: l10n.appTitle,
               applicationVersion: kAppVersion,
               applicationLegalese: kCopyrightNotice,
+            ),
+          ),
+          ListTile(
+            key: const ValueKey<String>('privacy-policy'),
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(l10n.privacyPolicyTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) => const PrivacyPolicyPage(),
+              ),
             ),
           ),
         ],
