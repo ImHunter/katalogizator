@@ -187,6 +187,25 @@ void main() {
     expect((await kindIcon(store.items.single.id)).icon, Icons.toys_outlined);
   });
 
+  testWidgets(
+    'в заголовке карточки вид сущности, а наименование только в поле',
+    (WidgetTester tester) async {
+      final List<(String, String, String)> cards = <(String, String, String)>[
+        (anchor.id, 'Anchor', anchor.name),
+        (box.id, 'Box', box.name),
+        (store.items.single.id, 'Item', store.items.single.name),
+      ];
+
+      for (final (String id, String kindLabel, String name) in cards) {
+        await tester.pumpWidget(_wrap(store, EntityPage(entityId: id)));
+        await tester.pumpAndSettle();
+
+        expect(find.text(kindLabel), findsOneWidget);
+        expect(find.text(name), findsOneWidget);
+      }
+    },
+  );
+
   testWidgets('удаление спрашивает подтверждение и удаляет сущность', (
     WidgetTester tester,
   ) async {

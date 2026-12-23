@@ -130,6 +130,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get entityAddDescription => 'ввести описание';
 
   @override
+  String get entityKindItem => 'Вещь';
+
+  @override
+  String get entityKindBox => 'Коробка';
+
+  @override
+  String get entityKindAnchor => 'Якорь';
+
+  @override
   String get entityNoPhoto => 'Нет фото';
 
   @override

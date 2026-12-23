@@ -7,12 +7,19 @@ class EntityEditableText extends StatefulWidget {
     required this.value,
     required this.onChanged,
     this.style,
+    this.hintText,
     this.textCapitalization = TextCapitalization.none,
   });
 
   final String value;
   final ValueChanged<String> onChanged;
   final TextStyle? style;
+
+  /// Подсказка, показываемая вместо пустого значения.
+  ///
+  /// По тапу она так же превращается в поле ввода, поэтому отсутствие
+  /// описания не требует открывать отдельный диалог.
+  final String? hintText;
 
   /// Автоматическая капитализация вводимого названия.
   final TextCapitalization textCapitalization;
@@ -59,13 +66,21 @@ class _EntityEditableTextState extends State<EntityEditableText> {
   @override
   Widget build(BuildContext context) {
     if (!_editing) {
+      final bool isEmpty = widget.value.isEmpty;
+      final Color hintColor = Theme.of(context).colorScheme.onSurfaceVariant;
+      final TextStyle baseStyle =
+          widget.style ?? DefaultTextStyle.of(context).style;
       return GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () {
           _controller.text = widget.value;
           setState(() => _editing = true);
           _focus.requestFocus();
         },
-        child: Text(widget.value, style: widget.style),
+        child: Text(
+          isEmpty ? (widget.hintText ?? '') : widget.value,
+          style: isEmpty ? baseStyle.copyWith(color: hintColor) : widget.style,
+        ),
       );
     }
     return TextField(
@@ -77,7 +92,7 @@ class _EntityEditableTextState extends State<EntityEditableText> {
       maxLines: null,
       onTapOutside: (_) => _focus.unfocus(),
       onSubmitted: (_) => _commit(),
-      decoration: const InputDecoration(isDense: true),
+      decoration: InputDecoration(isDense: true, hintText: widget.hintText),
     );
   }
 }

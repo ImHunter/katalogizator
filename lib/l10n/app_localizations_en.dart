@@ -130,6 +130,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entityAddDescription => 'add description';
 
   @override
+  String get entityKindItem => 'Item';
+
+  @override
+  String get entityKindBox => 'Box';
+
+  @override
+  String get entityKindAnchor => 'Anchor';
+
+  @override
   String get entityNoPhoto => 'No photo';
 
   @override

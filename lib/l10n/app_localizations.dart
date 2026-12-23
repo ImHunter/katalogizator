@@ -329,6 +329,24 @@ abstract class AppLocalizations {
   /// **'add description'**
   String get entityAddDescription;
 
+  /// No description provided for @entityKindItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Item'**
+  String get entityKindItem;
+
+  /// No description provided for @entityKindBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Box'**
+  String get entityKindBox;
+
+  /// No description provided for @entityKindAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchor'**
+  String get entityKindAnchor;
+
   /// No description provided for @entityNoPhoto.
   ///
   /// In en, this message translates to:

@@ -364,7 +364,7 @@ class _EntityPageState extends State<EntityPage> {
               key: const ValueKey<String>('entity-kind-icon'),
             ),
             const SizedBox(width: 8),
-            Expanded(child: Text(entity.name)),
+            Expanded(child: Text(_kindLabel(l10n, entity.kind))),
           ],
         ),
         body: ListView(
@@ -428,6 +428,14 @@ class _EntityPageState extends State<EntityPage> {
   }
 
   /// Подвал карточки зависит от вида сущности: полноту проверяет компилятор.
+  static String _kindLabel(AppLocalizations l10n, EntityKind kind) {
+    return switch (kind) {
+      EntityKind.item => l10n.entityKindItem,
+      EntityKind.box => l10n.entityKindBox,
+      EntityKind.anchor => l10n.entityKindAnchor,
+    };
+  }
+
   Widget _footer(
     Entity entity,
     CatalogStore store,

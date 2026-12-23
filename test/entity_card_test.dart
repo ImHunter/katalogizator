@@ -10,6 +10,9 @@ import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/db/app_database.dart' show AppDatabase;
 import 'package:katalogizator/data/db/catalog_persistence.dart';
 import 'package:katalogizator/data/models/anchor.dart';
+import 'package:katalogizator/data/models/box.dart';
+import 'package:katalogizator/data/models/entity.dart';
+import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
 import 'package:katalogizator/data/photo_service.dart';
 import 'package:katalogizator/features/catalog/entity_card.dart';
@@ -65,7 +68,7 @@ void main() {
     anchor = store.addAnchor(name: 'Левый отсек', nfcUid: 'A-1');
   });
 
-  testWidgets('карточка показывает наименование и ссылку на описание', (
+  testWidgets('карточка показывает наименование и подсказку описания', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
@@ -94,7 +97,7 @@ void main() {
     expect(store.anchorById(anchor.id)!.name, 'Новый отсек');
   });
 
-  testWidgets('описание вводится и сохраняется в сущности', (
+  testWidgets('описание вводится прямо в карточке без диалога', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
@@ -103,12 +106,38 @@ void main() {
     await tester.tap(find.text('add description'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.enterText(find.byType(TextField).last, 'Верхняя полка');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
     expect(store.anchorById(anchor.id)!.description, 'Верхняя полка');
     expect(find.text('Верхняя полка'), findsOneWidget);
+  });
+
+  testWidgets('описание вводится в карточках вещи, коробки и якоря', (
+    WidgetTester tester,
+  ) async {
+    final Item item = store.addItem(name: 'Кеды');
+    final Box box = store.addBox(name: 'Коробка');
+    final List<(Entity, String)> entities = <(Entity, String)>[
+      (item, 'Описание вещи'),
+      (box, 'Описание коробки'),
+      (anchor, 'Описание якоря'),
+    ];
+
+    for (final (Entity entity, String description) in entities) {
+      await tester.pumpWidget(_wrap(store, EntityCard(entityId: entity.id)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('add description'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, description);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(store.entityById(entity.id)!.description, description);
+    }
   });
 
   testWidgets('«Добавить фото» добавляет фото через выбранный источник', (
@@ -242,11 +271,11 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Новый отсек');
     await tester.pumpAndSettle();
 
-    // Уходим в диалог описания: фокус теряется, название фиксируется.
+    // Переходим к описанию: фокус теряется, название фиксируется.
     await tester.tap(find.text('add description'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'Верхняя полка');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
     expect(store.anchorById(anchor.id)!.name, 'Новый отсек');

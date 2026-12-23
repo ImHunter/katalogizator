@@ -8,7 +8,6 @@ import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'entity_editable_text.dart';
 import 'entity_photo_gallery.dart';
-import 'entity_text_input.dart';
 
 /// Базовая карточка сущности: наименование, описание и фотографии.
 ///
@@ -62,18 +61,14 @@ class _EntityCardState extends State<EntityCard> {
           onChanged: (String value) => _rename(store, entity, value),
         ),
         const SizedBox(height: 8),
-        if (entity.description.trim().isEmpty)
-          TextButton(
-            onPressed: () => _editDescription(store, entity, ''),
-            child: Text(l10n.entityAddDescription),
-          )
-        else
-          EntityEditableText(
-            value: entity.description,
-            style: Theme.of(context).textTheme.bodyMedium,
-            onChanged: (String value) =>
-                _rename(store, entity, null, description: value),
-          ),
+        EntityEditableText(
+          value: entity.description,
+          hintText: l10n.entityAddDescription,
+          style: Theme.of(context).textTheme.bodyMedium,
+          textCapitalization: TextCapitalization.sentences,
+          onChanged: (String value) =>
+              _rename(store, entity, null, description: value),
+        ),
         if (widget.tagStatus != null) ...<Widget>[
           const SizedBox(height: 12),
           widget.tagStatus!,
@@ -102,30 +97,11 @@ class _EntityCardState extends State<EntityCard> {
     if (trimmedName != null && trimmedName.isEmpty) {
       return;
     }
+    // Пока поле было в фокусе, другой текст могли изменить: берём свежую
+    // копию, иначе старый снимок затрёт новое значение.
+    final Entity current = store.entityById(entity.id) ?? entity;
     store.updateEntity(
-      entity.withText(name: trimmedName, description: description?.trim()),
+      current.withText(name: trimmedName, description: description?.trim()),
     );
-  }
-
-  Future<void> _editDescription(
-    CatalogStore store,
-    Entity entity,
-    String initial,
-  ) async {
-    final String? value = await showEntityTextInput(
-      context,
-      title: AppLocalizations.of(context).itemDescriptionLabel,
-      initial: initial,
-    );
-    if (value == null) {
-      return;
-    }
-    // Пока диалог был открыт, наименование могли изменить: берём свежую копию,
-    // иначе старый снимок затрёт новое название.
-    final Entity? current = store.entityById(entity.id);
-    if (current == null) {
-      return;
-    }
-    _rename(store, current, null, description: value);
   }
 }
