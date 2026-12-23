@@ -103,8 +103,8 @@ flutter run
 ## Лицензия и правообладание
 
 - Правообладатель: **Sergey Dolinin**, 2026 (`© 2026 Sergey Dolinin`).
-- Политика конфиденциальности: [docs/privacy.html](docs/privacy.html) (русский)
-  и [docs/privacy.en.html](docs/privacy.en.html) (English).
+- Политика конфиденциальности: [privacy.html](privacy.html) (русский)
+  и [privacy.en.html](privacy.en.html) (English).
 - Исходный код распространяется на условиях закрытой лицензии: [LICENSE](LICENSE).
 - Условия использования приложения: [EULA.md](EULA.md).
 - Сторонние компоненты: [NOTICE.md](NOTICE.md).

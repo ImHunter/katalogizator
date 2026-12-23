@@ -103,8 +103,8 @@ flutter run
 ## License and copyright
 
 - Copyright holder: **Sergey Dolinin**, 2026 (`© 2026 Sergey Dolinin`).
-- Privacy policy: [docs/privacy.en.html](docs/privacy.en.html) (English) and
-  [docs/privacy.html](docs/privacy.html) (Russian).
+- Privacy policy: [privacy.en.html](privacy.en.html) (English) and
+  [privacy.html](privacy.html) (Russian).
 - The source code is distributed under a proprietary license: [LICENSE](LICENSE).
 - Terms of use of the application: [EULA.md](EULA.md).
 - Third-party components: [NOTICE.md](NOTICE.md).
