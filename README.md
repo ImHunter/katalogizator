@@ -73,6 +73,9 @@ flutter pub run build_runner build
 Для release-сборки нужны `private/key.properties` и keystore в `private/`;
 этот каталог в Git не входит. Debug-сборка работает без него.
 
+Выпуск версии, обновление [CHANGELOG.md](CHANGELOG.md) и сборка всех бинарников —
+по инструкции [docs/release-process.md](docs/release-process.md).
+
 ## Прототип
 
 Отдельное приложение для показа лежит в [`prototype/`](prototype/README.md). Оно

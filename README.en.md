@@ -73,6 +73,9 @@ flutter pub run build_runner build
 A release build requires `private/key.properties` and the keystore in `private/`;
 that directory is not tracked in Git. Debug builds work without it.
 
+The release procedure, [CHANGELOG.md](CHANGELOG.md) updates and building all
+artifacts are described in [docs/release-process.md](docs/release-process.md).
+
 ## Prototype
 
 A separate demo application lives in [`prototype/`](prototype/README.md). It
