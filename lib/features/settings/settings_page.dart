@@ -14,7 +14,7 @@ import 'backup_ui.dart';
 import 'privacy_policy_page.dart';
 
 /// Версия показывается в разделе «О программе».
-const String kAppVersion = '1.2.1';
+const String kAppVersion = '1.2.2';
 
 /// Экран настроек: язык интерфейса и тема оформления.
 class SettingsPage extends StatelessWidget {
