@@ -220,7 +220,7 @@ void main() {
 
     expect(find.text('Backup'), findsOneWidget);
     expect(find.text('Export data'), findsOneWidget);
-    expect(find.text('Import catalog'), findsOneWidget);
+    expect(find.text('Import data'), findsOneWidget);
   });
 
   testWidgets('экспорт показывает итог и закрывается', (
@@ -293,9 +293,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('backup-import')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Replace catalog?'), findsOneWidget);
+    expect(find.text('Replace data?'), findsOneWidget);
     expect(
-      find.text('Current catalog: anchors 1, boxes 1, items 1, photos 0.'),
+      find.text('Current data: anchors 1, boxes 1, items 1, photos 0.'),
       findsOneWidget,
     );
     expect(
@@ -314,7 +314,7 @@ void main() {
 
     expect(env.backup.applyCalls, 1);
     expect(env.backup.appliedMode, PhotoStorageMode.database);
-    expect(find.textContaining('Catalog imported'), findsOneWidget);
+    expect(find.textContaining('Data imported'), findsOneWidget);
     expect(find.text('Fixed references: 2'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();

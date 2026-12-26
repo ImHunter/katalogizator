@@ -592,7 +592,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupExportTitle => 'Экспортировать данные';
 
   @override
-  String get backupExportProgressTitle => 'Экспорт каталога…';
+  String get backupExportProgressTitle => 'Экспорт данных…';
 
   @override
   String get backupExportResultTitle => 'Результаты экспорта';
@@ -601,10 +601,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupExportSubtitle => 'Сохранить данные и фотографии в архив';
 
   @override
-  String get backupImportTitle => 'Импортировать каталог';
+  String get backupImportTitle => 'Импортировать данные';
 
   @override
-  String get backupImportSubtitle => 'Заменить текущий каталог из файла .asl';
+  String get backupImportSubtitle => 'Заменить текущие данные из архива';
 
   @override
   String get backupExportPreparing => 'Подготовка архива…';
@@ -635,7 +635,7 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get backupImportConfirmTitle => 'Заменить каталог?';
+  String get backupImportConfirmTitle => 'Заменить данные?';
 
   @override
   String backupImportConfirmCurrent(
@@ -644,7 +644,7 @@ class AppLocalizationsRu extends AppLocalizations {
     int items,
     int photos,
   ) {
-    return 'Текущий каталог: якорей — $anchors, коробок — $boxes, вещей — $items, фото — $photos.';
+    return 'Текущие данные: якорей — $anchors, коробок — $boxes, вещей — $items, фото — $photos.';
   }
 
   @override
@@ -666,11 +666,11 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get backupImportProcessing => 'Импорт каталога…';
+  String get backupImportProcessing => 'Импорт данных…';
 
   @override
   String backupImportSummary(int anchors, int boxes, int items, int photos) {
-    return 'Каталог импортирован. Якорей: $anchors, коробок: $boxes, вещей: $items, фото: $photos.';
+    return 'Данные импортированы. Якорей: $anchors, коробок: $boxes, вещей: $items, фото: $photos.';
   }
 
   @override
@@ -697,7 +697,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get backupErrorInvalid =>
-      'В файле резервной копии нет корректных данных каталога.';
+      'В файле резервной копии нет корректных данных.';
 
   @override
   String get backupErrorWrongExtension =>

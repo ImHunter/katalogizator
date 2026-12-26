@@ -468,7 +468,7 @@
     "@backupExportTitle":  {
                                "description":  "Action that creates a backup file and asks where to save it."
                            },
-    "backupExportProgressTitle":  "Exporting catalog…",
+    "backupExportProgressTitle":  "Exporting data…",
     "@backupExportProgressTitle":  {
                                        "description":  "Title of the export dialog while the backup archive is being prepared."
                                    },
@@ -480,11 +480,11 @@
     "@backupExportSubtitle":  {
                                   "description":  "Explanation of the export action."
                               },
-    "backupImportTitle":  "Import catalog",
+    "backupImportTitle":  "Import data",
     "@backupImportTitle":  {
                                "description":  "Action that picks a backup file and replaces the catalog."
                            },
-    "backupImportSubtitle":  "Replace the current catalog from an .asl file",
+    "backupImportSubtitle":  "Replace the current data from an archive",
     "@backupImportSubtitle":  {
                                   "description":  "Explanation of the import action."
                               },
@@ -549,11 +549,11 @@
                                                                 }
                                                   }
                              },
-    "backupImportConfirmTitle":  "Replace catalog?",
+    "backupImportConfirmTitle":  "Replace data?",
     "@backupImportConfirmTitle":  {
                                       "description":  "Title of the confirmation dialog before import."
                                   },
-    "backupImportConfirmCurrent":  "Current catalog: anchors {anchors}, boxes {boxes}, items {items}, photos {photos}.",
+    "backupImportConfirmCurrent":  "Current data: anchors {anchors}, boxes {boxes}, items {items}, photos {photos}.",
     "@backupImportConfirmCurrent":  {
                                         "description":  "Counts of the catalog that will be replaced.",
                                         "placeholders":  {
@@ -605,11 +605,11 @@
                                                                  }
                                                    }
                               },
-    "backupImportProcessing":  "Importing catalog…",
+    "backupImportProcessing":  "Importing data…",
     "@backupImportProcessing":  {
                                     "description":  "Indeterminate progress text when the archive has no photos."
                                 },
-    "backupImportSummary":  "Catalog imported. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.",
+    "backupImportSummary":  "Data imported. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.",
     "@backupImportSummary":  {
                                  "description":  "Summary shown after the import completed.",
                                  "placeholders":  {
@@ -656,7 +656,7 @@
     "@backupErrorUnsupported":  {
                                     "description":  "Import error: the archive format version is not supported."
                                 },
-    "backupErrorInvalid":  "The backup file does not contain valid catalog data.",
+    "backupErrorInvalid":  "The backup file does not contain valid data.",
     "@backupErrorInvalid":  {
                                 "description":  "Import error: data.json is missing or malformed."
                             },

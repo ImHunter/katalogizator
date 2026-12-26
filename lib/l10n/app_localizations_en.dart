@@ -586,7 +586,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupExportTitle => 'Export data';
 
   @override
-  String get backupExportProgressTitle => 'Exporting catalog…';
+  String get backupExportProgressTitle => 'Exporting data…';
 
   @override
   String get backupExportResultTitle => 'Export results';
@@ -595,11 +595,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupExportSubtitle => 'Save data and photos to an archive';
 
   @override
-  String get backupImportTitle => 'Import catalog';
+  String get backupImportTitle => 'Import data';
 
   @override
-  String get backupImportSubtitle =>
-      'Replace the current catalog from an .asl file';
+  String get backupImportSubtitle => 'Replace the current data from an archive';
 
   @override
   String get backupExportPreparing => 'Preparing archive…';
@@ -630,7 +629,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupImportConfirmTitle => 'Replace catalog?';
+  String get backupImportConfirmTitle => 'Replace data?';
 
   @override
   String backupImportConfirmCurrent(
@@ -639,7 +638,7 @@ class AppLocalizationsEn extends AppLocalizations {
     int items,
     int photos,
   ) {
-    return 'Current catalog: anchors $anchors, boxes $boxes, items $items, photos $photos.';
+    return 'Current data: anchors $anchors, boxes $boxes, items $items, photos $photos.';
   }
 
   @override
@@ -661,11 +660,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get backupImportProcessing => 'Importing catalog…';
+  String get backupImportProcessing => 'Importing data…';
 
   @override
   String backupImportSummary(int anchors, int boxes, int items, int photos) {
-    return 'Catalog imported. Anchors: $anchors, boxes: $boxes, items: $items, photos: $photos.';
+    return 'Data imported. Anchors: $anchors, boxes: $boxes, items: $items, photos: $photos.';
   }
 
   @override
@@ -691,7 +690,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupErrorInvalid =>
-      'The backup file does not contain valid catalog data.';
+      'The backup file does not contain valid data.';
 
   @override
   String get backupErrorWrongExtension =>

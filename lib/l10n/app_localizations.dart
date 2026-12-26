@@ -1148,7 +1148,7 @@ abstract class AppLocalizations {
   /// Title of the export dialog while the backup archive is being prepared.
   ///
   /// In en, this message translates to:
-  /// **'Exporting catalog…'**
+  /// **'Exporting data…'**
   String get backupExportProgressTitle;
 
   /// Title of the export dialog after the archive has been created.
@@ -1166,13 +1166,13 @@ abstract class AppLocalizations {
   /// Action that picks a backup file and replaces the catalog.
   ///
   /// In en, this message translates to:
-  /// **'Import catalog'**
+  /// **'Import data'**
   String get backupImportTitle;
 
   /// Explanation of the import action.
   ///
   /// In en, this message translates to:
-  /// **'Replace the current catalog from an .asl file'**
+  /// **'Replace the current data from an archive'**
   String get backupImportSubtitle;
 
   /// Progress text while the backup archive is being built.
@@ -1214,13 +1214,13 @@ abstract class AppLocalizations {
   /// Title of the confirmation dialog before import.
   ///
   /// In en, this message translates to:
-  /// **'Replace catalog?'**
+  /// **'Replace data?'**
   String get backupImportConfirmTitle;
 
   /// Counts of the catalog that will be replaced.
   ///
   /// In en, this message translates to:
-  /// **'Current catalog: anchors {anchors}, boxes {boxes}, items {items}, photos {photos}.'**
+  /// **'Current data: anchors {anchors}, boxes {boxes}, items {items}, photos {photos}.'**
   String backupImportConfirmCurrent(
     int anchors,
     int boxes,
@@ -1254,13 +1254,13 @@ abstract class AppLocalizations {
   /// Indeterminate progress text when the archive has no photos.
   ///
   /// In en, this message translates to:
-  /// **'Importing catalog…'**
+  /// **'Importing data…'**
   String get backupImportProcessing;
 
   /// Summary shown after the import completed.
   ///
   /// In en, this message translates to:
-  /// **'Catalog imported. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.'**
+  /// **'Data imported. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.'**
   String backupImportSummary(int anchors, int boxes, int items, int photos);
 
   /// How many references were repaired by the import.
@@ -1302,7 +1302,7 @@ abstract class AppLocalizations {
   /// Import error: data.json is missing or malformed.
   ///
   /// In en, this message translates to:
-  /// **'The backup file does not contain valid catalog data.'**
+  /// **'The backup file does not contain valid data.'**
   String get backupErrorInvalid;
 
   /// Import error: the selected file has an extension other than the app's backup extension.

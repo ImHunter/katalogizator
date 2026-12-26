@@ -332,7 +332,7 @@ In settings:
 - **Backup** — "Export data" builds an `.asl` file (it is a ZIP inside) with all data
   and photos and opens the system "Save as" dialog: choose a folder and a file name.
   The "Export results" window shows the file name and where it was saved. "Import
-  catalog" asks you to choose an `.asl` file, shows the size of the current catalog and,
+  data" asks you to choose an `.asl` file, shows the size of the current data and,
   after confirmation, replaces it entirely; files with other extensions are not
   accepted. On import, photos are laid out according to the current storage mode; the
   language, theme, and settings from the archive are not transferred.
