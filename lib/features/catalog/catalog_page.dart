@@ -12,7 +12,6 @@ import '../../data/models/entity.dart';
 import '../../data/models/item.dart';
 import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
-import '../settings/privacy_policy_page.dart';
 import '../settings/settings_page.dart';
 import 'catalog_view.dart';
 import 'entity_icons.dart';
@@ -39,7 +38,7 @@ class CatalogPage extends StatefulWidget {
   State<CatalogPage> createState() => _CatalogPageState();
 }
 
-enum _MenuAction { tags, settings, about }
+enum _MenuAction { tags, settings }
 
 class _CatalogPageState extends State<CatalogPage> {
   late final CatalogController _controller = CatalogController(
@@ -115,23 +114,6 @@ class _CatalogPageState extends State<CatalogPage> {
     ).push<void>(MaterialPageRoute<void>(builder: (_) => const SettingsPage()));
   }
 
-  void _showAbout() {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    showAboutDialog(
-      context: context,
-      applicationName: l10n.appTitle,
-      applicationVersion: kAppVersion,
-      children: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyPage()),
-          ),
-          child: Text(l10n.privacyPolicyTitle),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -185,8 +167,6 @@ class _CatalogPageState extends State<CatalogPage> {
                     _openTags();
                   case _MenuAction.settings:
                     _openSettings();
-                  case _MenuAction.about:
-                    _showAbout();
                 }
               },
               itemBuilder: (BuildContext context) =>
@@ -198,10 +178,6 @@ class _CatalogPageState extends State<CatalogPage> {
                     PopupMenuItem<_MenuAction>(
                       value: _MenuAction.settings,
                       child: Text(l10n.settingsTitle),
-                    ),
-                    PopupMenuItem<_MenuAction>(
-                      value: _MenuAction.about,
-                      child: Text(l10n.aboutSection),
                     ),
                   ],
             ),

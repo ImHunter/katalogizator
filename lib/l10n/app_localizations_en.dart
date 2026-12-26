@@ -80,6 +80,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutSection => 'About';
 
   @override
+  String get whatsNewTitle => 'What\'s new';
+
+  @override
+  String get whatsNewLoadError => 'Couldn\'t load the change history';
+
+  @override
   String get privacyPolicyTitle => 'Privacy policy';
 
   @override

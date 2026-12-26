@@ -72,25 +72,31 @@ try {
   }
   $releaseDate = Get-Date -Format 'yyyy-MM-dd'
 
-  $changelogPath = Join-Path $projectRoot 'CHANGELOG.md'
-  if (-not (Test-Path $changelogPath)) {
-    throw 'CHANGELOG.md was not found'
-  }
-  $changelog = Read-Utf8 $changelogPath
   $unreleasedRegex = [regex]'(?ms)^## \[Unreleased\]\s*\r?\n(.*?)(?=^## \[|\z)'
-  $unreleased = $unreleasedRegex.Match($changelog)
-  if (-not $unreleased.Success) {
-    throw 'CHANGELOG.md must contain a "## [Unreleased]" section'
+  $changelogBodies = @{}
+  foreach ($changelogName in @('CHANGELOG.md', 'CHANGELOG.en.md')) {
+    $changelogPath = Join-Path $projectRoot $changelogName
+    if (-not (Test-Path $changelogPath)) {
+      throw "$changelogName was not found"
+    }
+    $changelog = Read-Utf8 $changelogPath
+    $unreleased = $unreleasedRegex.Match($changelog)
+    if (-not $unreleased.Success) {
+      throw "$changelogName must contain a `"## [Unreleased]`" section"
+    }
+    $releaseBody = $unreleased.Groups[1].Value.Trim()
+    if (-not $releaseBody -or $releaseBody -notmatch '(?m)^\s*[-*]\s+\S') {
+      throw "${changelogName}: section [Unreleased] has no release notes; add at least one bullet"
+    }
+    $releaseBlock = "## [Unreleased]`n`n## [$fullVersion] - $releaseDate`n`n$releaseBody`n`n"
+    $stamped =
+      $changelog.Substring(0, $unreleased.Index) +
+      $releaseBlock +
+      $changelog.Substring($unreleased.Index + $unreleased.Length)
+    Write-Utf8 $changelogPath $stamped
+    $changelogBodies[$changelogName] = $releaseBody
   }
-  $body = $unreleased.Groups[1].Value.Trim()
-  if (-not $body -or $body -notmatch '(?m)^\s*[-*]\s+\S') {
-    throw 'CHANGELOG.md: section [Unreleased] has no release notes; add at least one bullet'
-  }
-  $releaseBlock = "## [Unreleased]`n`n## [$fullVersion] - $releaseDate`n`n$body`n`n"
-  $changelog =
-    $changelog.Substring(0, $unreleased.Index) +
-    $releaseBlock +
-    $changelog.Substring($unreleased.Index + $unreleased.Length)
+  $body = $changelogBodies['CHANGELOG.md']
 
   $listingPath = Join-Path $projectRoot 'docs\store-listing.md'
   if (-not (Test-Path $listingPath)) {
@@ -123,7 +129,6 @@ try {
   $pubspec = $versionRegex.Replace($pubspec, "version: $fullVersion")
   Write-Utf8 $pubspecPath $pubspec
   Write-Utf8 $settingsPath $settings
-  Write-Utf8 $changelogPath $changelog
   Write-Utf8 $listingPath $listing
 
   if (-not $SkipTests) {
@@ -197,7 +202,7 @@ ${hashesText}$fence
   Write-Utf8 (Join-Path $evidenceDir "SHA256SUMS-$fullVersion.txt") $hashesText
 
   if (-not $NoCommit) {
-    & git add -- pubspec.yaml docs/store-listing.md lib/features/settings/settings_page.dart CHANGELOG.md
+    & git add -- pubspec.yaml docs/store-listing.md lib/features/settings/settings_page.dart CHANGELOG.md CHANGELOG.en.md
     if ($LASTEXITCODE -ne 0) {
       throw 'git add failed'
     }

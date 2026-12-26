@@ -80,6 +80,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get aboutSection => 'О программе';
 
   @override
+  String get whatsNewTitle => 'Что нового';
+
+  @override
+  String get whatsNewLoadError => 'Не удалось загрузить историю изменений';
+
+  @override
   String get privacyPolicyTitle => 'Политика конфиденциальности';
 
   @override

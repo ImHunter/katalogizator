@@ -1,0 +1,67 @@
+# Change history
+
+This file records user-visible changes. New entries go under `[Unreleased]`; on
+release, `tool/release.ps1` moves them into the version section and updates the
+"What's new?" section of the store listing.
+
+## [Unreleased]
+
+### Added
+
+- Settings → About now has a "What's new" item with the version history.
+
+### Changed
+
+- Removed the About item from the main menu; the section now lives only in Settings.
+
+## [1.2.2+5] - 2026-12-27
+
+### Changed
+
+- In Settings, "Import catalog" was renamed to "Import data", with the subtitle
+  "Replace the current data from an archive"; import dialogs now say "data" instead
+  of "catalog".
+
+## [1.2.1+4] - 2026-12-27
+
+### Changed
+
+- In Settings, "Export catalog" was renamed to "Export data", with the subtitle
+  "Save data and photos to an archive".
+
+## [1.2.0+3] - 2026-12-27
+
+### Added
+
+- Backup is saved as an `.asl` file (ZIP inside); import accepts only `.asl` files.
+- The "Export results" window shows the saved file name and its location.
+
+### Changed
+
+- Export saves the file through the system "Save as" dialog; the system "Share"
+  sheet is no longer opened.
+- Cancelling the system save dialog cancels the export.
+
+### Fixed
+
+- Import in "database" mode does not re-encode WebP up to 1024 px; if compression
+  fails, the original bytes are kept.
+
+## [1.1.0+2] - 2026-12-23
+
+### Added
+
+- Undo: a snackbar after deletion and quick relinking.
+- Search by item description, box and anchor names, and tags.
+- Manual neighbour status and creating an anchor from an unknown tag.
+- NFC tag in anchor and box cards: display, set, move, and choose.
+- Description is edited directly in the card; the entity kind is shown in the
+  header.
+- Privacy policy, release signing, and a new `applicationId`.
+
+## [1.0.0+1] - 2026-12-19
+
+### Added
+
+- First release: the "anchor → box → item" catalog, NFC tags, photos, tags,
+  search, ZIP backup, and light and dark themes.

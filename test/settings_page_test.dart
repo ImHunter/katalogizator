@@ -261,4 +261,65 @@ void main() {
     expect(policy.data, contains('ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ'));
     expect(policy.data, contains('imhunter22@yandex.ru'));
   });
+
+  testWidgets('пункт «Что нового» показывает историю версий', (
+    WidgetTester tester,
+  ) async {
+    final AppSettings settings = AppSettings(storage: MemorySettingsStorage());
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(
+        settings: settings,
+        store: store,
+        root: Directory.systemTemp.path,
+        locale: const Locale('ru'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Что нового'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Что нового'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1.0.0+1'), findsOneWidget);
+    expect(find.textContaining('Первый релиз'), findsOneWidget);
+  });
+
+  testWidgets('«Что нового» на английском показывает английскую историю', (
+    WidgetTester tester,
+  ) async {
+    final AppSettings settings = AppSettings(storage: MemorySettingsStorage());
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(
+        settings: settings,
+        store: store,
+        root: Directory.systemTemp.path,
+        locale: const Locale('en'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text("What's new"),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text("What's new"));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1.0.0+1'), findsOneWidget);
+    expect(find.textContaining('First release'), findsOneWidget);
+    expect(find.textContaining('Первый релиз'), findsNothing);
+  });
 }

@@ -319,7 +319,7 @@ with its links.
 
 ## Level 7. Settings and behind the scenes
 
-The **⋮** menu in the catalog leads to "Tags", "Settings", and "About".
+The **⋮** menu in the catalog leads to "Tags" and "Settings".
 
 In settings:
 
@@ -336,7 +336,8 @@ In settings:
   after confirmation, replaces it entirely; files with other extensions are not
   accepted. On import, photos are laid out according to the current storage mode; the
   language, theme, and settings from the archive are not transferred.
-- **About** — name, version, and privacy policy.
+- **About** — name, version, "What's new", licenses, and privacy policy; the section
+  is available only from Settings.
 
 The catalog, photos, and settings live only on this phone; they do not need the
 internet. **Secret move "Relocation":** if Android offers to move the app to a memory

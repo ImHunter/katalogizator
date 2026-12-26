@@ -56,6 +56,14 @@
                         "description":  "Verdict shown for a repeated scan of the same tag."
                     },
     "aboutSection":  "About",
+    "whatsNewTitle":  "What's new",
+    "@whatsNewTitle":  {
+        "description":  "Title of the in-app release notes screen."
+    },
+    "whatsNewLoadError":  "Couldn't load the change history",
+    "@whatsNewLoadError":  {
+        "description":  "Shown when the bundled release notes cannot be loaded."
+    },
     "privacyPolicyTitle":  "Privacy policy",
     "privacyPolicyLoadError":  "Couldn't load the privacy policy",
     "versionLabel":  "Version {version}",

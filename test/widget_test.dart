@@ -112,7 +112,7 @@ void main() {
     expect(store.items.single.name, 'Dune');
   });
 
-  testWidgets('меню каталога ведёт в настройки и о программе', (
+  testWidgets('меню каталога ведёт в настройки и не дублирует «О программе»', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_buildApp(CatalogStore()));
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);
-    expect(find.text('About'), findsOneWidget);
+    expect(find.text('About'), findsNothing);
   });
 
   testWidgets('меню каталога открывает теги', (WidgetTester tester) async {

@@ -233,6 +233,18 @@ abstract class AppLocalizations {
   /// **'About'**
   String get aboutSection;
 
+  /// Title of the in-app release notes screen.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get whatsNewTitle;
+
+  /// Shown when the bundled release notes cannot be loaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the change history'**
+  String get whatsNewLoadError;
+
   /// No description provided for @privacyPolicyTitle.
   ///
   /// In en, this message translates to:
