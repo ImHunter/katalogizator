@@ -6,6 +6,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+## [1.3.0+6] - 2026-12-27
+
 ### Added
 
 - Settings → About now has a "What's new" item with the version history.
