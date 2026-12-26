@@ -4,12 +4,13 @@ import 'package:provider/provider.dart';
 import '../../core/app_settings.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../data/backup/backup_format.dart';
+import '../../data/backup/backup_save_info.dart';
 import '../../data/backup/backup_service.dart';
 import '../../data/db/catalog_persistence.dart';
 import '../../l10n/app_localizations.dart';
 import 'backup_controller.dart';
 
-/// Экспорт каталога: прогресс, системное «Поделиться» и итог в одном диалоге.
+/// Экспорт каталога: прогресс, «Сохранить как» и итог в одном диалоге.
 Future<void> runBackupExport(
   BuildContext context,
   BackupController controller,
@@ -109,11 +110,38 @@ String _errorText(AppLocalizations l10n, BackupErrorKind kind) {
     BackupErrorKind.damagedArchive => l10n.backupErrorDamaged,
     BackupErrorKind.unsupportedVersion => l10n.backupErrorUnsupported,
     BackupErrorKind.invalidData => l10n.backupErrorInvalid,
+    BackupErrorKind.wrongExtension => l10n.backupErrorWrongExtension,
     BackupErrorKind.photoMissing => l10n.backupErrorPhotoMissing,
     BackupErrorKind.photoEncode => l10n.backupErrorPhotoEncode,
     BackupErrorKind.readFailed => l10n.backupErrorRead,
     BackupErrorKind.writeFailed => l10n.backupErrorWrite,
+    BackupErrorKind.saveCancelled => l10n.backupErrorSaveCancelled,
+    BackupErrorKind.saveFailed => l10n.backupErrorSaveFailed,
     BackupErrorKind.unknown => l10n.backupErrorUnknown,
+  };
+}
+
+/// Понятное описание места, куда пользователь сохранил файл.
+String _backupSaveLocation(AppLocalizations l10n, SavedBackupFile saved) {
+  String join(String root, String? folder) {
+    final String clean = folder?.trim() ?? '';
+    return clean.isEmpty ? root : '$root/$clean';
+  }
+
+  return switch (saved.locationKind) {
+    BackupLocationKind.internalStorage => join(
+      l10n.backupLocationInternal,
+      saved.folder,
+    ),
+    BackupLocationKind.sdCard => join(l10n.backupLocationSdCard, saved.folder),
+    BackupLocationKind.downloads => join(
+      l10n.backupLocationDownloads,
+      saved.folder,
+    ),
+    BackupLocationKind.other =>
+      saved.providerName?.trim().isNotEmpty == true
+          ? saved.providerName!.trim()
+          : l10n.backupLocationChosen,
   };
 }
 
@@ -195,10 +223,20 @@ class _BackupExportDialogState extends State<_BackupExportDialog> {
     final ThemeData theme = Theme.of(context);
     final BackupExportResult? result = _result;
     final BackupErrorKind? error = _error;
+    final String title;
+    if (result != null) {
+      title = l10n.backupExportResultTitle;
+    } else if (error == BackupErrorKind.saveCancelled) {
+      title = l10n.backupExportCancelledTitle;
+    } else if (error != null) {
+      title = l10n.backupExportFailedTitle;
+    } else {
+      title = l10n.backupExportProgressTitle;
+    }
     return PopScope(
       canPop: _finished,
       child: AlertDialog(
-        title: Text(l10n.backupExportTitle),
+        title: Text(title),
         content: SizedBox(
           width: 360,
           child: result != null
@@ -212,6 +250,14 @@ class _BackupExportDialogState extends State<_BackupExportDialog> {
                         result.boxCount,
                         result.itemCount,
                         result.photoCount,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(l10n.backupExportFile(result.saved.fileName)),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.backupExportLocation(
+                        _backupSaveLocation(l10n, result.saved),
                       ),
                     ),
                     if (result.skippedPhotos > 0) ...<Widget>[
@@ -228,9 +274,11 @@ class _BackupExportDialogState extends State<_BackupExportDialog> {
               : error != null
               ? Text(
                   _errorText(l10n, error),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
+                  style: error == BackupErrorKind.saveCancelled
+                      ? theme.textTheme.bodyMedium
+                      : theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.error,
+                        ),
                 )
               : _progress(l10n),
         ),

@@ -1,7 +1,7 @@
 # Уведомления о сторонних компонентах
 
 Приложение «Антресоль» использует Flutter, Dart, пакет `material_ui`,
-Drift, Provider, `flutter_nfc_kit`, `image_picker`, `share_plus` и другие
+Drift, Provider, `flutter_nfc_kit`, `image_picker` и другие
 зависимости, перечисленные в `pubspec.yaml` и `pubspec.lock`.
 
 Каждый сторонний компонент распространяется на условиях собственной лицензии

@@ -586,14 +586,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupExportTitle => 'Export catalog';
 
   @override
-  String get backupExportSubtitle => 'Save data and photos to a ZIP archive';
+  String get backupExportProgressTitle => 'Exporting catalog…';
+
+  @override
+  String get backupExportResultTitle => 'Export results';
+
+  @override
+  String get backupExportSubtitle => 'Save data and photos to an .asl file';
 
   @override
   String get backupImportTitle => 'Import catalog';
 
   @override
   String get backupImportSubtitle =>
-      'Replace the current catalog from a ZIP archive';
+      'Replace the current catalog from an .asl file';
 
   @override
   String get backupExportPreparing => 'Preparing archive…';
@@ -606,6 +612,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String backupExportSummary(int anchors, int boxes, int items, int photos) {
     return 'Archive ready. Anchors: $anchors, boxes: $boxes, items: $items, photos: $photos.';
+  }
+
+  @override
+  String backupExportFile(String name) {
+    return 'File: $name';
+  }
+
+  @override
+  String backupExportLocation(String location) {
+    return 'Location: $location';
   }
 
   @override
@@ -661,32 +677,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupExportFailedTitle => 'Export failed';
 
   @override
+  String get backupExportCancelledTitle => 'Export cancelled';
+
+  @override
   String get backupImportFailedTitle => 'Import failed';
 
   @override
   String get backupErrorDamaged =>
-      'The file is not a valid ZIP archive or is damaged.';
+      'The file is not a valid backup file or is damaged.';
 
   @override
   String get backupErrorUnsupported => 'Unsupported backup format version.';
 
   @override
   String get backupErrorInvalid =>
-      'The archive does not contain valid catalog data.';
+      'The backup file does not contain valid catalog data.';
+
+  @override
+  String get backupErrorWrongExtension =>
+      'Select a backup file with the .asl extension.';
 
   @override
   String get backupErrorPhotoMissing =>
-      'The archive is missing photos listed in its data.';
+      'The backup file is missing photos listed in its data.';
 
   @override
   String get backupErrorPhotoEncode =>
       'Could not prepare a photo for the current storage mode.';
 
   @override
-  String get backupErrorRead => 'Could not read the archive.';
+  String get backupErrorRead => 'Could not read the backup file.';
 
   @override
   String get backupErrorWrite => 'Could not write the data.';
+
+  @override
+  String get backupErrorSaveCancelled =>
+      'Saving was cancelled. The file was not saved.';
+
+  @override
+  String get backupErrorSaveFailed => 'Could not save the backup file.';
+
+  @override
+  String get backupLocationInternal => 'Internal storage';
+
+  @override
+  String get backupLocationSdCard => 'SD card';
+
+  @override
+  String get backupLocationDownloads => 'Downloads';
+
+  @override
+  String get backupLocationChosen => 'Chosen location';
 
   @override
   String get backupErrorUnknown => 'Unexpected error.';

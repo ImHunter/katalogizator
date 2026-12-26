@@ -6,15 +6,16 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
     show LicenseEntryWithLineBreaks, LicenseRegistry;
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show MethodChannel, rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import 'app.dart';
 import 'core/app_settings.dart';
 import 'core/settings/prefs_settings_storage.dart';
 import 'core/storage/app_storage.dart';
+import 'data/backup/backup_format.dart';
+import 'data/backup/backup_save_info.dart';
 import 'data/backup/backup_service.dart';
 import 'data/catalog_store.dart';
 import 'data/db/app_database.dart';
@@ -27,20 +28,28 @@ import 'features/settings/backup_controller.dart';
 // ignore: unused_element
 AppLifecycleListener? _lifecycle;
 
-/// Даёт выбрать ZIP-архив резервной копии через системный проводник.
+const MethodChannel _storageChannel = MethodChannel('katalogizator/storage');
+
+/// Даёт выбрать файл резервной копии через системный проводник.
 Future<String?> _pickBackupArchive() async {
   final PlatformFile? file = await FilePicker.pickFile(
     type: FileType.custom,
-    allowedExtensions: <String>['zip'],
+    allowedExtensions: <String>[kBackupFileExtension],
   );
   return file?.path;
 }
 
-/// Отдаёт архив в системное «Поделиться».
-Future<void> _shareBackupArchive(String path) async {
-  await SharePlus.instance.share(
-    ShareParams(files: <XFile>[XFile(path, mimeType: 'application/zip')]),
-  );
+/// Сохраняет архив через системный диалог «Сохранить как».
+Future<SavedBackupFile?> _saveBackupArchive(
+  String archivePath,
+  String suggestedName,
+) async {
+  final Map<Object?, Object?>? saved = await _storageChannel
+      .invokeMethod<Map<Object?, Object?>>('saveBackup', <String, Object>{
+        'sourcePath': archivePath,
+        'fileName': suggestedName,
+      });
+  return savedBackupFileFromPlatform(saved, fallbackName: suggestedName);
 }
 
 Future<void> main() async {
@@ -76,9 +85,7 @@ Future<void> main() async {
     await StorageResolver.removeData(movedFrom);
   }
 
-  final AppSettings settings = AppSettings(
-    storage: PrefsSettingsStorage(),
-  );
+  final AppSettings settings = AppSettings(storage: PrefsSettingsStorage());
   await settings.load();
 
   // Сканер работает с момента запуска приложения (FR-82).
@@ -92,7 +99,7 @@ Future<void> main() async {
     service: CatalogBackupService(dataRoot: storage.root),
     store: store,
     pickArchive: _pickBackupArchive,
-    shareArchive: _shareBackupArchive,
+    saveArchive: _saveBackupArchive,
   );
 
   // Перед уходом в фон дописываем то, что ещё в очереди.

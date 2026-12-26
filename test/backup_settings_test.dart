@@ -9,6 +9,7 @@ import 'package:katalogizator/core/settings/memory_settings_storage.dart';
 import 'package:katalogizator/core/settings/settings_storage.dart';
 import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/backup/backup_format.dart';
+import 'package:katalogizator/data/backup/backup_save_info.dart';
 import 'package:katalogizator/data/backup/backup_service.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
@@ -24,10 +25,11 @@ class _FakeBackupController extends BackupController {
     : super(
         service: CatalogBackupService(dataRoot: Directory.systemTemp.path),
         pickArchive: () async => null,
-        shareArchive: (_) async {},
+        saveArchive: (_, _) async => null,
       );
 
   BackupExportResult? exportResult;
+  BackupException? exportError;
   BackupCatalog? pickedCatalog;
   BackupException? pickError;
   BackupImportResult? importResult;
@@ -39,6 +41,10 @@ class _FakeBackupController extends BackupController {
   Future<BackupExportResult> export({
     void Function(BackupExportProgress progress)? onProgress,
   }) async {
+    final BackupException? error = exportError;
+    if (error != null) {
+      throw error;
+    }
     final BackupExportResult? result = exportResult;
     if (result == null) {
       throw const BackupException(BackupErrorKind.writeFailed);
@@ -227,7 +233,11 @@ void main() {
     })
     env = await _pumpSettings(tester);
     env.backup.exportResult = const BackupExportResult(
-      filePath: 'backup.zip',
+      saved: SavedBackupFile(
+        fileName: 'entresol-2026-12-19_1830.asl',
+        locationKind: BackupLocationKind.internalStorage,
+        folder: 'Download/Entresol',
+      ),
       anchorCount: 1,
       boxCount: 2,
       itemCount: 3,
@@ -239,7 +249,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('backup-export')));
     await tester.pumpAndSettle();
 
+    expect(find.text('Export results'), findsOneWidget);
     expect(find.textContaining('Archive ready'), findsOneWidget);
+    expect(find.text('File: entresol-2026-12-19_1830.asl'), findsOneWidget);
+    expect(
+      find.text('Location: Internal storage/Download/Entresol'),
+      findsOneWidget,
+    );
     expect(find.text('Photos that could not be included: 1'), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
@@ -304,6 +320,53 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('отмена «Сохранить как» показывает отмену экспорта', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    env.backup.exportError = const BackupException(
+      BackupErrorKind.saveCancelled,
+    );
+    await _scrollToBackup(tester, 'backup-export');
+
+    await tester.tap(find.byKey(const ValueKey<String>('backup-export')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Export cancelled'), findsOneWidget);
+    expect(
+      find.text('Saving was cancelled. The file was not saved.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('ошибка сохранения показывает ошибку экспорта', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    env.backup.exportError = const BackupException(BackupErrorKind.saveFailed);
+    await _scrollToBackup(tester, 'backup-export');
+
+    await tester.tap(find.byKey(const ValueKey<String>('backup-export')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Export failed'), findsOneWidget);
+    expect(find.text('Could not save the backup file.'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('битый архив показывает ошибку импорта', (
     WidgetTester tester,
   ) async {
@@ -323,7 +386,33 @@ void main() {
 
     expect(find.text('Import failed'), findsOneWidget);
     expect(
-      find.text('The file is not a valid ZIP archive or is damaged.'),
+      find.text('The file is not a valid backup file or is damaged.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('файл без расширения резервной копии не принимается', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    env.backup.pickError = const BackupException(
+      BackupErrorKind.wrongExtension,
+    );
+    await _scrollToBackup(tester, 'backup-import');
+
+    await tester.tap(find.byKey(const ValueKey<String>('backup-import')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Import failed'), findsOneWidget);
+    expect(
+      find.text('Select a backup file with the .asl extension.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Close'));

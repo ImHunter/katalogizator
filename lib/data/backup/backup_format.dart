@@ -14,11 +14,24 @@ const int kBackupFormatVersion = 1;
 /// Метка формата в корне `data.json`.
 const String kBackupFormatName = 'katalogizator-backup';
 
-/// Имя файла архива по времени: `katalogizator-2026-12-19_1830.zip`.
+/// Расширение файла резервной копии без точки.
+const String kBackupFileExtension = 'asl';
+
+/// Имя файла архива по времени: `entresol-2026-12-19_1830.asl`.
 String backupFileName(DateTime moment) {
   String two(int value) => value.toString().padLeft(2, '0');
-  return 'katalogizator-${moment.year}-${two(moment.month)}-${two(moment.day)}'
-      '_${two(moment.hour)}${two(moment.minute)}.zip';
+  return 'entresol-${moment.year}-${two(moment.month)}-${two(moment.day)}'
+      '_${two(moment.hour)}${two(moment.minute)}.$kBackupFileExtension';
+}
+
+/// Есть ли у файла расширение резервной копии (без учёта регистра).
+bool hasBackupFileExtension(String path) {
+  final String name = path.replaceAll('\\', '/').split('/').last;
+  final int dot = name.lastIndexOf('.');
+  if (dot <= 0 || dot == name.length - 1) {
+    return false;
+  }
+  return name.substring(dot + 1).toLowerCase() == kBackupFileExtension;
 }
 
 /// Причина, по которой операция с резервной копией не удалась.
@@ -26,10 +39,13 @@ enum BackupErrorKind {
   damagedArchive,
   unsupportedVersion,
   invalidData,
+  wrongExtension,
   photoMissing,
   photoEncode,
   readFailed,
   writeFailed,
+  saveCancelled,
+  saveFailed,
   unknown,
 }
 

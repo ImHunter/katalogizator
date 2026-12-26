@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../core/settings/settings_storage.dart';
 import 'models/item_photo.dart';
+import 'webp_info.dart';
 
 /// Откуда берём снимок.
 enum PhotoSource { camera, gallery }
@@ -38,7 +39,8 @@ abstract class PhotoPicker {
 
 /// Настоящий выбор через `image_picker`.
 class ImagePickerPhotoPicker implements PhotoPicker {
-  ImagePickerPhotoPicker({ImagePicker? picker}) : _picker = picker ?? ImagePicker();
+  ImagePickerPhotoPicker({ImagePicker? picker})
+    : _picker = picker ?? ImagePicker();
 
   final ImagePicker _picker;
 
@@ -81,8 +83,32 @@ Future<Uint8List> encodePhotoForDatabase(String sourcePath) async {
 /// Сжимает изображение из байтов для режима «в базе»: WebP 1024 px q80.
 ///
 /// Нужно импорту резервной копии: фото приходит из архива байтами, а не
-/// файлом. Если сжатие не получилось, берём исходные байты.
-Future<Uint8List> encodePhotoBytesForDatabase(Uint8List bytes) async {
+/// файлом. WebP, который уже укладывается в 1024 px, не перекодируется:
+/// иначе каждое восстановление копии ухудшало бы качество. Если сжатие не
+/// получилось, берём исходные байты — как и при обработке файла.
+///
+/// [compress] подменяется в тестах; по умолчанию используется
+/// `FlutterImageCompress`.
+Future<Uint8List> encodePhotoBytesForDatabase(
+  Uint8List bytes, {
+  Future<Uint8List> Function(Uint8List bytes)? compress,
+}) async {
+  if (isDatabaseReadyWebp(bytes)) {
+    return bytes;
+  }
+  try {
+    final Uint8List encoded =
+        await (compress ?? _compressPhotoBytesForDatabase)(bytes);
+    if (encoded.isNotEmpty) {
+      return encoded;
+    }
+  } on Object {
+    // Сжатие не удалось — сохраняем исходные байты.
+  }
+  return bytes;
+}
+
+Future<Uint8List> _compressPhotoBytesForDatabase(Uint8List bytes) {
   return FlutterImageCompress.compressWithList(
     bytes,
     minWidth: 1024,
@@ -107,8 +133,9 @@ class DefaultPhotoProcessor implements PhotoProcessor {
   }) async {
     final File file = File(sourcePath);
     final DateTime modified = (await file.stat()).modified;
-    final PhotoOrigin origin =
-        source == PhotoSource.camera ? PhotoOrigin.camera : PhotoOrigin.gallery;
+    final PhotoOrigin origin = source == PhotoSource.camera
+        ? PhotoOrigin.camera
+        : PhotoOrigin.gallery;
     if (mode == PhotoStorageMode.database) {
       // Перекодирование заодно снимает EXIF вместе с GPS.
       final Uint8List bytes = await encodePhotoForDatabase(sourcePath);
@@ -127,7 +154,8 @@ class DefaultPhotoProcessor implements PhotoProcessor {
       final Directory photos = Directory('$documents/photos')
         ..createSync(recursive: true);
       final String name = sourcePath.split(Platform.pathSeparator).last;
-      final String copyPath = '${photos.path}/${DateTime.now().microsecondsSinceEpoch}_$name';
+      final String copyPath =
+          '${photos.path}/${DateTime.now().microsecondsSinceEpoch}_$name';
       await file.copy(copyPath);
       return PhotoDraft(
         path: copyPath,
@@ -152,9 +180,8 @@ class PhotoService {
     PhotoPicker? picker,
     PhotoProcessor? processor,
     String? dataRoot,
-  })
-      : _picker = picker ?? ImagePickerPhotoPicker(),
-        _processor = processor ?? DefaultPhotoProcessor(dataRoot: dataRoot);
+  }) : _picker = picker ?? ImagePickerPhotoPicker(),
+       _processor = processor ?? DefaultPhotoProcessor(dataRoot: dataRoot);
 
   final PhotoPicker _picker;
   final PhotoProcessor _processor;

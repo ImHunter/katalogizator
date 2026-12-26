@@ -1139,19 +1139,31 @@ abstract class AppLocalizations {
   /// **'Backup'**
   String get backupSection;
 
-  /// Action that creates a ZIP backup and opens the share sheet.
+  /// Action that creates a backup file and asks where to save it.
   ///
   /// In en, this message translates to:
   /// **'Export catalog'**
   String get backupExportTitle;
 
+  /// Title of the export dialog while the backup archive is being prepared.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting catalog…'**
+  String get backupExportProgressTitle;
+
+  /// Title of the export dialog after the archive has been created.
+  ///
+  /// In en, this message translates to:
+  /// **'Export results'**
+  String get backupExportResultTitle;
+
   /// Explanation of the export action.
   ///
   /// In en, this message translates to:
-  /// **'Save data and photos to a ZIP archive'**
+  /// **'Save data and photos to an .asl file'**
   String get backupExportSubtitle;
 
-  /// Action that picks a ZIP backup and replaces the catalog.
+  /// Action that picks a backup file and replaces the catalog.
   ///
   /// In en, this message translates to:
   /// **'Import catalog'**
@@ -1160,7 +1172,7 @@ abstract class AppLocalizations {
   /// Explanation of the import action.
   ///
   /// In en, this message translates to:
-  /// **'Replace the current catalog from a ZIP archive'**
+  /// **'Replace the current catalog from an .asl file'**
   String get backupImportSubtitle;
 
   /// Progress text while the backup archive is being built.
@@ -1175,11 +1187,23 @@ abstract class AppLocalizations {
   /// **'Photos: {done} of {total}'**
   String backupExportProgress(int done, int total);
 
-  /// Summary shown after the backup archive is handed to the share sheet.
+  /// Summary shown after the backup archive has been saved.
   ///
   /// In en, this message translates to:
   /// **'Archive ready. Anchors: {anchors}, boxes: {boxes}, items: {items}, photos: {photos}.'**
   String backupExportSummary(int anchors, int boxes, int items, int photos);
+
+  /// Name of the saved backup file.
+  ///
+  /// In en, this message translates to:
+  /// **'File: {name}'**
+  String backupExportFile(String name);
+
+  /// Human-readable location where the backup file was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Location: {location}'**
+  String backupExportLocation(String location);
 
   /// Warning line when some photo files could not be read for export.
   ///
@@ -1251,16 +1275,22 @@ abstract class AppLocalizations {
   /// **'Export failed'**
   String get backupExportFailedTitle;
 
+  /// Title of the export dialog when the user cancels the save dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export cancelled'**
+  String get backupExportCancelledTitle;
+
   /// Title of the error dialog when import could not be completed.
   ///
   /// In en, this message translates to:
   /// **'Import failed'**
   String get backupImportFailedTitle;
 
-  /// Import error: the selected file cannot be decoded as a ZIP archive.
+  /// Import error: the selected file cannot be decoded as a backup archive.
   ///
   /// In en, this message translates to:
-  /// **'The file is not a valid ZIP archive or is damaged.'**
+  /// **'The file is not a valid backup file or is damaged.'**
   String get backupErrorDamaged;
 
   /// Import error: the archive format version is not supported.
@@ -1272,13 +1302,19 @@ abstract class AppLocalizations {
   /// Import error: data.json is missing or malformed.
   ///
   /// In en, this message translates to:
-  /// **'The archive does not contain valid catalog data.'**
+  /// **'The backup file does not contain valid catalog data.'**
   String get backupErrorInvalid;
 
-  /// Import error: a referenced photo file is absent from the ZIP.
+  /// Import error: the selected file has an extension other than the app's backup extension.
   ///
   /// In en, this message translates to:
-  /// **'The archive is missing photos listed in its data.'**
+  /// **'Select a backup file with the .asl extension.'**
+  String get backupErrorWrongExtension;
+
+  /// Import error: a referenced photo file is absent from the backup archive.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup file is missing photos listed in its data.'**
   String get backupErrorPhotoMissing;
 
   /// Import error: a photo could not be converted to the database storage mode.
@@ -1290,7 +1326,7 @@ abstract class AppLocalizations {
   /// Import error: the archive file could not be read.
   ///
   /// In en, this message translates to:
-  /// **'Could not read the archive.'**
+  /// **'Could not read the backup file.'**
   String get backupErrorRead;
 
   /// Import error: the catalog or a photo file could not be written.
@@ -1298,6 +1334,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not write the data.'**
   String get backupErrorWrite;
+
+  /// Message when the user cancels the system save dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving was cancelled. The file was not saved.'**
+  String get backupErrorSaveCancelled;
+
+  /// Message when the backup file could not be saved to the chosen location.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the backup file.'**
+  String get backupErrorSaveFailed;
+
+  /// Root name for the device's internal storage in the export result.
+  ///
+  /// In en, this message translates to:
+  /// **'Internal storage'**
+  String get backupLocationInternal;
+
+  /// Root name for a removable storage card in the export result.
+  ///
+  /// In en, this message translates to:
+  /// **'SD card'**
+  String get backupLocationSdCard;
+
+  /// Root name for the Downloads provider in the export result.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get backupLocationDownloads;
+
+  /// Fallback name for a save location whose provider could not be named.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen location'**
+  String get backupLocationChosen;
 
   /// Fallback error message for backup operations.
   ///

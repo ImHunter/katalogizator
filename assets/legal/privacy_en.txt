@@ -44,10 +44,10 @@ creating backups at the user's request.
 
 4.1. The Operator does not transfer data to third parties.
 
-4.2. The user may independently export a backup and send it through the system
-"Share" menu to a service of their choice. After such a transfer, the processing
-of data by the chosen service is governed by its own policy. The Operator does
-not control such services.
+4.2. The user may independently export a backup and save it to a location of
+their choice. If the user transfers the backup through apps or services
+available to them, the processing of data by the chosen service is governed by
+its own policy. The Operator does not control such services.
 
 5. PERMISSIONS
 

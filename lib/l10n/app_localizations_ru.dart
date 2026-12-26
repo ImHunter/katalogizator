@@ -592,14 +592,20 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupExportTitle => 'Экспортировать каталог';
 
   @override
+  String get backupExportProgressTitle => 'Экспорт каталога…';
+
+  @override
+  String get backupExportResultTitle => 'Результаты экспорта';
+
+  @override
   String get backupExportSubtitle =>
-      'Сохранить данные и фотографии в ZIP-архив';
+      'Сохранить данные и фотографии в файл .asl';
 
   @override
   String get backupImportTitle => 'Импортировать каталог';
 
   @override
-  String get backupImportSubtitle => 'Заменить текущий каталог из ZIP-архива';
+  String get backupImportSubtitle => 'Заменить текущий каталог из файла .asl';
 
   @override
   String get backupExportPreparing => 'Подготовка архива…';
@@ -612,6 +618,16 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String backupExportSummary(int anchors, int boxes, int items, int photos) {
     return 'Архив готов. Якорей: $anchors, коробок: $boxes, вещей: $items, фото: $photos.';
+  }
+
+  @override
+  String backupExportFile(String name) {
+    return 'Файл: $name';
+  }
+
+  @override
+  String backupExportLocation(String location) {
+    return 'Место: $location';
   }
 
   @override
@@ -667,32 +683,60 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupExportFailedTitle => 'Не удалось экспортировать';
 
   @override
+  String get backupExportCancelledTitle => 'Экспорт отменён';
+
+  @override
   String get backupImportFailedTitle => 'Не удалось импортировать';
 
   @override
   String get backupErrorDamaged =>
-      'Файл не является ZIP-архивом или повреждён.';
+      'Файл не является резервной копией или повреждён.';
 
   @override
   String get backupErrorUnsupported =>
       'Неподдерживаемая версия формата резервной копии.';
 
   @override
-  String get backupErrorInvalid => 'В архиве нет корректных данных каталога.';
+  String get backupErrorInvalid =>
+      'В файле резервной копии нет корректных данных каталога.';
+
+  @override
+  String get backupErrorWrongExtension =>
+      'Выберите файл резервной копии с расширением .asl.';
 
   @override
   String get backupErrorPhotoMissing =>
-      'В архиве не хватает фотографий, указанных в данных.';
+      'В файле резервной копии не хватает фотографий, указанных в данных.';
 
   @override
   String get backupErrorPhotoEncode =>
       'Не удалось подготовить фотографию к текущему режиму хранения.';
 
   @override
-  String get backupErrorRead => 'Не удалось прочитать архив.';
+  String get backupErrorRead => 'Не удалось прочитать файл резервной копии.';
 
   @override
   String get backupErrorWrite => 'Не удалось записать данные.';
+
+  @override
+  String get backupErrorSaveCancelled =>
+      'Сохранение отменено. Файл не сохранён.';
+
+  @override
+  String get backupErrorSaveFailed =>
+      'Не удалось сохранить файл резервной копии.';
+
+  @override
+  String get backupLocationInternal => 'Внутренняя память';
+
+  @override
+  String get backupLocationSdCard => 'SD-карта';
+
+  @override
+  String get backupLocationDownloads => 'Загрузки';
+
+  @override
+  String get backupLocationChosen => 'Выбранное место';
 
   @override
   String get backupErrorUnknown => 'Непредвиденная ошибка.';

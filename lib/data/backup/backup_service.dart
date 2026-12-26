@@ -29,9 +29,9 @@ class BackupExportProgress {
   final int total;
 }
 
-/// Итог экспорта.
-class BackupExportResult {
-  const BackupExportResult({
+/// Готовый архив до сохранения в выбранное пользователем место.
+class BackupArchive {
+  const BackupArchive({
     required this.filePath,
     required this.anchorCount,
     required this.boxCount,
@@ -77,7 +77,8 @@ class BackupImportResult {
   final int repairs;
 }
 
-/// Резервная копия каталога: ZIP с `data.json` и папкой `photos/`.
+/// Резервная копия каталога: файл `.asl` (внутри ZIP) с `data.json` и папкой
+/// `photos/`.
 ///
 /// Экспорт пишет фото файлами в архив независимо от режима хранения.
 /// Импорт раскладывает фото по текущему режиму устройства, чинит битые связи
@@ -97,7 +98,7 @@ class CatalogBackupService {
   final DateTime Function() _now;
 
   /// Собирает архив из снимка [data] в файл [targetPath].
-  Future<BackupExportResult> export(
+  Future<BackupArchive> export(
     CatalogData data,
     String targetPath, {
     void Function(BackupExportProgress progress)? onProgress,
@@ -179,7 +180,7 @@ class CatalogBackupService {
         details: error.toString(),
       );
     }
-    return BackupExportResult(
+    return BackupArchive(
       filePath: targetPath,
       anchorCount: data.anchors.length,
       boxCount: data.boxes.length,

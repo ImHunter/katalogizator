@@ -283,8 +283,16 @@ void main() {
   test('имя архива содержит дату и время', () {
     expect(
       backupFileName(DateTime(2026, 12, 19, 18, 5)),
-      'katalogizator-2026-12-19_1805.zip',
+      'entresol-2026-12-19_1805.asl',
     );
+  });
+
+  test('расширение файла резервной копии — .asl', () {
+    expect(hasBackupFileExtension('/tmp/entresol-2026-12-19_1805.asl'), isTrue);
+    expect(hasBackupFileExtension(r'C:\backup\File.ASL'), isTrue);
+    expect(hasBackupFileExtension('/tmp/backup.zip'), isFalse);
+    expect(hasBackupFileExtension('/tmp/backup'), isFalse);
+    expect(hasBackupFileExtension('/tmp/.asl'), isFalse);
   });
 
   test('формат фото определяется по первым байтам', () {

@@ -197,7 +197,7 @@ void main() {
     final CatalogData data = _sampleData();
     final String zipPath = '${tempDir.path}/export.zip';
 
-    final BackupExportResult result = await service.export(data, zipPath);
+    final BackupArchive result = await service.export(data, zipPath);
 
     expect(result.photoCount, 1);
     expect(result.skippedPhotos, 0);
@@ -248,7 +248,7 @@ void main() {
     );
     final String zipPath = '${tempDir.path}/export.zip';
 
-    final BackupExportResult result = await service.export(
+    final BackupArchive result = await service.export(
       data,
       zipPath,
       loadBytes: (ItemPhoto photo) async =>
@@ -267,7 +267,7 @@ void main() {
     );
     final String zipPath = '${tempDir.path}/export.zip';
 
-    final BackupExportResult result = await service.export(data, zipPath);
+    final BackupArchive result = await service.export(data, zipPath);
 
     expect(result.photoCount, 0);
     expect(result.skippedPhotos, 1);

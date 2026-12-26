@@ -20,7 +20,8 @@ Russian version — [docs/user-guide.md](docs/user-guide.md).
   separate files.
 - **Tags** — types and values, assignment to items, filtering.
 - **Search** — by the name and description of items, boxes and anchors, and by tags.
-- **Backup** — ZIP export and import via the system "Share" sheet.
+- **Backup** — export and import of an `.asl` file (ZIP inside); export saves
+  the file through the system "Save as" dialog.
 - **Undo** — an "Undo" snackbar after deletion and quick rebinding.
 - **Appearance** — light and dark themes, languages `ru` and `en`.
 
@@ -32,7 +33,7 @@ Russian version — [docs/user-guide.md](docs/user-guide.md).
 | State | `provider` + `ChangeNotifier` |
 | Localization | `gen-l10n` (ARB → `AppLocalizations`), languages: `en`, `ru` |
 | Storage | SQLite via `drift`; settings — `shared_preferences` or a table in the same database |
-| Backup | ZIP (`archive`), file picker (`file_picker`), system "Share" (`share_plus`) |
+| Backup | `.asl` file (ZIP, `archive`), file picker and saving (`file_picker` and the Android save dialog) |
 
 ## Structure
 

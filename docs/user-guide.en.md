@@ -329,12 +329,13 @@ In settings:
   cues remain. If vibration is turned off in the system itself, feedback stays silent
   too.
 - **Photos** — the same "In database / In files" choice with conversion.
-- **Backup** — "Export catalog" builds a ZIP with all data and photos and opens the
-  system "Share" menu: save the archive to "Files", a cloud, or send it to yourself.
-  "Import catalog" asks you to choose a ZIP, shows the size of the current catalog and,
-  after confirmation, replaces it entirely. On import, photos are laid out according to
-  the current storage mode; the language, theme, and settings from the archive are not
-  transferred.
+- **Backup** — "Export catalog" builds an `.asl` file (it is a ZIP inside) with all data
+  and photos and opens the system "Save as" dialog: choose a folder and a file name.
+  The "Export results" window shows the file name and where it was saved. "Import
+  catalog" asks you to choose an `.asl` file, shows the size of the current catalog and,
+  after confirmation, replaces it entirely; files with other extensions are not
+  accepted. On import, photos are laid out according to the current storage mode; the
+  language, theme, and settings from the archive are not transferred.
 - **About** — name, version, and privacy policy.
 
 The catalog, photos, and settings live only on this phone; they do not need the
