@@ -329,7 +329,7 @@ In settings:
   cues remain. If vibration is turned off in the system itself, feedback stays silent
   too.
 - **Photos** — the same "In database / In files" choice with conversion.
-- **Backup** — "Export catalog" builds an `.asl` file (it is a ZIP inside) with all data
+- **Backup** — "Export data" builds an `.asl` file (it is a ZIP inside) with all data
   and photos and opens the system "Save as" dialog: choose a folder and a file name.
   The "Export results" window shows the file name and where it was saved. "Import
   catalog" asks you to choose an `.asl` file, shows the size of the current catalog and,

@@ -219,7 +219,7 @@ void main() {
     await _scrollToBackup(tester, 'backup-import');
 
     expect(find.text('Backup'), findsOneWidget);
-    expect(find.text('Export catalog'), findsOneWidget);
+    expect(find.text('Export data'), findsOneWidget);
     expect(find.text('Import catalog'), findsOneWidget);
   });
 

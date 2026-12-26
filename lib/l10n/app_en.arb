@@ -464,7 +464,7 @@
     "@backupSection":  {
                            "description":  "Section header for catalog backup actions on the settings screen."
                        },
-    "backupExportTitle":  "Export catalog",
+    "backupExportTitle":  "Export data",
     "@backupExportTitle":  {
                                "description":  "Action that creates a backup file and asks where to save it."
                            },
@@ -476,7 +476,7 @@
     "@backupExportResultTitle":  {
                                      "description":  "Title of the export dialog after the archive has been created."
                                  },
-    "backupExportSubtitle":  "Save data and photos to an .asl file",
+    "backupExportSubtitle":  "Save data and photos to an archive",
     "@backupExportSubtitle":  {
                                   "description":  "Explanation of the export action."
                               },

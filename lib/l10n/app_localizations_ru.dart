@@ -589,7 +589,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupSection => 'Резервная копия';
 
   @override
-  String get backupExportTitle => 'Экспортировать каталог';
+  String get backupExportTitle => 'Экспортировать данные';
 
   @override
   String get backupExportProgressTitle => 'Экспорт каталога…';
@@ -598,8 +598,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupExportResultTitle => 'Результаты экспорта';
 
   @override
-  String get backupExportSubtitle =>
-      'Сохранить данные и фотографии в файл .asl';
+  String get backupExportSubtitle => 'Сохранить данные и фотографии в архив';
 
   @override
   String get backupImportTitle => 'Импортировать каталог';

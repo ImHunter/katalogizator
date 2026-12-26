@@ -1142,7 +1142,7 @@ abstract class AppLocalizations {
   /// Action that creates a backup file and asks where to save it.
   ///
   /// In en, this message translates to:
-  /// **'Export catalog'**
+  /// **'Export data'**
   String get backupExportTitle;
 
   /// Title of the export dialog while the backup archive is being prepared.
@@ -1160,7 +1160,7 @@ abstract class AppLocalizations {
   /// Explanation of the export action.
   ///
   /// In en, this message translates to:
-  /// **'Save data and photos to an .asl file'**
+  /// **'Save data and photos to an archive'**
   String get backupExportSubtitle;
 
   /// Action that picks a backup file and replaces the catalog.

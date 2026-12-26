@@ -583,7 +583,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupSection => 'Backup';
 
   @override
-  String get backupExportTitle => 'Export catalog';
+  String get backupExportTitle => 'Export data';
 
   @override
   String get backupExportProgressTitle => 'Exporting catalog…';
@@ -592,7 +592,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupExportResultTitle => 'Export results';
 
   @override
-  String get backupExportSubtitle => 'Save data and photos to an .asl file';
+  String get backupExportSubtitle => 'Save data and photos to an archive';
 
   @override
   String get backupImportTitle => 'Import catalog';
