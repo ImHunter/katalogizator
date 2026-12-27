@@ -36,6 +36,9 @@ class MainActivity : FlutterActivity() {
     private val saveBackupRequestCode = 0x5A17
     private val pickFolderRequestCode = 0x5A18
     private val pickFileRequestCode = 0x5A19
+    // MediaStore/SAF дописывают расширение по MIME-типу: с application/zip имя
+    // antresol-….asl превращалось в .asl.zip. octet-stream сохраняет .asl как есть.
+    private val backupMimeType = "application/octet-stream"
     private var pendingSaveSource: String? = null
     private var pendingSaveSuggestedName: String? = null
     private var pendingSaveResult: MethodChannel.Result? = null
@@ -622,7 +625,7 @@ class MainActivity : FlutterActivity() {
         val documentUri = DocumentsContract.createDocument(
             contentResolver,
             parentUri,
-            "application/zip",
+            backupMimeType,
             uniqueName,
         ) ?: throw IOException("Could not create the backup file.")
         try {
@@ -740,7 +743,7 @@ class MainActivity : FlutterActivity() {
         val collection = defaultBackupCollection()
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, uniqueName)
-            put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
+            put(MediaStore.MediaColumns.MIME_TYPE, backupMimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -898,7 +901,7 @@ class MainActivity : FlutterActivity() {
 
     private fun shareBackup(uri: Uri, result: MethodChannel.Result) {
         val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "application/zip"
+            type = backupMimeType
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

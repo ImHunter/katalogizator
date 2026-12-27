@@ -269,6 +269,7 @@
     "backupFolderTitle":  "Папка для копий",
     "backupFolderNotChosen":  "Не выбрана",
     "backupFolderChange":  "Изменить",
+    "backupFolderChangeMenu":  "Изменить папку…",
     "backupFolderChooseTitle":  "Папка для резервных копий",
     "backupFolderChoosePrompt":  "Выберите папку для резервных копий.",
     "backupFolderChooseAction":  "Выбрать папку",

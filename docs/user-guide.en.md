@@ -333,8 +333,8 @@ In settings:
   file and saves it to `Documents/antresol` on Android 10+; on Android 7–9 choose the
   folder once via the system picker. Settings shows the last export card with date,
   file, location, size, contents and warnings; it opens full results and the export
-  journal. "Save as…" opens the system dialog, and "Backup folder" lets you choose
-  another folder or reset to `Documents/antresol`. "Import data" offers the last
+  journal. The "Export data" menu lets you change the folder, reset it to
+  `Documents/antresol`, open "Save as…" or the journal. "Import data" offers the last
   export, another file (opens the `Documents/antresol` folder) or a recent copy; a
   safety copy can be enabled before replacement and is off by default. An archive
   without the marker file is not accepted, including old copies. `.asl` files are not

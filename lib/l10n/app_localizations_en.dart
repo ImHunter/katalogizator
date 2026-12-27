@@ -756,6 +756,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupFolderChange => 'Change';
 
   @override
+  String get backupFolderChangeMenu => 'Change folder…';
+
+  @override
   String get backupFolderChooseTitle => 'Backup folder';
 
   @override

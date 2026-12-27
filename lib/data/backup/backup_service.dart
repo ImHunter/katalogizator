@@ -546,8 +546,7 @@ class CatalogBackupService {
         // Файл архива уже не нужен.
       }
       if (!committed) {
-        _deleteFiles(writtenFiles);
-        _deleteTemporaryPhotos(dataRoot);
+        await _cleanupFailedImport(writtenFiles, dataRoot);
       }
     }
   }
@@ -740,6 +739,44 @@ class CatalogBackupService {
         // Недописанные файлы не должны скрывать исходную ошибку.
       }
     }
+  }
+
+  /// Повторяет уборку: на Windows свежий файл может быть кратко занят
+  /// антивирусом, и первое удаление не проходит.
+  static Future<void> _cleanupFailedImport(
+    List<String> paths,
+    String dataRoot,
+  ) async {
+    List<String> remaining = List<String>.of(paths);
+    for (int attempt = 0; attempt < 8; attempt++) {
+      _deleteFiles(remaining);
+      _deleteTemporaryPhotos(dataRoot);
+      remaining = <String>[
+        for (final String path in remaining)
+          if (File(path).existsSync()) path,
+      ];
+      if (remaining.isEmpty && !_hasTemporaryPhotos(dataRoot)) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
+  static bool _hasTemporaryPhotos(String dataRoot) {
+    try {
+      final Directory photos = Directory('$dataRoot/photos');
+      if (!photos.existsSync()) {
+        return false;
+      }
+      for (final FileSystemEntity entity in photos.listSync()) {
+        if (entity is File && entity.path.toLowerCase().endsWith('.tmp')) {
+          return true;
+        }
+      }
+    } on Object {
+      return false;
+    }
+    return false;
   }
 
   /// Убирает временные файлы несостоявшегося импорта из приватной `photos/`.

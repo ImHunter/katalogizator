@@ -175,7 +175,7 @@ class BackupExportResultsScreen extends StatelessWidget {
                     child: FilledButton(
                       key: const ValueKey<String>('backup-results-done'),
                       onPressed: () => Navigator.of(context).pop(),
-                      child: Text(l10n.backupDone),
+                      child: Text(l10n.close),
                     ),
                   ),
                 ],

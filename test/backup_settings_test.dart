@@ -349,7 +349,7 @@ void main() {
     await _scrollToBackup(tester, 'backup-export');
     expect(find.text('Backup', skipOffstage: false), findsOneWidget);
     expect(find.text('Export data'), findsOneWidget);
-    expect(find.text('Backup folder'), findsOneWidget);
+    expect(find.text('To folder Documents/antresol'), findsOneWidget);
 
     await _scrollToBackup(tester, 'backup-import');
     expect(find.text('Import data'), findsOneWidget);
@@ -397,6 +397,7 @@ void main() {
     expect(find.text('File'), findsOneWidget);
     expect(find.text('File: ${_record().fileName}'), findsNothing);
     await _scrollToResults(tester, 'backup-results-done');
+    expect(find.text('Close'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('backup-results-done')));
     await tester.pumpAndSettle();
     expect(find.text('Export results'), findsNothing);
@@ -506,6 +507,7 @@ void main() {
     expect(find.text(_record().fileName), findsOneWidget);
 
     await _scrollToResults(tester, 'backup-results-done');
+    expect(find.text('Close'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('backup-results-done')));
     await tester.pumpAndSettle();
     expect(find.text('Export results'), findsNothing);
@@ -732,7 +734,7 @@ void main() {
     expect(find.text('Catalog cleared'), findsOneWidget);
   });
 
-  testWidgets('выбранную папку можно сбросить на папку по умолчанию', (
+  testWidgets('папку можно сменить и сбросить из меню экспорта', (
     WidgetTester tester,
   ) async {
     final ({
@@ -744,17 +746,18 @@ void main() {
     env.backup.folderOverride = _customFolder;
     env.backup.canResetOverride = true;
     env.backup.notifyListeners();
-    await _scrollToBackup(tester, 'backup-folder');
+    await _scrollToBackup(tester, 'backup-export');
+    await tester.tap(find.byKey(const ValueKey<String>('backup-export-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('Change folder…'), findsOneWidget);
+    expect(find.text('Reset'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey<String>('backup-folder-reset')));
+    await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
 
     expect(env.backup.folderOverride, _defaultFolder);
     expect(find.text('Default folder selected'), findsOneWidget);
-    await _scrollToBackup(tester, 'backup-folder');
-    expect(
-      find.text('Documents/antresol (default)'),
-      findsOneWidget,
-    );
+    await _scrollToBackup(tester, 'backup-export');
+    expect(find.text('To folder Documents/antresol'), findsOneWidget);
   });
 }

@@ -763,6 +763,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupFolderChange => 'Изменить';
 
   @override
+  String get backupFolderChangeMenu => 'Изменить папку…';
+
+  @override
   String get backupFolderChooseTitle => 'Папка для резервных копий';
 
   @override

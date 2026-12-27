@@ -335,9 +335,23 @@ class SettingsPage extends StatelessWidget {
                   _exportBackup(context, saveAs: true);
                 } else if (value == 'journal') {
                   _openJournal(context);
+                } else if (value == 'changeFolder') {
+                  _chooseBackupFolder(context);
+                } else if (value == 'resetFolder') {
+                  _resetBackupFolder(context);
                 }
               },
               itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  value: 'changeFolder',
+                  child: Text(l10n.backupFolderChangeMenu),
+                ),
+                if (backup.canResetFolder)
+                  PopupMenuItem<String>(
+                    value: 'resetFolder',
+                    child: Text(l10n.backupFolderReset),
+                  ),
+                const PopupMenuDivider(),
                 PopupMenuItem<String>(
                   value: 'saveAs',
                   child: Text(l10n.backupExportSaveAs),
@@ -349,35 +363,6 @@ class SettingsPage extends StatelessWidget {
                   ),
               ],
             ),
-          ),
-          ListTile(
-            key: const ValueKey<String>('backup-folder'),
-            leading: const Icon(Icons.folder_outlined),
-            title: Text(l10n.backupFolderTitle),
-            subtitle: Text(
-              backup.backupFolder == null
-                  ? l10n.backupFolderNotChosen
-                  : backup.usesDefaultFolder
-                  ? '${backupFolderLabel(l10n, backup.backupFolder!)}${l10n.backupFolderDefaultSuffix}'
-                  : backupFolderLabel(l10n, backup.backupFolder!),
-            ),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (backup.canResetFolder)
-                  TextButton(
-                    key: const ValueKey<String>('backup-folder-reset'),
-                    onPressed: () => _resetBackupFolder(context),
-                    child: Text(l10n.backupFolderReset),
-                  ),
-                TextButton(
-                  key: const ValueKey<String>('backup-folder-change'),
-                  onPressed: () => _chooseBackupFolder(context),
-                  child: Text(l10n.backupFolderChange),
-                ),
-              ],
-            ),
-            onTap: () => _chooseBackupFolder(context),
           ),
           ListTile(
             key: const ValueKey<String>('backup-import'),

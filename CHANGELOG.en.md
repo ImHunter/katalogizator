@@ -8,8 +8,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ### Added
 
-- One-tap export to `Documents/antresol` on Android 10+; choosing another folder and
-  "Save as…" remain available.
+- One-tap export to `Documents/antresol` on Android 10+; changing the folder and
+  "Save as…" are available in the "Export data" menu.
 - A last-export card in Settings: location, size, contents, warnings, and links to
   full results and the export journal.
 - Import from the last export, another file or recent copies; confirmation with a

@@ -736,6 +736,7 @@
     "@backupFolderChange":  {
                                 "description":  "Action that opens the folder picker for backups."
                             },
+    "backupFolderChangeMenu":  "Change folder…",
     "backupFolderChooseTitle":  "Backup folder",
     "@backupFolderChooseTitle":  {
                                      "description":  "Title of the explanation before choosing a backup folder."

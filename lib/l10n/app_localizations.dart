@@ -1419,6 +1419,12 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get backupFolderChange;
 
+  /// No description provided for @backupFolderChangeMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Change folder…'**
+  String get backupFolderChangeMenu;
+
   /// Title of the explanation before choosing a backup folder.
   ///
   /// In en, this message translates to:
