@@ -723,5 +723,158 @@
     "retry":  "Retry",
     "@retry":  {
                    "description":  "Action button that retries the failed catalog save."
-               }
+               },
+    "backupFolderTitle":  "Backup folder",
+    "@backupFolderTitle":  {
+                               "description":  "Settings item that shows and changes the folder for backup files."
+                           },
+    "backupFolderNotChosen":  "Not selected",
+    "@backupFolderNotChosen":  {
+                                   "description":  "Shown when no backup folder has been chosen yet."
+                               },
+    "backupFolderChange":  "Change",
+    "@backupFolderChange":  {
+                                "description":  "Action that opens the folder picker for backups."
+                            },
+    "backupFolderChooseTitle":  "Backup folder",
+    "@backupFolderChooseTitle":  {
+                                     "description":  "Title of the explanation before choosing a backup folder."
+                                 },
+    "backupFolderChoosePrompt":  "Choose or create the Documents/Entresol folder. Backup files (.asl) will be saved there.",
+    "@backupFolderChoosePrompt":  {
+                                      "description":  "Explains where backup files will be saved."
+                                  },
+    "backupFolderChooseAction":  "Choose folder",
+    "@backupFolderChooseAction":  {
+                                      "description":  "Button that opens the system folder picker."
+                                  },
+    "backupExportSaveAs":  "Save as…",
+    "@backupExportSaveAs":  {
+                                "description":  "Alternative export action that opens the system Save as dialog."
+                            },
+    "backupLastExport":  "Last export: {date} · {file}",
+    "@backupLastExport":  {
+                              "description":  "Short description of the most recent successful export.",
+                              "placeholders":  {
+                                                   "date":  {
+                                                                "type":  "String"
+                                                            },
+                                                   "file":  {
+                                                                "type":  "String"
+                                                            }
+                                               }
+                          },
+    "backupErrorFolderUnavailable":  "The backup folder is unavailable. Choose another folder.",
+    "@backupErrorFolderUnavailable":  {
+                                          "description":  "Shown when access to the chosen backup folder was lost."
+                                      },
+    "backupErrorFolderRead":  "Could not read the backup folder.",
+    "@backupErrorFolderRead":  {
+                                   "description":  "Shown when the list of backup files could not be read."
+                               },
+    "backupImportPickerTitle":  "Choose a backup file",
+    "@backupImportPickerTitle":  {
+                                     "description":  "Title of the dialog that lists .asl files in the backup folder."
+                                 },
+    "backupImportFolderOther":  "Another folder…",
+    "@backupImportFolderOther":  {
+                                     "description":  "Action that lets the user pick another folder for import."
+                                 },
+    "backupImportChooseFolder":  "Choose folder…",
+    "@backupImportChooseFolder":  {
+                                      "description":  "Action that opens the folder picker when no import folder is set."
+                                  },
+    "backupImportFolderPrompt":  "Choose the folder that contains .asl files.",
+    "@backupImportFolderPrompt":  {
+                                      "description":  "Prompt shown in the import picker before a folder is selected."
+                                  },
+    "backupImportEmptyFolder":  "There are no .asl files in this folder.",
+    "@backupImportEmptyFolder":  {
+                                     "description":  "Shown when the chosen folder has no backup files."
+                                 },
+    "backupImportInspecting":  "Checking the archive…",
+    "@backupImportInspecting":  {
+                                    "description":  "Progress text while the selected backup file is being checked."
+                                },
+    "backupImportChoosingFolder":  "Choosing a folder…",
+    "@backupImportChoosingFolder":  {
+                                        "description":  "Progress text while the system folder picker is open."
+                                    },
+    "backupFileSize":  "{value} {unit}",
+    "@backupFileSize":  {
+                            "description":  "Human-readable size of a backup file.",
+                            "placeholders":  {
+                                                 "value":  {
+                                                               "type":  "String"
+                                                           },
+                                                 "unit":  {
+                                                              "type":  "String"
+                                                          }
+                                             }
+                        },
+    "backupSizeBytes":  "B",
+    "@backupSizeBytes":  {
+                             "description":  "Short byte unit for file size."
+                         },
+    "backupSizeKb":  "KB",
+    "@backupSizeKb":  {
+                          "description":  "Short kilobyte unit for file size."
+                      },
+    "backupSizeMb":  "MB",
+    "@backupSizeMb":  {
+                          "description":  "Short megabyte unit for file size."
+                      },
+    "backupSizeGb":  "GB",
+    "@backupSizeGb":  {
+                          "description":  "Short gigabyte unit for file size."
+                      },
+    "backupClearTitle":  "Clear catalog",
+    "@backupClearTitle":  {
+                              "description":  "Action that deletes all catalog entities, tags and database photos."
+                          },
+    "backupClearSubtitle":  "Delete all entities, tags and photos from the database",
+    "@backupClearSubtitle":  {
+                                 "description":  "Explanation of the clear catalog action."
+                             },
+    "backupClearEmptySubtitle":  "The catalog is already empty",
+    "@backupClearEmptySubtitle":  {
+                                      "description":  "Shown when the clear catalog action is disabled because there is nothing to delete."
+                                  },
+    "backupClearConfirmTitle":  "Clear the catalog?",
+    "@backupClearConfirmTitle":  {
+                                     "description":  "Title of the clear catalog confirmation dialog."
+                                 },
+    "backupClearConfirmBody":  "All data will be deleted: anchors — {anchors}, boxes — {boxes}, items — {items}, tags — {tags}, photos in the database — {photos}.\n\nPhoto files on disk will remain.\nThis action cannot be undone.",
+    "@backupClearConfirmBody":  {
+                                    "description":  "Warning that lists the data to be deleted and what remains.",
+                                    "placeholders":  {
+                                                         "anchors":  {
+                                                                         "type":  "int"
+                                                                     },
+                                                         "boxes":  {
+                                                                       "type":  "int"
+                                                                   },
+                                                         "items":  {
+                                                                       "type":  "int"
+                                                                   },
+                                                         "tags":  {
+                                                                      "type":  "int"
+                                                                  },
+                                                         "photos":  {
+                                                                        "type":  "int"
+                                                                    }
+                                                     }
+                                },
+    "backupClearConfirmAction":  "Clear",
+    "@backupClearConfirmAction":  {
+                                      "description":  "Confirmation button for clearing the catalog."
+                                  },
+    "backupClearDone":  "Catalog cleared",
+    "@backupClearDone":  {
+                             "description":  "Snackbar shown after the catalog was cleared."
+                         },
+    "backupClearFailed":  "Could not clear the catalog.",
+    "@backupClearFailed":  {
+                               "description":  "Snackbar shown when clearing the catalog failed."
+                           }
 }

@@ -175,6 +175,12 @@ class CatalogStore extends ChangeNotifier {
     super.notifyListeners();
   }
 
+  /// Полностью очищает каталог: сущности, теги, виды тегов и фото из базы.
+  ///
+  /// Файлы фотографий на диске не трогаются: очистка меняет только записи
+  /// каталога и базу, а не лежащие рядом файлы.
+  Future<void> clearAll() => replaceAll(const CatalogData());
+
   /// Дожидается записи всех изменений. Нужно при сворачивании приложения.
   Future<void> flush() async {
     while (true) {

@@ -71,6 +71,14 @@ abstract class SettingsStorage {
     await writeRaw(scanFeedbackKey, snapshot.scanFeedback ? 'true' : 'false');
   }
 
+  /// Прочитать произвольное значение по ключу.
+  ///
+  /// Нужно хранилищам рядом с настройками, например журналу резервных копий.
+  Future<String?> readValue(String key) => readRaw(key);
+
+  /// Записать произвольное значение; `null` — удалить.
+  Future<void> writeValue(String key, String? value) => writeRaw(key, value);
+
   /// Прочитать одно значение. Реализуют наследники.
   @protected
   Future<String?> readRaw(String key);

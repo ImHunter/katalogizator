@@ -1,6 +1,16 @@
 /// Где пользователь сохранил резервную копию.
 enum BackupLocationKind { internalStorage, sdCard, downloads, other }
 
+/// Разбирает имя вида из журнала или настроек; неизвестное значение — [other].
+BackupLocationKind backupLocationKindFromName(String? name) {
+  for (final BackupLocationKind kind in BackupLocationKind.values) {
+    if (kind.name == name) {
+      return kind;
+    }
+  }
+  return BackupLocationKind.other;
+}
+
 /// Результат системного диалога «Сохранить как».
 class SavedBackupFile {
   const SavedBackupFile({
@@ -41,7 +51,8 @@ SavedBackupFile? savedBackupFileFromPlatform(
   }
 
   final String name = text(info['name']) ?? fallbackName;
-  final BackupLocationKind kind = switch (text(info['kind'])) {
+  final String? kindName = text(info['kind']);
+  final BackupLocationKind kind = switch (kindName) {
     'internal' => BackupLocationKind.internalStorage,
     'sd' => BackupLocationKind.sdCard,
     'downloads' => BackupLocationKind.downloads,

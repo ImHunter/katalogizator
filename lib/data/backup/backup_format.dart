@@ -46,6 +46,7 @@ enum BackupErrorKind {
   writeFailed,
   saveCancelled,
   saveFailed,
+  folderUnavailable,
   unknown,
 }
 

@@ -6,6 +6,17 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Added
+
+- Backups are saved to a chosen folder (on the first export the app suggests
+  "Documents/Entresol"); Settings shows the last export — file and date.
+- Settings now has a full catalog clear: entities, tags and database photos are deleted;
+  photo files on disk remain.
+
+### Changed
+
+- Import shows only `.asl` files from the selected folder.
+
 ## [1.3.0+6] - 2026-12-27
 
 ### Added

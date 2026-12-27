@@ -330,12 +330,16 @@ In settings:
   too.
 - **Photos** — the same "In database / In files" choice with conversion.
 - **Backup** — "Export data" builds an `.asl` file (it is a ZIP inside) with all data
-  and photos and opens the system "Save as" dialog: choose a folder and a file name.
-  The "Export results" window shows the file name and where it was saved. "Import
-  data" asks you to choose an `.asl` file, shows the size of the current data and,
+  and photos and saves it to the chosen folder. On the first export the app asks you
+  to choose or create "Documents/Entresol"; the folder can be changed separately, and
+  "Save as…" in the export menu opens the system dialog. The export item shows the
+  last successful export: file and date. The "Export results" window shows the file
+  name and where it was saved. "Import data" lists only `.asl` files from the backup
+  folder (or from another chosen folder), shows the size of the current data and,
   after confirmation, replaces it entirely; files with other extensions are not
   accepted. On import, photos are laid out according to the current storage mode; the
-  language, theme, and settings from the archive are not transferred.
+  language, theme, and settings from the archive are not transferred. "Clear catalog"
+  deletes all entities, tags and database photos; photo files on disk remain.
 - **About** — name, version, "What's new", licenses, and privacy policy; the section
   is available only from Settings.
 

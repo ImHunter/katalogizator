@@ -6,7 +6,9 @@ import '../../core/base_screen.dart';
 import '../../core/legal.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../core/storage/app_storage.dart';
+import '../../data/backup/backup_store.dart';
 import '../../data/catalog_store.dart';
+import '../../data/db/catalog_persistence.dart';
 import '../../data/photo_converter.dart';
 import '../../l10n/app_localizations.dart';
 import 'backup_controller.dart';
@@ -52,18 +54,99 @@ class SettingsPage extends StatelessWidget {
     settings.selectPhotoStorage(mode);
   }
 
-  Future<void> _exportBackup(BuildContext context) {
-    return runBackupExport(context, context.read<BackupController>());
+  Future<void> _exportBackup(BuildContext context, {bool saveAs = false}) async {
+    final BackupController controller = context.read<BackupController>();
+    if (!saveAs) {
+      final bool ready = await ensureBackupFolderForExport(context, controller);
+      if (!ready || !context.mounted) {
+        return;
+      }
+    }
+    await runBackupExport(context, controller, saveAs: saveAs);
   }
 
   Future<void> _importBackup(BuildContext context) {
     return runBackupImport(context, context.read<BackupController>());
   }
 
+  Future<void> _chooseBackupFolder(BuildContext context) async {
+    await chooseBackupFolder(context, context.read<BackupController>());
+  }
+
+  Future<void> _clearCatalog(BuildContext context) async {
+    final CatalogStore store = context.read<CatalogStore>();
+    final CatalogData snapshot = store.snapshot();
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        final AppLocalizations l10n = AppLocalizations.of(dialogContext);
+        final ThemeData theme = Theme.of(dialogContext);
+        return AlertDialog(
+          title: Text(l10n.backupClearConfirmTitle),
+          content: Text(
+            l10n.backupClearConfirmBody(
+              snapshot.anchors.length,
+              snapshot.boxes.length,
+              snapshot.items.length,
+              snapshot.tags.length,
+              snapshot.photoCount,
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.backupClearConfirmAction),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    try {
+      await store.clearAll();
+    } on Object {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).backupClearFailed),
+          ),
+        );
+      }
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).backupClearDone)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final AppSettings settings = context.watch<AppSettings>();
+    final BackupController backup = context.watch<BackupController>();
+    final CatalogStore store = context.watch<CatalogStore>();
+    final ThemeData theme = Theme.of(context);
+    final ExportRecord? lastExport = backup.lastExport;
+    final CatalogData snapshot = store.snapshot();
+    final bool catalogEmpty =
+        snapshot.anchors.isEmpty &&
+        snapshot.boxes.isEmpty &&
+        snapshot.items.isEmpty &&
+        snapshot.tagTypes.isEmpty &&
+        snapshot.tags.isEmpty &&
+        snapshot.photoCount == 0;
 
     return BaseScreen(
       nfcActive: false,
@@ -139,8 +222,38 @@ class SettingsPage extends StatelessWidget {
             key: const ValueKey<String>('backup-export'),
             leading: const Icon(Icons.upload_file_outlined),
             title: Text(l10n.backupExportTitle),
-            subtitle: Text(l10n.backupExportSubtitle),
+            subtitle: Text(
+              lastExport == null
+                  ? l10n.backupExportSubtitle
+                  : backupLastExportLabel(context, lastExport),
+            ),
             onTap: () => _exportBackup(context),
+            trailing: PopupMenuButton<String>(
+              key: const ValueKey<String>('backup-export-menu'),
+              onSelected: (String value) {
+                if (value == 'saveAs') {
+                  _exportBackup(context, saveAs: true);
+                }
+              },
+              itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  value: 'saveAs',
+                  child: Text(l10n.backupExportSaveAs),
+                ),
+              ],
+            ),
+          ),
+          ListTile(
+            key: const ValueKey<String>('backup-folder'),
+            leading: const Icon(Icons.folder_outlined),
+            title: Text(l10n.backupFolderTitle),
+            subtitle: Text(
+              backup.backupFolder == null
+                  ? l10n.backupFolderNotChosen
+                  : backupFolderLabel(l10n, backup.backupFolder!),
+            ),
+            trailing: Text(l10n.backupFolderChange),
+            onTap: () => _chooseBackupFolder(context),
           ),
           ListTile(
             key: const ValueKey<String>('backup-import'),
@@ -148,6 +261,27 @@ class SettingsPage extends StatelessWidget {
             title: Text(l10n.backupImportTitle),
             subtitle: Text(l10n.backupImportSubtitle),
             onTap: () => _importBackup(context),
+          ),
+          const Divider(height: 16),
+          ListTile(
+            key: const ValueKey<String>('backup-clear'),
+            leading: Icon(
+              Icons.delete_forever_outlined,
+              color: catalogEmpty ? null : theme.colorScheme.error,
+            ),
+            title: Text(
+              l10n.backupClearTitle,
+              style: catalogEmpty
+                  ? null
+                  : TextStyle(color: theme.colorScheme.error),
+            ),
+            subtitle: Text(
+              catalogEmpty
+                  ? l10n.backupClearEmptySubtitle
+                  : l10n.backupClearSubtitle,
+            ),
+            enabled: !catalogEmpty,
+            onTap: () => _clearCatalog(context),
           ),
           const Divider(height: 32),
           _SectionHeader(title: l10n.aboutSection),

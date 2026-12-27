@@ -3,10 +3,9 @@
 
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart'
     show LicenseEntryWithLineBreaks, LicenseRegistry;
-import 'package:flutter/services.dart' show MethodChannel, rootBundle;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -14,9 +13,9 @@ import 'app.dart';
 import 'core/app_settings.dart';
 import 'core/settings/prefs_settings_storage.dart';
 import 'core/storage/app_storage.dart';
-import 'data/backup/backup_format.dart';
-import 'data/backup/backup_save_info.dart';
+import 'data/backup/backup_store.dart';
 import 'data/backup/backup_service.dart';
+import 'data/backup/platform_backup_files.dart';
 import 'data/catalog_store.dart';
 import 'data/db/app_database.dart';
 import 'data/db/catalog_persistence.dart';
@@ -27,30 +26,6 @@ import 'features/settings/backup_controller.dart';
 /// Слушатель жизненного цикла живёт всё приложение.
 // ignore: unused_element
 AppLifecycleListener? _lifecycle;
-
-const MethodChannel _storageChannel = MethodChannel('katalogizator/storage');
-
-/// Даёт выбрать файл резервной копии через системный проводник.
-Future<String?> _pickBackupArchive() async {
-  final PlatformFile? file = await FilePicker.pickFile(
-    type: FileType.custom,
-    allowedExtensions: <String>[kBackupFileExtension],
-  );
-  return file?.path;
-}
-
-/// Сохраняет архив через системный диалог «Сохранить как».
-Future<SavedBackupFile?> _saveBackupArchive(
-  String archivePath,
-  String suggestedName,
-) async {
-  final Map<Object?, Object?>? saved = await _storageChannel
-      .invokeMethod<Map<Object?, Object?>>('saveBackup', <String, Object>{
-        'sourcePath': archivePath,
-        'fileName': suggestedName,
-      });
-  return savedBackupFileFromPlatform(saved, fallbackName: suggestedName);
-}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -85,7 +60,8 @@ Future<void> main() async {
     await StorageResolver.removeData(movedFrom);
   }
 
-  final AppSettings settings = AppSettings(storage: PrefsSettingsStorage());
+  final PrefsSettingsStorage settingsStorage = PrefsSettingsStorage();
+  final AppSettings settings = AppSettings(storage: settingsStorage);
   await settings.load();
 
   // Сканер работает с момента запуска приложения (FR-82).
@@ -98,9 +74,10 @@ Future<void> main() async {
   final BackupController backupController = BackupController(
     service: CatalogBackupService(dataRoot: storage.root),
     store: store,
-    pickArchive: _pickBackupArchive,
-    saveArchive: _saveBackupArchive,
+    files: const PlatformBackupFileGateway(),
+    backupStore: BackupStore(settingsStorage),
   );
+  await backupController.load();
 
   // Перед уходом в фон дописываем то, что ещё в очереди.
   _lifecycle = AppLifecycleListener(
@@ -114,7 +91,9 @@ Future<void> main() async {
         ChangeNotifierProvider<AppSettings>.value(value: settings),
         ChangeNotifierProvider<CatalogStore>.value(value: store),
         ChangeNotifierProvider<ScanController>.value(value: scanController),
-        Provider<BackupController>.value(value: backupController),
+        ChangeNotifierProvider<BackupController>.value(
+          value: backupController,
+        ),
         Provider<AppStorage>.value(value: storage),
       ],
       child: const KatalogizatorApp(),

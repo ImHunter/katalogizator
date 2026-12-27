@@ -22,6 +22,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.IOException
+import java.util.Locale
 
 /// Главная активность.
 ///
@@ -29,9 +30,11 @@ import java.io.IOException
 /// flutter_nfc_kit; в Dart они идут потоком tagStream (FR-82, FR-153).
 class MainActivity : FlutterActivity() {
     private val saveBackupRequestCode = 0x5A17
+    private val pickFolderRequestCode = 0x5A18
     private var pendingSaveSource: String? = null
     private var pendingSaveSuggestedName: String? = null
     private var pendingSaveResult: MethodChannel.Result? = null
+    private var pendingPickFolderResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -50,6 +53,55 @@ class MainActivity : FlutterActivity() {
                             )
                         } else {
                             saveBackup(sourcePath, fileName, result)
+                        }
+                    }
+                    "pickBackupFolder" -> pickBackupFolder(result)
+                    "listBackupFolder" -> {
+                        val treeUri = call.argument<String>("treeUri")
+                        if (treeUri.isNullOrBlank()) {
+                            result.error("bad_args", "treeUri is required", null)
+                        } else {
+                            invokeBackground(result, "read_failed") {
+                                listBackupFolder(Uri.parse(treeUri))
+                            }
+                        }
+                    }
+                    "saveBackupToFolder" -> {
+                        val sourcePath = call.argument<String>("sourcePath")
+                        val fileName = call.argument<String>("fileName")
+                        val treeUri = call.argument<String>("treeUri")
+                        if (
+                            sourcePath.isNullOrBlank() ||
+                                fileName.isNullOrBlank() ||
+                                treeUri.isNullOrBlank()
+                        ) {
+                            result.error(
+                                "bad_args",
+                                "sourcePath, fileName and treeUri are required",
+                                null,
+                            )
+                        } else {
+                            invokeBackground(result, "save_failed") {
+                                saveBackupToFolder(
+                                    sourcePath,
+                                    fileName,
+                                    Uri.parse(treeUri),
+                                )
+                            }
+                        }
+                    }
+                    "copyBackupDocument" -> {
+                        val documentUri = call.argument<String>("documentUri")
+                        if (documentUri.isNullOrBlank()) {
+                            result.error(
+                                "bad_args",
+                                "documentUri is required",
+                                null,
+                            )
+                        } else {
+                            invokeBackground(result, "read_failed") {
+                                copyBackupDocument(Uri.parse(documentUri))
+                            }
                         }
                     }
                     else -> result.notImplemented()
@@ -114,6 +166,10 @@ class MainActivity : FlutterActivity() {
 
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == pickFolderRequestCode) {
+            finishPickFolder(resultCode, data)
+            return
+        }
         if (requestCode != saveBackupRequestCode) {
             super.onActivityResult(requestCode, resultCode, data)
             return
@@ -157,6 +213,37 @@ class MainActivity : FlutterActivity() {
         }.start()
     }
 
+    /// Завершает системный выбор папки и запоминает доступ к ней.
+    private fun finishPickFolder(resultCode: Int, data: Intent?) {
+        val result = pendingPickFolderResult
+        pendingPickFolderResult = null
+        if (result == null) {
+            return
+        }
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(null)
+            return
+        }
+        val flags = data?.flags ?: 0
+        val takeFlags = flags and (
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        try {
+            if (takeFlags != 0) {
+                contentResolver.takePersistableUriPermission(uri, takeFlags)
+            }
+            result.success(describeBackupFolder(uri))
+        } catch (error: Exception) {
+            result.error(
+                "folder_unavailable",
+                error.message ?: "Could not keep access to the folder.",
+                null,
+            )
+        }
+    }
+
     private fun queryDisplayName(uri: Uri): String? {
         return try {
             contentResolver.query(
@@ -181,28 +268,68 @@ class MainActivity : FlutterActivity() {
         } catch (_: Exception) {
             null
         }
+        val location = describeLocation(authority, documentId, isFolder = false)
+        return savedDocumentInfo(uri, displayName, location)
+    }
 
-        fun result(
-            kind: String,
-            folder: String? = null,
-            provider: String? = null,
-        ): Map<String, Any?> = mapOf(
-            "name" to displayName,
-            "kind" to kind,
-            "folder" to folder,
-            "provider" to provider,
-            "uri" to uri.toString(),
+    /// Описание выбранной папки для её показа в настройках.
+    private fun describeBackupFolder(treeUri: Uri): Map<String, Any?> {
+        val authority = treeUri.authority.orEmpty()
+        val documentId = try {
+            DocumentsContract.getTreeDocumentId(treeUri)
+        } catch (_: Exception) {
+            null
+        }
+        val location = describeLocation(authority, documentId, isFolder = true)
+        return mapOf(
+            "uri" to treeUri.toString(),
+            "kind" to location.kind,
+            "folder" to location.folder,
+            "provider" to location.provider,
         )
+    }
 
+    private fun savedDocumentInfo(
+        uri: Uri,
+        displayName: String,
+        location: DocumentLocation,
+    ): Map<String, Any?> = mapOf(
+        "name" to displayName,
+        "kind" to location.kind,
+        "folder" to location.folder,
+        "provider" to location.provider,
+        "uri" to uri.toString(),
+    )
+
+    private data class DocumentLocation(
+        val kind: String,
+        val folder: String?,
+        val provider: String?,
+    )
+
+    private fun describeLocation(
+        authority: String,
+        documentId: String?,
+        isFolder: Boolean,
+    ): DocumentLocation {
+        fun pathFolder(path: String): String? {
+            val normalized = path.trim('/')
+            val folder = if (isFolder) {
+                normalized
+            } else {
+                normalized.substringBeforeLast('/', "")
+            }
+            return folder.trim('/').ifEmpty { null }
+        }
         if (authority == "com.android.externalstorage.documents") {
             val colon = documentId?.indexOf(':') ?: -1
             if (colon > 0) {
                 val volume = documentId!!.substring(0, colon)
                 val path = documentId.substring(colon + 1)
-                val folder = path.substringBeforeLast('/', "").trim('/')
-                return result(
+                return DocumentLocation(
                     if (volume == "primary") "internal" else "sd",
-                    folder.ifEmpty { null },
+                    pathFolder(path),
+                    null,
                 )
             }
         }
@@ -211,24 +338,269 @@ class MainActivity : FlutterActivity() {
             val raw = id.removePrefix("raw:")
             if (raw != id && raw.startsWith("/storage/emulated/0/")) {
                 val relative = raw.removePrefix("/storage/emulated/0/")
-                val folder = relative.substringBeforeLast('/', "").trim('/')
-                return result("internal", folder.ifEmpty { null })
+                return DocumentLocation("internal", pathFolder(relative), null)
             }
             val colon = id.indexOf(':')
             if (colon > 0) {
                 val volume = id.substring(0, colon)
                 val path = id.substring(colon + 1)
-                val folder = path.substringBeforeLast('/', "").trim('/')
-                if (volume != "msf" && (folder.isNotEmpty() || volume == "primary")) {
-                    return result(
+                val folder = pathFolder(path)
+                if (volume != "msf" && (folder != null || volume == "primary")) {
+                    return DocumentLocation(
                         if (volume == "primary") "internal" else "sd",
-                        folder.ifEmpty { null },
+                        folder,
+                        null,
                     )
                 }
             }
-            return result("downloads")
+            return DocumentLocation("downloads", null, null)
         }
-        return result("other", provider = providerLabel(authority))
+        return DocumentLocation("other", null, providerLabel(authority))
+    }
+
+    private fun pickBackupFolder(result: MethodChannel.Result) {
+        if (pendingPickFolderResult != null) {
+            result.error("already_active", "Another folder picker is already open.", null)
+            return
+        }
+        pendingPickFolderResult = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val documentsUri = DocumentsContract.buildDocumentUri(
+                    "com.android.externalstorage.documents",
+                    "primary:Documents",
+                )
+                putExtra(DocumentsContract.EXTRA_INITIAL_URI, documentsUri)
+            }
+        }
+        try {
+            startActivityForResult(intent, pickFolderRequestCode)
+        } catch (error: Exception) {
+            pendingPickFolderResult = null
+            result.error(
+                "folder_unavailable",
+                error.message ?: "Could not open the folder picker.",
+                null,
+            )
+        }
+    }
+
+    private fun invokeBackground(
+        result: MethodChannel.Result,
+        errorCode: String,
+        block: () -> Any?,
+    ) {
+        Thread {
+            try {
+                val value = block()
+                Handler(Looper.getMainLooper()).post { result.success(value) }
+            } catch (error: SecurityException) {
+                Handler(Looper.getMainLooper()).post {
+                    result.error(
+                        "folder_unavailable",
+                        error.message ?: "Access to the folder was lost.",
+                        null,
+                    )
+                }
+            } catch (error: Exception) {
+                Handler(Looper.getMainLooper()).post {
+                    result.error(
+                        errorCode,
+                        error.message ?: "Operation failed.",
+                        null,
+                    )
+                }
+            }
+        }.start()
+    }
+
+    private fun listBackupFolder(treeUri: Uri): List<Map<String, Any?>> {
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+            treeUri,
+            treeDocumentId,
+        )
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            DocumentsContract.Document.COLUMN_SIZE,
+        )
+        val result = ArrayList<Map<String, Any?>>()
+        contentResolver.query(
+            childrenUri,
+            projection,
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            val idIndex = cursor.getColumnIndex(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            )
+            val nameIndex = cursor.getColumnIndex(
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            )
+            val mimeIndex = cursor.getColumnIndex(
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+            )
+            val modifiedIndex = cursor.getColumnIndex(
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            )
+            val sizeIndex = cursor.getColumnIndex(
+                DocumentsContract.Document.COLUMN_SIZE,
+            )
+            while (cursor.moveToNext()) {
+                if (idIndex < 0 || nameIndex < 0) {
+                    continue
+                }
+                val name = cursor.getString(nameIndex) ?: continue
+                if (!name.lowercase(Locale.ROOT).endsWith(".asl")) {
+                    continue
+                }
+                if (
+                    mimeIndex >= 0 &&
+                        cursor.getString(mimeIndex) ==
+                        DocumentsContract.Document.MIME_TYPE_DIR
+                ) {
+                    continue
+                }
+                val documentId = cursor.getString(idIndex) ?: continue
+                val documentUri = DocumentsContract.buildDocumentUriUsingTree(
+                    treeUri,
+                    documentId,
+                )
+                val modifiedAt = if (
+                    modifiedIndex >= 0 && !cursor.isNull(modifiedIndex)
+                ) {
+                    cursor.getLong(modifiedIndex)
+                } else {
+                    null
+                }
+                val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    cursor.getLong(sizeIndex)
+                } else {
+                    null
+                }
+                result.add(
+                    mapOf(
+                        "uri" to documentUri.toString(),
+                        "name" to name,
+                        "modifiedAt" to modifiedAt,
+                        "size" to size,
+                    ),
+                )
+            }
+        }
+        return result
+    }
+
+    private fun saveBackupToFolder(
+        sourcePath: String,
+        fileName: String,
+        treeUri: Uri,
+    ): Map<String, Any?> {
+        val source = File(sourcePath)
+        if (!source.isFile) {
+            throw IOException("The backup archive was not found.")
+        }
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val parentUri = DocumentsContract.buildDocumentUriUsingTree(
+            treeUri,
+            treeDocumentId,
+        )
+        val uniqueName = uniqueBackupFileName(treeUri, fileName)
+        val documentUri = DocumentsContract.createDocument(
+            contentResolver,
+            parentUri,
+            "application/zip",
+            uniqueName,
+        ) ?: throw IOException("Could not create the backup file.")
+        try {
+            val output = contentResolver.openOutputStream(documentUri)
+                ?: throw IOException("Could not open the backup file for writing.")
+            output.use { out ->
+                source.inputStream().use { input -> input.copyTo(out) }
+            }
+        } catch (error: Exception) {
+            try {
+                DocumentsContract.deleteDocument(contentResolver, documentUri)
+            } catch (_: Exception) {
+                // Недописанный файл уже не нужен.
+            }
+            throw error
+        }
+        val savedName = queryDisplayName(documentUri) ?: uniqueName
+        return describeSavedDocument(documentUri, savedName)
+    }
+
+    private fun uniqueBackupFileName(treeUri: Uri, fileName: String): String {
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
+            treeUri,
+            treeDocumentId,
+        )
+        val existing = HashSet<String>()
+        contentResolver.query(
+            childrenUri,
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(0)
+                if (name != null) {
+                    existing.add(name.lowercase(Locale.ROOT))
+                }
+            }
+        }
+        if (!existing.contains(fileName.lowercase(Locale.ROOT))) {
+            return fileName
+        }
+        val dot = fileName.lastIndexOf('.')
+        val base = if (dot > 0) fileName.substring(0, dot) else fileName
+        val extension = if (dot > 0) fileName.substring(dot) else ""
+        var counter = 2
+        while (true) {
+            val candidate = "$base-$counter$extension"
+            if (!existing.contains(candidate.lowercase(Locale.ROOT))) {
+                return candidate
+            }
+            counter += 1
+        }
+    }
+
+    private fun copyBackupDocument(documentUri: Uri): String {
+        val name = queryDisplayName(documentUri) ?: "backup.asl"
+        if (!name.lowercase(Locale.ROOT).endsWith(".asl")) {
+            throw IOException("Not a backup file.")
+        }
+        val stem = name.substringBeforeLast('.', name)
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .ifEmpty { "backup" }
+        val importDir = File(cacheDir, "backup-import")
+        if (importDir.exists()) {
+            importDir.listFiles()?.forEach { entity ->
+                if (entity.isFile) {
+                    entity.delete()
+                }
+            }
+        } else {
+            importDir.mkdirs()
+        }
+        val target = File(importDir, "$stem.asl")
+        val input = contentResolver.openInputStream(documentUri)
+            ?: throw IOException("Could not open the backup file.")
+        input.use { stream ->
+            target.outputStream().use { output -> stream.copyTo(output) }
+        }
+        return target.absolutePath
     }
 
     private fun providerLabel(authority: String): String? {

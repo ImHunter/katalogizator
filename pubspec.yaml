@@ -22,7 +22,6 @@ dependencies:
   path_provider: ^2.1.6
   flutter_nfc_kit: ^3.7.0
   archive: ^4.7.1
-  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:

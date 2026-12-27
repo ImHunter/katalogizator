@@ -752,4 +752,110 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get retry => 'Повторить';
+
+  @override
+  String get backupFolderTitle => 'Папка для копий';
+
+  @override
+  String get backupFolderNotChosen => 'Не выбрана';
+
+  @override
+  String get backupFolderChange => 'Изменить';
+
+  @override
+  String get backupFolderChooseTitle => 'Папка для резервных копий';
+
+  @override
+  String get backupFolderChoosePrompt =>
+      'Выберите или создайте папку Documents/Entresol. В неё будут сохраняться файлы резервных копий .asl.';
+
+  @override
+  String get backupFolderChooseAction => 'Выбрать папку';
+
+  @override
+  String get backupExportSaveAs => 'Сохранить как…';
+
+  @override
+  String backupLastExport(String date, String file) {
+    return 'Последний экспорт: $date · $file';
+  }
+
+  @override
+  String get backupErrorFolderUnavailable =>
+      'Папка для резервных копий недоступна. Выберите другую папку.';
+
+  @override
+  String get backupErrorFolderRead =>
+      'Не удалось прочитать папку с резервными копиями.';
+
+  @override
+  String get backupImportPickerTitle => 'Выберите файл копии';
+
+  @override
+  String get backupImportFolderOther => 'Другая папка…';
+
+  @override
+  String get backupImportChooseFolder => 'Выбрать папку…';
+
+  @override
+  String get backupImportFolderPrompt =>
+      'Выберите папку, в которой лежат файлы .asl.';
+
+  @override
+  String get backupImportEmptyFolder => 'В этой папке нет файлов .asl.';
+
+  @override
+  String get backupImportInspecting => 'Проверка архива…';
+
+  @override
+  String get backupImportChoosingFolder => 'Выбор папки…';
+
+  @override
+  String backupFileSize(String value, String unit) {
+    return '$value $unit';
+  }
+
+  @override
+  String get backupSizeBytes => 'Б';
+
+  @override
+  String get backupSizeKb => 'КБ';
+
+  @override
+  String get backupSizeMb => 'МБ';
+
+  @override
+  String get backupSizeGb => 'ГБ';
+
+  @override
+  String get backupClearTitle => 'Очистить каталог';
+
+  @override
+  String get backupClearSubtitle => 'Удалить все сущности, теги и фото из базы';
+
+  @override
+  String get backupClearEmptySubtitle => 'Каталог уже пуст';
+
+  @override
+  String get backupClearConfirmTitle => 'Очистить каталог?';
+
+  @override
+  String backupClearConfirmBody(
+    int anchors,
+    int boxes,
+    int items,
+    int tags,
+    int photos,
+  ) {
+    return 'Будут удалены все данные: якорей — $anchors, коробок — $boxes, вещей — $items, тегов — $tags, фотографий в базе — $photos.\n\nФайлы фотографий на диске останутся.\nДействие нельзя отменить.';
+  }
+
+  @override
+  String get backupClearConfirmAction => 'Очистить';
+
+  @override
+  String get backupClearDone => 'Каталог очищен';
+
+  @override
+  String get backupClearFailed => 'Не удалось очистить каталог.';
 }

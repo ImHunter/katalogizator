@@ -1400,6 +1400,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get retry;
+
+  /// Settings item that shows and changes the folder for backup files.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup folder'**
+  String get backupFolderTitle;
+
+  /// Shown when no backup folder has been chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not selected'**
+  String get backupFolderNotChosen;
+
+  /// Action that opens the folder picker for backups.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get backupFolderChange;
+
+  /// Title of the explanation before choosing a backup folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup folder'**
+  String get backupFolderChooseTitle;
+
+  /// Explains where backup files will be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose or create the Documents/Entresol folder. Backup files (.asl) will be saved there.'**
+  String get backupFolderChoosePrompt;
+
+  /// Button that opens the system folder picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get backupFolderChooseAction;
+
+  /// Alternative export action that opens the system Save as dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as…'**
+  String get backupExportSaveAs;
+
+  /// Short description of the most recent successful export.
+  ///
+  /// In en, this message translates to:
+  /// **'Last export: {date} · {file}'**
+  String backupLastExport(String date, String file);
+
+  /// Shown when access to the chosen backup folder was lost.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup folder is unavailable. Choose another folder.'**
+  String get backupErrorFolderUnavailable;
+
+  /// Shown when the list of backup files could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the backup folder.'**
+  String get backupErrorFolderRead;
+
+  /// Title of the dialog that lists .asl files in the backup folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup file'**
+  String get backupImportPickerTitle;
+
+  /// Action that lets the user pick another folder for import.
+  ///
+  /// In en, this message translates to:
+  /// **'Another folder…'**
+  String get backupImportFolderOther;
+
+  /// Action that opens the folder picker when no import folder is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder…'**
+  String get backupImportChooseFolder;
+
+  /// Prompt shown in the import picker before a folder is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the folder that contains .asl files.'**
+  String get backupImportFolderPrompt;
+
+  /// Shown when the chosen folder has no backup files.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no .asl files in this folder.'**
+  String get backupImportEmptyFolder;
+
+  /// Progress text while the selected backup file is being checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the archive…'**
+  String get backupImportInspecting;
+
+  /// Progress text while the system folder picker is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Choosing a folder…'**
+  String get backupImportChoosingFolder;
+
+  /// Human-readable size of a backup file.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} {unit}'**
+  String backupFileSize(String value, String unit);
+
+  /// Short byte unit for file size.
+  ///
+  /// In en, this message translates to:
+  /// **'B'**
+  String get backupSizeBytes;
+
+  /// Short kilobyte unit for file size.
+  ///
+  /// In en, this message translates to:
+  /// **'KB'**
+  String get backupSizeKb;
+
+  /// Short megabyte unit for file size.
+  ///
+  /// In en, this message translates to:
+  /// **'MB'**
+  String get backupSizeMb;
+
+  /// Short gigabyte unit for file size.
+  ///
+  /// In en, this message translates to:
+  /// **'GB'**
+  String get backupSizeGb;
+
+  /// Action that deletes all catalog entities, tags and database photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear catalog'**
+  String get backupClearTitle;
+
+  /// Explanation of the clear catalog action.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all entities, tags and photos from the database'**
+  String get backupClearSubtitle;
+
+  /// Shown when the clear catalog action is disabled because there is nothing to delete.
+  ///
+  /// In en, this message translates to:
+  /// **'The catalog is already empty'**
+  String get backupClearEmptySubtitle;
+
+  /// Title of the clear catalog confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the catalog?'**
+  String get backupClearConfirmTitle;
+
+  /// Warning that lists the data to be deleted and what remains.
+  ///
+  /// In en, this message translates to:
+  /// **'All data will be deleted: anchors — {anchors}, boxes — {boxes}, items — {items}, tags — {tags}, photos in the database — {photos}.\n\nPhoto files on disk will remain.\nThis action cannot be undone.'**
+  String backupClearConfirmBody(
+    int anchors,
+    int boxes,
+    int items,
+    int tags,
+    int photos,
+  );
+
+  /// Confirmation button for clearing the catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get backupClearConfirmAction;
+
+  /// Snackbar shown after the catalog was cleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog cleared'**
+  String get backupClearDone;
+
+  /// Snackbar shown when clearing the catalog failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not clear the catalog.'**
+  String get backupClearFailed;
 }
 
 class _AppLocalizationsDelegate

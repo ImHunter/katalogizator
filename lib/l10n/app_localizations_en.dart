@@ -744,4 +744,111 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retry => 'Retry';
+
+  @override
+  String get backupFolderTitle => 'Backup folder';
+
+  @override
+  String get backupFolderNotChosen => 'Not selected';
+
+  @override
+  String get backupFolderChange => 'Change';
+
+  @override
+  String get backupFolderChooseTitle => 'Backup folder';
+
+  @override
+  String get backupFolderChoosePrompt =>
+      'Choose or create the Documents/Entresol folder. Backup files (.asl) will be saved there.';
+
+  @override
+  String get backupFolderChooseAction => 'Choose folder';
+
+  @override
+  String get backupExportSaveAs => 'Save as…';
+
+  @override
+  String backupLastExport(String date, String file) {
+    return 'Last export: $date · $file';
+  }
+
+  @override
+  String get backupErrorFolderUnavailable =>
+      'The backup folder is unavailable. Choose another folder.';
+
+  @override
+  String get backupErrorFolderRead => 'Could not read the backup folder.';
+
+  @override
+  String get backupImportPickerTitle => 'Choose a backup file';
+
+  @override
+  String get backupImportFolderOther => 'Another folder…';
+
+  @override
+  String get backupImportChooseFolder => 'Choose folder…';
+
+  @override
+  String get backupImportFolderPrompt =>
+      'Choose the folder that contains .asl files.';
+
+  @override
+  String get backupImportEmptyFolder =>
+      'There are no .asl files in this folder.';
+
+  @override
+  String get backupImportInspecting => 'Checking the archive…';
+
+  @override
+  String get backupImportChoosingFolder => 'Choosing a folder…';
+
+  @override
+  String backupFileSize(String value, String unit) {
+    return '$value $unit';
+  }
+
+  @override
+  String get backupSizeBytes => 'B';
+
+  @override
+  String get backupSizeKb => 'KB';
+
+  @override
+  String get backupSizeMb => 'MB';
+
+  @override
+  String get backupSizeGb => 'GB';
+
+  @override
+  String get backupClearTitle => 'Clear catalog';
+
+  @override
+  String get backupClearSubtitle =>
+      'Delete all entities, tags and photos from the database';
+
+  @override
+  String get backupClearEmptySubtitle => 'The catalog is already empty';
+
+  @override
+  String get backupClearConfirmTitle => 'Clear the catalog?';
+
+  @override
+  String backupClearConfirmBody(
+    int anchors,
+    int boxes,
+    int items,
+    int tags,
+    int photos,
+  ) {
+    return 'All data will be deleted: anchors — $anchors, boxes — $boxes, items — $items, tags — $tags, photos in the database — $photos.\n\nPhoto files on disk will remain.\nThis action cannot be undone.';
+  }
+
+  @override
+  String get backupClearConfirmAction => 'Clear';
+
+  @override
+  String get backupClearDone => 'Catalog cleared';
+
+  @override
+  String get backupClearFailed => 'Could not clear the catalog.';
 }

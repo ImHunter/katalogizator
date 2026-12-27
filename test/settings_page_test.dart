@@ -9,14 +9,18 @@ import 'package:katalogizator/core/app_settings.dart';
 import 'package:katalogizator/core/settings/memory_settings_storage.dart';
 import 'package:katalogizator/core/settings/settings_storage.dart';
 import 'package:katalogizator/core/storage/app_storage.dart';
+import 'package:katalogizator/data/backup/backup_service.dart';
+import 'package:katalogizator/data/backup/backup_store.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
 import 'package:katalogizator/application/scan/scan_controller.dart';
+import 'package:katalogizator/features/settings/backup_controller.dart';
 import 'package:katalogizator/features/settings/settings_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 
 import 'support/fake_nfc_scanner.dart';
+import 'support/fake_backup_files.dart';
 
 Widget _wrap({
   required AppSettings settings,
@@ -27,11 +31,18 @@ Widget _wrap({
 }) {
   final ScanController effective =
       scan ?? ScanController(scanner: FakeNfcScanner(), store: store);
+  final BackupController backup = BackupController(
+    service: CatalogBackupService(dataRoot: root),
+    store: store,
+    files: FakeBackupFileGateway(),
+    backupStore: BackupStore(MemorySettingsStorage()),
+  );
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AppSettings>.value(value: settings),
       ChangeNotifierProvider<CatalogStore>.value(value: store),
       ChangeNotifierProvider<ScanController>.value(value: effective),
+      ChangeNotifierProvider<BackupController>.value(value: backup),
       Provider<AppStorage>.value(value: AppStorage(root: root, onSd: false)),
     ],
     child: MaterialApp(
