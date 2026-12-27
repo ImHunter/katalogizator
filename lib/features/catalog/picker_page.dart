@@ -163,7 +163,7 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
                     for (final Box box in boxes)
                       ListTile(
                         key: ValueKey<String>('picker-box-${box.id}'),
-                        leading: Icon(entityKindIcon(box.kind)),
+                        leading: EntityKindIcon(box.kind),
                         title: Text(box.displayNameOr(box.nfcUid ?? box.id)),
                         subtitle: anchorId == null
                             ? Text(_anchorOf(store, box, l10n))
@@ -340,7 +340,7 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
                     for (final Anchor anchor in anchors)
                       ListTile(
                         key: ValueKey<String>('picker-anchor-${anchor.id}'),
-                        leading: Icon(entityKindIcon(anchor.kind)),
+                        leading: EntityKindIcon(anchor.kind),
                         title: Text(
                           anchor.displayNameOr(anchor.nfcUid ?? anchor.id),
                         ),

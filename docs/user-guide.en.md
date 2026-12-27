@@ -280,7 +280,9 @@ to an anchor go into the "No box" group under it. During search and tag filterin
 branches with matching items remain. A tap on an anchor's or box's name collapses and
 expands the group; a tap on an item opens its card. An anchor's or box's card can be
 opened by a long press on the name (menu) or by scanning a tag. An item's tags are
-visible in the row below its name.
+visible in the row below its name. The pictogram to the left of an item's name shows
+whether the item has photos and a description: the top of the symbol is highlighted
+when photos exist, and the bottom when a description exists.
 
 The **"+"** button in the catalog opens the name dialog and creates an item in the
 current context: in the general catalog — without a binding, in an anchor's catalog —

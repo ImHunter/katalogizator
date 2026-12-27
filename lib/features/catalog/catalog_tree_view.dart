@@ -13,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import 'catalog_controller.dart';
 import 'confirm.dart';
 import 'entity_icons.dart';
+import 'item_pictogram.dart';
 
 /// Дерево каталога: якорь → коробки → вещи.
 class CatalogTreeView extends StatelessWidget {
@@ -59,8 +60,8 @@ class CatalogTreeView extends StatelessWidget {
         width: double.infinity,
         child: Row(
           children: <Widget>[
-            Icon(
-              entityKindIcon(entity.kind),
+            EntityKindIcon(
+              entity.kind,
               size: 20,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -277,6 +278,9 @@ class _ItemTile extends StatelessWidget {
     final List<Tag> tags = store.tagsOfItem(item.id);
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 56, right: 16),
+      leading: ItemPictogram(item: item),
+      minLeadingWidth: 24,
+      horizontalTitleGap: 8,
       title: Text(item.name),
       subtitle: tags.isEmpty
           ? null

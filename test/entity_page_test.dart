@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'package:katalogizator/core/theme.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
@@ -12,7 +13,7 @@ import 'package:katalogizator/l10n/app_localizations.dart';
 
 import 'support/fake_nfc_scanner.dart';
 
-Widget _wrap(CatalogStore store, Widget child) {
+Widget _wrap(CatalogStore store, Widget child, {ThemeData? theme}) {
   final ScanController scan = ScanController(
     scanner: FakeNfcScanner(),
     store: store,
@@ -23,6 +24,7 @@ Widget _wrap(CatalogStore store, Widget child) {
       ChangeNotifierProvider<ScanController>.value(value: scan),
     ],
     child: MaterialApp(
+      theme: theme,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: child,
@@ -87,7 +89,10 @@ void main() {
     expect(
       tester
           .widget<Icon>(
-            find.byKey(const ValueKey<String>('catalog-scope-icon')),
+            find.descendant(
+              of: find.byKey(const ValueKey<String>('catalog-scope-icon')),
+              matching: find.byType(Icon),
+            ),
           )
           .icon,
       Icons.inventory_2_outlined,
@@ -169,22 +174,45 @@ void main() {
   testWidgets('в заголовке карточки иконка её вида', (
     WidgetTester tester,
   ) async {
-    Future<Icon> kindIcon(String entityId) async {
+    Future<Finder> kindIcon(String entityId, {ThemeData? theme}) async {
       await tester.pumpWidget(
         _wrap(
           store,
           EntityPage(key: ValueKey<String>(entityId), entityId: entityId),
+          theme: theme,
         ),
       );
       await tester.pumpAndSettle();
-      return tester.widget<Icon>(
-        find.byKey(const ValueKey<String>('entity-kind-icon')),
-      );
+      return find.byKey(const ValueKey<String>('entity-kind-icon'));
     }
 
-    expect((await kindIcon(anchor.id)).icon, Icons.anchor_outlined);
-    expect((await kindIcon(box.id)).icon, Icons.inventory_2_outlined);
-    expect((await kindIcon(store.items.single.id)).icon, Icons.toys_outlined);
+    IconData iconOf(Finder kindIcon) {
+      return tester
+          .widget<Icon>(
+            find.descendant(of: kindIcon, matching: find.byType(Icon)),
+          )
+          .icon!;
+    }
+
+    String itemIconAsset(Finder kindIcon) {
+      final Image image = tester.widget<Image>(
+        find.descendant(of: kindIcon, matching: find.byType(Image)),
+      );
+      return (image.image as AssetImage).assetName;
+    }
+
+    expect(iconOf(await kindIcon(anchor.id)), Icons.anchor_outlined);
+    expect(iconOf(await kindIcon(box.id)), Icons.inventory_2_outlined);
+
+    final String itemId = store.items.single.id;
+    expect(
+      itemIconAsset(await kindIcon(itemId)),
+      'assets/icons/items/item_outline_light.png',
+    );
+    expect(
+      itemIconAsset(await kindIcon(itemId, theme: buildTheme(Brightness.dark))),
+      'assets/icons/items/item_outline_dark.png',
+    );
   });
 
   testWidgets(

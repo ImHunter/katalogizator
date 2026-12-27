@@ -93,9 +93,9 @@ class EntitySearchJournalRow extends StatelessWidget {
     final String name = scanned == null
         ? l10n.searchUnknownTag
         : scanned.displayNameOr(entry.uid);
-    final IconData icon = scanned == null
-        ? Icons.help_outline
-        : entityKindIcon(scanned.kind);
+    final Widget icon = scanned == null
+        ? const Icon(Icons.help_outline, size: 18)
+        : EntityKindIcon(scanned.kind, size: 18);
     final String verdict;
     final Color color;
     switch (entry.heat) {
@@ -120,7 +120,7 @@ class EntitySearchJournalRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: <Widget>[
-          Icon(icon, size: 18),
+          icon,
           const SizedBox(width: 6),
           Expanded(child: Text(name, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 8),

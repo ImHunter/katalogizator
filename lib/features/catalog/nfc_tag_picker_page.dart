@@ -63,7 +63,7 @@ class NfcTagPickerPage extends StatelessWidget {
           for (final NfcEntity entity in tagged)
             ListTile(
               key: ValueKey<String>('nfc-tag-option-${entity.id}'),
-              leading: Icon(entityKindIcon(entity.kind)),
+              leading: EntityKindIcon(entity.kind),
               title: Text(entity.displayNameOr(entity.nfcUid!)),
               subtitle: Text(entity.nfcUid!),
               trailing: entity.nfcUid == target.nfcUid

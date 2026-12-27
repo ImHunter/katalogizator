@@ -7,7 +7,9 @@ import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
 import 'package:katalogizator/data/models/entity.dart';
+import 'package:katalogizator/data/models/item_photo.dart';
 import 'package:katalogizator/features/catalog/catalog_view.dart';
+import 'package:katalogizator/features/catalog/item_pictogram.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 
 Widget _wrap(
@@ -81,15 +83,78 @@ void main() {
     expect(find.text('Open catalog'), findsOneWidget);
   });
 
-  testWidgets('в каталоге у якоря и коробки есть иконки, у вещи нет', (
+  testWidgets(
+    'в каталоге у якоря и коробки иконки вида, у вещи — пиктограмма',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_wrap(store, controller));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.anchor_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.toys_outlined), findsNothing);
+      expect(find.byType(ItemPictogram), findsOneWidget);
+      final Image icon = tester.widget<Image>(
+        find.descendant(
+          of: find.byType(ItemPictogram),
+          matching: find.byType(Image),
+        ),
+      );
+      expect(
+        (icon.image as AssetImage).assetName,
+        'assets/icons/items/item_empty_light.png',
+      );
+    },
+  );
+
+  testWidgets('пиктограмма вещи отражает наличие фото и описания', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_wrap(store, controller));
+    final CatalogStore ownStore = CatalogStore();
+    final Anchor ownAnchor = ownStore.addAnchor(name: 'Якорь');
+    final Box ownBox = ownStore.addBox(name: 'Коробка', anchorId: ownAnchor.id);
+    ownStore.addItem(name: 'Пустая', boxId: ownBox.id);
+    ownStore.addItem(
+      name: 'С описанием',
+      boxId: ownBox.id,
+      description: 'Описание',
+    );
+    const ItemPhoto photo = ItemPhoto(id: 'photo-1', path: 'photo.webp');
+    ownStore.addItem(
+      name: 'С фото',
+      boxId: ownBox.id,
+      photos: const <ItemPhoto>[photo],
+    );
+    ownStore.addItem(
+      name: 'С фото и описанием',
+      boxId: ownBox.id,
+      description: 'Описание',
+      photos: const <ItemPhoto>[photo],
+    );
+
+    await tester.pumpWidget(_wrap(ownStore, CatalogController()));
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.anchor_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.inventory_2_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.toys_outlined), findsNothing);
+    String assetOf(String name) {
+      final Finder tile = find.ancestor(
+        of: find.text(name),
+        matching: find.byType(ListTile),
+      );
+      final Image icon = tester.widget<Image>(
+        find.descendant(
+          of: find.descendant(of: tile, matching: find.byType(ItemPictogram)),
+          matching: find.byType(Image),
+        ),
+      );
+      return (icon.image as AssetImage).assetName;
+    }
+
+    expect(assetOf('Пустая'), 'assets/icons/items/item_empty_light.png');
+    expect(assetOf('С описанием'), 'assets/icons/items/item_text_light.png');
+    expect(assetOf('С фото'), 'assets/icons/items/item_photo_light.png');
+    expect(
+      assetOf('С фото и описанием'),
+      'assets/icons/items/item_photo_text_light.png',
+    );
   });
 
   testWidgets(

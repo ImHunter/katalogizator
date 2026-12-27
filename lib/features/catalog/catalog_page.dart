@@ -135,8 +135,8 @@ class _CatalogPageState extends State<CatalogPage> {
           title: Row(
             children: <Widget>[
               if (scoped != null) ...<Widget>[
-                Icon(
-                  entityKindIcon(scoped.kind),
+                EntityKindIcon(
+                  scoped.kind,
                   key: const ValueKey<String>('catalog-scope-icon'),
                 ),
                 const SizedBox(width: 8),

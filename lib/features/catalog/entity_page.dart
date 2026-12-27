@@ -359,8 +359,8 @@ class _EntityPageState extends State<EntityPage> {
         nfcActive: true,
         title: Row(
           children: <Widget>[
-            Icon(
-              entityKindIcon(entity.kind),
+            EntityKindIcon(
+              entity.kind,
               key: const ValueKey<String>('entity-kind-icon'),
             ),
             const SizedBox(width: 8),

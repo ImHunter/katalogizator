@@ -24,6 +24,9 @@ release, `tool/release.ps1` moves them into the version section and updates the
   marker file. Old copies without it are not imported.
 - The journal stores size, URI, tags, NFC tags, duration and versions; records from
   the previous format are read without loss.
+- Items have new pictograms: the catalog shows whether an item has photos and a
+  description, and the item card uses its own outline pictogram instead of the
+  previous icon.
 
 ## [1.3.0+6] - 2026-12-27
 
