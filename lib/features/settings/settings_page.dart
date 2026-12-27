@@ -6,6 +6,7 @@ import '../../core/base_screen.dart';
 import '../../core/legal.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../core/storage/app_storage.dart';
+import '../../data/backup/backup_files.dart';
 import '../../data/backup/backup_store.dart';
 import '../../data/catalog_store.dart';
 import '../../data/db/catalog_persistence.dart';
@@ -93,7 +94,13 @@ class SettingsPage extends StatelessWidget {
         return;
       }
     }
-    await runBackupExport(context, controller, saveAs: saveAs);
+    await runBackupExport(
+      context,
+      controller,
+      saveAs: saveAs,
+      onImport: (BuildContext context, BackupFileEntry entry) =>
+          importBackupEntry(context, controller, entry),
+    );
   }
 
   Future<void> _importBackup(BuildContext context) {
@@ -128,6 +135,8 @@ class SettingsPage extends StatelessWidget {
         builder: (_) => BackupExportResultsScreen(
           controller: controller,
           record: record,
+          onImport: (BuildContext context, BackupFileEntry entry) =>
+              importBackupEntry(context, controller, entry),
         ),
       ),
     );
@@ -137,7 +146,11 @@ class SettingsPage extends StatelessWidget {
     final BackupController controller = context.read<BackupController>();
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => BackupJournalScreen(controller: controller),
+        builder: (_) => BackupJournalScreen(
+          controller: controller,
+          onImport: (BuildContext context, BackupFileEntry entry) =>
+              importBackupEntry(context, controller, entry),
+        ),
       ),
     );
   }

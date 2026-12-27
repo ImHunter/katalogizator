@@ -463,6 +463,40 @@ void main() {
     expect(find.text(older.fileName), findsOneWidget);
   });
 
+  testWidgets('из журнала можно перейти к импорту выбранного файла', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    final ExportRecord newest = _record();
+    final ExportRecord older = _record(
+      fileName: 'antresol-2026-12-26_2110.asl',
+    );
+    env.backup.lastExportOverride = newest;
+    env.backup.journalOverride = <ExportRecord>[newest, older];
+    env.backup.resolvedLastEntry = _entry;
+    env.backup.pickedCatalog = _archive(anchors: 1);
+    env.backup.notifyListeners();
+    await _scrollToBackup(tester, 'backup-export');
+    await tester.tap(find.byKey(const ValueKey<String>('backup-export-menu')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Export journal'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(older.fileName));
+    await tester.pumpAndSettle();
+    await _scrollToResults(tester, 'backup-results-import');
+    expect(find.text('Import from this file'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('backup-results-import')));
+    await tester.pumpAndSettle();
+    expect(find.text('Import confirmation'), findsOneWidget);
+  });
+
   testWidgets('пустой каталог предупреждает перед экспортом', (
     WidgetTester tester,
   ) async {

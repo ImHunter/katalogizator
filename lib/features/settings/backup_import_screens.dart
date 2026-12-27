@@ -16,6 +16,53 @@ import 'backup_formatting.dart';
 import 'backup_ui.dart';
 import 'backup_widgets.dart';
 
+/// Проверяет архив и открывает подтверждение импорта.
+Future<void> importBackupEntry(
+  BuildContext context,
+  BackupController controller,
+  BackupFileEntry entry,
+) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final BackupCatalog? catalog;
+  try {
+    catalog = await runBackupTaskWithProgress<BackupCatalog>(
+      context,
+      l10n.backupImportInspecting,
+      () => controller.inspectArchive(entry),
+    );
+  } on BackupException catch (error) {
+    if (context.mounted) {
+      await showBackupErrorDialog(
+        context,
+        title: l10n.backupImportFailedTitle,
+        kind: error.kind,
+      );
+    }
+    return;
+  } on Object {
+    if (context.mounted) {
+      await showBackupErrorDialog(
+        context,
+        title: l10n.backupImportFailedTitle,
+        kind: BackupErrorKind.unknown,
+      );
+    }
+    return;
+  }
+  if (catalog == null || !context.mounted) {
+    return;
+  }
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(
+      builder: (_) => BackupImportConfirmationScreen(
+        controller: controller,
+        catalog: catalog!,
+      ),
+    ),
+  );
+  await controller.discardPendingImport();
+}
+
 /// Экран выбора источника импорта: последний экспорт, другой файл, недавние.
 class BackupImportSourceScreen extends StatefulWidget {
   const BackupImportSourceScreen({super.key, required this.controller});
@@ -75,45 +122,7 @@ class _BackupImportSourceScreenState extends State<BackupImportSourceScreen> {
   }
 
   Future<void> _importEntry(BackupFileEntry entry) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final BackupCatalog? catalog;
-    try {
-      catalog = await runBackupTaskWithProgress<BackupCatalog>(
-        context,
-        l10n.backupImportInspecting,
-        () => widget.controller.inspectArchive(entry),
-      );
-    } on BackupException catch (error) {
-      if (mounted) {
-        await showBackupErrorDialog(
-          context,
-          title: l10n.backupImportFailedTitle,
-          kind: error.kind,
-        );
-      }
-      return;
-    } on Object {
-      if (mounted) {
-        await showBackupErrorDialog(
-          context,
-          title: l10n.backupImportFailedTitle,
-          kind: BackupErrorKind.unknown,
-        );
-      }
-      return;
-    }
-    if (catalog == null || !mounted) {
-      return;
-    }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => BackupImportConfirmationScreen(
-          controller: widget.controller,
-          catalog: catalog!,
-        ),
-      ),
-    );
-    await widget.controller.discardPendingImport();
+    await importBackupEntry(context, widget.controller, entry);
     if (mounted) {
       await _load();
     }
@@ -155,6 +164,12 @@ class _BackupImportSourceScreenState extends State<BackupImportSourceScreen> {
         builder: (_) => BackupExportResultsScreen(
           controller: widget.controller,
           record: record,
+          onImport: (BuildContext context, BackupFileEntry entry) async {
+            await importBackupEntry(context, widget.controller, entry);
+            if (mounted) {
+              await _load();
+            }
+          },
         ),
       ),
     );

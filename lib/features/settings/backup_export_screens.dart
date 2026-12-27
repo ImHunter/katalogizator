@@ -9,6 +9,9 @@ import 'backup_controller.dart';
 import 'backup_formatting.dart';
 import 'backup_widgets.dart';
 
+typedef BackupImportHandler =
+    Future<void> Function(BuildContext context, BackupFileEntry entry);
+
 /// Экран результатов одного экспорта.
 class BackupExportResultsScreen extends StatelessWidget {
   const BackupExportResultsScreen({
@@ -16,11 +19,13 @@ class BackupExportResultsScreen extends StatelessWidget {
     required this.controller,
     required this.record,
     this.folderFallback = false,
+    this.onImport,
   });
 
   final BackupController controller;
   final ExportRecord record;
   final bool folderFallback;
+  final BackupImportHandler? onImport;
 
   Future<void> _share(BuildContext context) async {
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -62,8 +67,8 @@ class BackupExportResultsScreen extends StatelessWidget {
         ) {
           final bool loading =
               snapshot.connectionState != ConnectionState.done;
-          final bool fileExists =
-              !loading && snapshot.data != null;
+          final BackupFileEntry? entry = snapshot.data;
+          final bool fileExists = !loading && entry != null;
           final String? size = formatBackupFileSize(
             context,
             l10n,
@@ -159,6 +164,19 @@ class BackupExportResultsScreen extends StatelessWidget {
                   text: l10n.backupSkippedPhotosWarning(record.skippedPhotos),
                 ),
               ],
+              if (onImport != null) ...<Widget>[
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const ValueKey<String>('backup-results-import'),
+                    onPressed: fileExists
+                        ? () => onImport!(context, entry)
+                        : null,
+                    child: Text(l10n.backupImportFromThisFile),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               Row(
                 children: <Widget>[
@@ -196,6 +214,7 @@ class BackupExportResultsScreen extends StatelessWidget {
                     MaterialPageRoute<void>(
                       builder: (_) => BackupJournalScreen(
                         controller: controller,
+                        onImport: onImport,
                       ),
                     ),
                   ),
@@ -213,9 +232,14 @@ class BackupExportResultsScreen extends StatelessWidget {
 
 /// Экран всего журнала экспортов (последние 20 успешных записей).
 class BackupJournalScreen extends StatelessWidget {
-  const BackupJournalScreen({super.key, required this.controller});
+  const BackupJournalScreen({
+    super.key,
+    required this.controller,
+    this.onImport,
+  });
 
   final BackupController controller;
+  final BackupImportHandler? onImport;
 
   @override
   Widget build(BuildContext context) {
@@ -261,6 +285,7 @@ class BackupJournalScreen extends StatelessWidget {
                       builder: (_) => BackupExportResultsScreen(
                         controller: controller,
                         record: entry,
+                        onImport: onImport,
                       ),
                     ),
                   ),

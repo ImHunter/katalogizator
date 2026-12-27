@@ -12,6 +12,7 @@ release, `tool/release.ps1` moves them into the version section and updates the
   "Save as…" are available in the "Export data" menu.
 - A last-export card in Settings: location, size, contents, warnings, and links to
   full results and the export journal.
+- From the details of a journal entry you can immediately import that file.
 - Import from the last export, another file or recent copies; confirmation with a
   "now / in file" table and an optional safety copy (off by default).
 - Settings now has a full catalog clear: entities, tags and database photos are deleted;

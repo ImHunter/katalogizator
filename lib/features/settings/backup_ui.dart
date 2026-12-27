@@ -76,6 +76,7 @@ Future<void> runBackupExport(
   BuildContext context,
   BackupController controller, {
   bool saveAs = false,
+  BackupImportHandler? onImport,
 }) async {
   final BackupExportResult? result = await showDialog<BackupExportResult>(
     context: context,
@@ -94,6 +95,7 @@ Future<void> runBackupExport(
         controller: controller,
         record: result.record,
         folderFallback: result.folderFallback,
+        onImport: onImport,
       ),
     ),
   );
