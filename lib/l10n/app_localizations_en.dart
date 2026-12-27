@@ -604,7 +604,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupImportTitle => 'Import data';
 
   @override
-  String get backupImportSubtitle => 'Replace the current data from an archive';
+  String get backupImportSubtitle =>
+      'Replace the current data from an .asl file';
 
   @override
   String get backupExportPreparing => 'Preparing archive…';
@@ -758,8 +759,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupFolderChooseTitle => 'Backup folder';
 
   @override
-  String get backupFolderChoosePrompt =>
-      'Choose or create the Documents/Entresol folder. Backup files (.asl) will be saved there.';
+  String get backupFolderChoosePrompt => 'Choose a folder for backups.';
 
   @override
   String get backupFolderChooseAction => 'Choose folder';
@@ -851,4 +851,291 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupClearFailed => 'Could not clear the catalog.';
+
+  @override
+  String get backupFolderDefaultSuffix => ' (default)';
+
+  @override
+  String get backupLastExportTitle => 'Last export';
+
+  @override
+  String get backupLastExportNone => 'No backups yet. Create the first one.';
+
+  @override
+  String get backupDetails => 'Details';
+
+  @override
+  String get backupShare => 'Share';
+
+  @override
+  String get backupDone => 'Done';
+
+  @override
+  String get backupBack => 'Back';
+
+  @override
+  String get backupContinue => 'Continue';
+
+  @override
+  String get backupOr => 'or';
+
+  @override
+  String get backupEmptyExportTitle => 'Catalog is empty';
+
+  @override
+  String get backupEmptyExportBody =>
+      'The backup will be empty: there is no data to save.';
+
+  @override
+  String backupExportToFolder(String folder) {
+    return 'To folder $folder';
+  }
+
+  @override
+  String get backupFolderReset => 'Reset';
+
+  @override
+  String get backupFolderResetDone => 'Default folder selected';
+
+  @override
+  String get backupResultsDone => 'Export completed';
+
+  @override
+  String get backupFileField => 'File';
+
+  @override
+  String get backupLocationField => 'Location';
+
+  @override
+  String get backupSizeField => 'Size';
+
+  @override
+  String get backupVersionField => 'Version';
+
+  @override
+  String get backupWhatsIncluded => 'What\'s in the file';
+
+  @override
+  String backupVersionValue(String appName, String version, int format) {
+    return '$appName $version, format $format';
+  }
+
+  @override
+  String get backupPrivacyNote =>
+      'The .asl file is not encrypted: other apps can read it.';
+
+  @override
+  String get backupJournalTitle => 'Export journal';
+
+  @override
+  String get backupJournalOpen => 'Full journal';
+
+  @override
+  String get backupJournalEmpty => 'The journal is empty';
+
+  @override
+  String backupArchiveCreated(String date) {
+    return 'Backup from $date';
+  }
+
+  @override
+  String get backupFileFound => 'File found';
+
+  @override
+  String get backupTimeJustNow => 'just now';
+
+  @override
+  String backupTimeMinutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes ago',
+      one: '1 minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupTimeHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours ago',
+      one: '1 hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupTimeDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupAnchorsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'anchors',
+      one: 'anchor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupBoxesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'boxes',
+      one: 'box',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupItemsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'items',
+      one: 'item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupPhotosLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'photos',
+      one: 'photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupTagsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'tags',
+      one: 'tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupNfcLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'NFC tags',
+      one: 'NFC tag',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCategoryAnchors => 'Anchors';
+
+  @override
+  String get backupCategoryBoxes => 'Boxes';
+
+  @override
+  String get backupCategoryItems => 'Items';
+
+  @override
+  String get backupCategoryPhotos => 'Photos';
+
+  @override
+  String backupStaleSinceChanged(int count, String signed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Changed since then: $signed items',
+      one: 'Changed since then: $signed item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupSkippedPhotosWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos were not included: files are unavailable',
+      one: '1 photo was not included: files are unavailable',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupErrorMarkerMissing =>
+      'The archive does not contain the backup marker file.';
+
+  @override
+  String get backupErrorFileMissing =>
+      'The file was not found: it may have been moved or deleted.';
+
+  @override
+  String get backupFolderFallbackNotice =>
+      'The selected folder is unavailable. The copy was saved to Documents/antresol.';
+
+  @override
+  String get backupImportSourcePrompt =>
+      'Where should the data come from? The current catalog will be replaced.';
+
+  @override
+  String get backupImportFromThisFile => 'Import from this file';
+
+  @override
+  String get backupImportOtherFile => 'Choose another file…';
+
+  @override
+  String get backupImportOtherFileSubtitle =>
+      'Opens the Documents/antresol folder';
+
+  @override
+  String get backupRecentCopies => 'Recent copies';
+
+  @override
+  String get backupImportConfirmPageTitle => 'Import confirmation';
+
+  @override
+  String get backupImportTableNow => 'Now';
+
+  @override
+  String get backupImportTableFile => 'In the file';
+
+  @override
+  String get backupImportReplaceWarning =>
+      'The current data will be replaced completely. Import cannot be undone.';
+
+  @override
+  String get backupImportSafety => 'Save current data first';
+
+  @override
+  String get backupImportSafetySubtitle =>
+      'Save the current catalog to a new backup before importing';
+
+  @override
+  String get backupImportStart => 'Import';
+
+  @override
+  String get backupImportSafetyFailed =>
+      'Could not save the current data. Import cancelled.';
+
+  @override
+  String get backupImportSafetyProgress => 'Saving current data…';
+
+  @override
+  String get backupToCatalog => 'To catalog';
 }

@@ -20,10 +20,23 @@ const BackupFolder _folder = BackupFolder(
   folder: 'Documents/Entresol',
 );
 
+const BackupFolder _defaultFolder = BackupFolder(
+  locationKind: BackupLocationKind.internalStorage,
+  folder: 'Documents/antresol',
+  isDefault: true,
+);
+
 const SavedBackupFile _savedFile = SavedBackupFile(
   fileName: 'backup.asl',
   locationKind: BackupLocationKind.internalStorage,
   folder: 'Documents/Entresol',
+);
+
+const SavedBackupFile _savedDefaultFile = SavedBackupFile(
+  fileName: 'antresol-2026-12-19_1830.asl',
+  locationKind: BackupLocationKind.internalStorage,
+  folder: 'Documents/antresol',
+  uri: 'content://media/external/file/1',
 );
 
 void main() {
@@ -68,6 +81,7 @@ void main() {
       store: store ?? CatalogStore(),
       files: files,
       backupStore: BackupStore(settings),
+      appVersion: '1.3.0',
       temporaryDirectory: () async => tempDir,
       now: now ?? () => DateTime(2026, 12, 19, 18, 30),
     );
@@ -105,14 +119,18 @@ void main() {
       expect(files.saveToFolderCalls, 1);
       expect(files.saveAsCalls, 0);
       expect(offeredPaths, hasLength(1));
-      expect(offeredPaths.single, endsWith('entresol-2026-12-19_1830.asl'));
+      expect(offeredPaths.single, endsWith('antresol-2026-12-19_1830.asl'));
       expect(offeredPaths.single, contains('entresol-backup'));
-      expect(suggestedName, 'entresol-2026-12-19_1830.asl');
+      expect(suggestedName, 'antresol-2026-12-19_1830.asl');
       expect(savedFolder, _folder);
       expect(controller.backupFolder, _folder);
-      expect(result.saved.fileName, 'my-backup.asl');
-      expect(result.anchorCount, 1);
-      expect(result.photoCount, 0);
+      expect(result.record.fileName, 'my-backup.asl');
+      expect(result.record.anchorCount, 1);
+      expect(result.record.photoCount, 0);
+      expect(result.record.tagCount, 0);
+      expect(result.record.nfcCount, 1);
+      expect(result.record.appVersion, '1.3.0');
+      expect(result.record.formatVersion, kBackupFormatVersion);
       expect(File(offeredPaths.single).existsSync(), isFalse);
       expect(controller.lastExport, isNotNull);
       expect(controller.lastExport!.fileName, 'my-backup.asl');
@@ -141,7 +159,7 @@ void main() {
 
     expect(files.pickFolderCalls, 1);
     expect(files.saveToFolderCalls, 1);
-    expect(result.saved.fileName, 'backup.asl');
+    expect(result.record.fileName, 'backup.asl');
   });
 
   test('экспорт через «Сохранить как» использует системный диалог', () async {
@@ -155,7 +173,7 @@ void main() {
     expect(files.pickFolderCalls, 0);
     expect(controller.backupFolder, isNull);
     expect(controller.lastExport?.fileName, 'backup.asl');
-    expect(result.saved.fileName, 'backup.asl');
+    expect(result.record.fileName, 'backup.asl');
   });
 
   test('отмена выбора папки отменяет экспорт', () async {
@@ -344,7 +362,69 @@ void main() {
   test('имя архива без минут с ведущим нулём', () {
     expect(
       backupFileName(DateTime(2026, 1, 2, 3, 4)),
-      'entresol-2026-01-02_0304.asl',
+      'antresol-2026-01-02_0304.asl',
     );
+  });
+
+  test('на Android 10+ экспорт сам пишет в папку по умолчанию', () async {
+    files.defaultFolderValue = _defaultFolder;
+    files.savedDefault = _savedDefaultFile;
+    final CatalogStore store = CatalogStore();
+    store.addAnchor(name: 'Якорь');
+    final BackupController controller = buildController(store: store);
+    await controller.load();
+
+    final BackupExportResult result = await controller.export();
+
+    expect(files.pickFolderCalls, 0);
+    expect(files.saveToFolderCalls, 0);
+    expect(files.saveToDefaultCalls, 1);
+    expect(controller.usesDefaultFolder, isTrue);
+    expect(result.record.folder, 'Documents/antresol');
+    expect(result.record.uri, 'content://media/external/file/1');
+    expect(result.folderFallback, isFalse);
+  });
+
+  test('недоступная выбранная папка откатывает экспорт в папку по умолчанию', () async {
+    files.defaultFolderValue = _defaultFolder;
+    files.pickedFolder = _folder;
+    files.onSaveToFolder = (String path, String name, BackupFolder folder) {
+      throw const BackupException(BackupErrorKind.folderUnavailable);
+    };
+    files.savedDefault = _savedDefaultFile;
+    final BackupController controller = buildController();
+    await controller.load();
+    expect(await controller.pickBackupFolder(), isTrue);
+
+    final BackupExportResult result = await controller.export();
+
+    expect(files.saveToDefaultCalls, 1);
+    expect(controller.chosenFolder, isNull);
+    expect(controller.usesDefaultFolder, isTrue);
+    expect(result.folderFallback, isTrue);
+    expect(result.record.folder, 'Documents/antresol');
+  });
+
+  test('файл последнего экспорта проверяется по URI', () async {
+    files.defaultFolderValue = _defaultFolder;
+    files.savedDefault = _savedDefaultFile;
+    files.onFileInfo = (String uri) async => uri == _savedDefaultFile.uri
+        ? const BackupFileInfo(name: 'antresol.asl', size: 123)
+        : null;
+    final BackupController controller = buildController();
+    await controller.load();
+    final BackupExportResult result = await controller.export();
+
+    final BackupFileEntry? entry = await controller.resolveExportEntry(
+      result.record,
+    );
+
+    expect(entry, isNotNull);
+    expect(entry!.uri, _savedDefaultFile.uri);
+    expect(entry.name, 'antresol.asl');
+    expect(entry.size, 123);
+
+    await controller.shareExport(result.record);
+    expect(files.shareCalls, 1);
   });
 }

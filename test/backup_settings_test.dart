@@ -23,11 +23,48 @@ import 'package:katalogizator/l10n/app_localizations.dart';
 import 'support/fake_backup_files.dart';
 import 'support/fake_nfc_scanner.dart';
 
-const BackupFolder _folder = BackupFolder(
-  uri: 'content://backup/tree/Documents%2FEntresol',
+const BackupFolder _defaultFolder = BackupFolder(
   locationKind: BackupLocationKind.internalStorage,
-  folder: 'Documents/Entresol',
+  folder: 'Documents/antresol',
+  isDefault: true,
 );
+
+const BackupFolder _customFolder = BackupFolder(
+  uri: 'content://backup/tree/Documents%2FCustom',
+  locationKind: BackupLocationKind.internalStorage,
+  folder: 'Documents/Custom',
+);
+
+const BackupFileEntry _entry = BackupFileEntry(
+  uri: 'content://media/external/file/42',
+  name: 'antresol-2026-12-27_1520.asl',
+  size: 19300000,
+);
+
+ExportRecord _record({
+  String fileName = 'antresol-2026-12-27_1520.asl',
+  int itemCount = 0,
+  int skippedPhotos = 0,
+}) {
+  return ExportRecord(
+    exportedAt: DateTime(2026, 12, 27, 15, 20),
+    fileName: fileName,
+    locationKind: BackupLocationKind.internalStorage,
+    folder: 'Documents/antresol',
+    anchorCount: 1,
+    boxCount: 2,
+    itemCount: itemCount,
+    photoCount: 3,
+    skippedPhotos: skippedPhotos,
+    fileSize: 19300000,
+    uri: 'content://media/external/file/42',
+    tagCount: 4,
+    nfcCount: 5,
+    durationMs: 1200,
+    appVersion: '1.3.0',
+    formatVersion: kBackupFormatVersion,
+  );
+}
 
 class _FakeBackupController extends BackupController {
   _FakeBackupController({required super.store})
@@ -35,17 +72,24 @@ class _FakeBackupController extends BackupController {
         service: CatalogBackupService(dataRoot: Directory.systemTemp.path),
         files: FakeBackupFileGateway(),
         backupStore: BackupStore(MemorySettingsStorage()),
+        appVersion: '1.3.0',
       );
 
   BackupExportResult? exportResult;
   BackupException? exportError;
   BackupCatalog? pickedCatalog;
   BackupException? pickError;
+  BackupFileEntry? pickedArchive;
+  BackupException? pickArchiveError;
   BackupImportResult? importResult;
   BackupException? importError;
   List<BackupFileEntry> entries = <BackupFileEntry>[];
   ExportRecord? lastExportOverride;
-  BackupFolder? folderOverride = _folder;
+  List<ExportRecord>? journalOverride;
+  BackupFileEntry? resolvedLastEntry;
+  BackupFolder? folderOverride = _defaultFolder;
+  bool canResetOverride = false;
+  int exportCalls = 0;
   int applyCalls = 0;
   PhotoStorageMode? appliedMode;
 
@@ -53,13 +97,41 @@ class _FakeBackupController extends BackupController {
   BackupFolder? get backupFolder => folderOverride;
 
   @override
+  bool get usesDefaultFolder => folderOverride?.isDefault == true;
+
+  @override
+  bool get canResetFolder => canResetOverride;
+
+  @override
   ExportRecord? get lastExport => lastExportOverride ?? super.lastExport;
 
   @override
+  List<ExportRecord> get journal => journalOverride ?? super.journal;
+
+  @override
+  Future<BackupFileEntry?> resolveExportEntry(ExportRecord record) async =>
+      resolvedLastEntry;
+
+  @override
   Future<bool> pickBackupFolder() async {
-    folderOverride = _folder;
+    folderOverride = _customFolder;
     notifyListeners();
     return true;
+  }
+
+  @override
+  Future<void> resetBackupFolder() async {
+    folderOverride = _defaultFolder;
+    notifyListeners();
+  }
+
+  @override
+  Future<BackupFileEntry?> pickArchiveFile() async {
+    final BackupException? error = pickArchiveError;
+    if (error != null) {
+      throw error;
+    }
+    return pickedArchive;
   }
 
   @override
@@ -67,6 +139,7 @@ class _FakeBackupController extends BackupController {
     bool saveAs = false,
     void Function(BackupExportProgress progress)? onProgress,
   }) async {
+    exportCalls++;
     final BackupException? error = exportError;
     if (error != null) {
       throw error;
@@ -76,17 +149,19 @@ class _FakeBackupController extends BackupController {
       throw const BackupException(BackupErrorKind.writeFailed);
     }
     onProgress?.call(
-      BackupExportProgress(done: result.photoCount, total: result.photoCount),
+      BackupExportProgress(
+        done: result.record.photoCount,
+        total: result.record.photoCount,
+      ),
     );
+    lastExportOverride = result.record;
+    notifyListeners();
     return result;
   }
 
   @override
   Future<List<BackupFileEntry>> listArchives(BackupFolder folder) async =>
       entries;
-
-  @override
-  Future<BackupFolder?> pickFolderForImport() async => null;
 
   @override
   Future<BackupCatalog> inspectArchive(BackupFileEntry entry) async {
@@ -164,7 +239,8 @@ BackupCatalog _archive({
       ),
   ];
   return BackupCatalog(
-    archivePath: 'archive.zip',
+    archivePath: 'archive.asl',
+    exportedAt: moment,
     anchors: anchorList,
     boxes: <BackupBox>[
       for (int i = 0; i < boxes; i++)
@@ -235,6 +311,15 @@ Future<void> _scrollToBackup(WidgetTester tester, String key) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _scrollToResults(WidgetTester tester, String key) async {
+  await tester.dragUntilVisible(
+    find.byKey(ValueKey<String>(key)),
+    find.byKey(const ValueKey<String>('backup-results')),
+    const Offset(0, -300),
+  );
+  await tester.pumpAndSettle();
+}
+
 Future<
   ({AppSettings settings, CatalogStore store, _FakeBackupController backup})
 >
@@ -250,17 +335,17 @@ _pumpSettings(WidgetTester tester) async {
   return (settings: settings, store: store, backup: backup);
 }
 
-const BackupFileEntry _entry = BackupFileEntry(
-  uri: 'content://backup/tree/1/document/2',
-  name: 'entresol-2026-12-19_1830.asl',
-);
-
 void main() {
   testWidgets('в настройках есть раздел «Резервная копия»', (
     WidgetTester tester,
   ) async {
     await _pumpSettings(tester);
 
+    await _scrollToBackup(tester, 'backup-no-exports');
+    expect(
+      find.text('No backups yet. Create the first one.'),
+      findsOneWidget,
+    );
     await _scrollToBackup(tester, 'backup-export');
     expect(find.text('Backup', skipOffstage: false), findsOneWidget);
     expect(find.text('Export data'), findsOneWidget);
@@ -270,11 +355,10 @@ void main() {
     expect(find.text('Import data'), findsOneWidget);
 
     await _scrollToBackup(tester, 'backup-clear');
-
     expect(find.text('Clear catalog'), findsOneWidget);
   });
 
-  testWidgets('пункт экспорта показывает последний экспорт', (
+  testWidgets('карточка последнего экспорта показывает подробности', (
     WidgetTester tester,
   ) async {
     final ({
@@ -283,34 +367,71 @@ void main() {
       _FakeBackupController backup,
     })
     env = await _pumpSettings(tester);
-    await _scrollToBackup(tester, 'backup-export');
+    env.backup.lastExportOverride = _record(itemCount: 1);
+    env.backup.resolvedLastEntry = _entry;
+    env.backup.notifyListeners();
+    await _scrollToBackup(tester, 'backup-last-export-details');
+
+    expect(find.text('Last export'), findsOneWidget);
+    expect(find.text(_record().fileName), findsOneWidget);
+    expect(find.textContaining('Changed since then: -1 item'), findsOneWidget);
     expect(
-      find.text('Save data and photos to an archive'),
+      find.byKey(const ValueKey<String>('backup-last-export-details')),
       findsOneWidget,
     );
-
-    env.backup.lastExportOverride = ExportRecord(
-      exportedAt: DateTime(2026, 12, 27, 15, 20),
-      fileName: 'entresol-2026-12-27_1520.asl',
-      locationKind: BackupLocationKind.internalStorage,
-      folder: 'Documents/Entresol',
-      anchorCount: 1,
-      boxCount: 2,
-      itemCount: 3,
-      photoCount: 4,
-      skippedPhotos: 0,
+    expect(
+      tester
+          .widget<TextButton>(
+            find.byKey(const ValueKey<String>('backup-last-export-share')),
+          )
+          .onPressed,
+      isNotNull,
     );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('backup-last-export-details')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Export results'), findsOneWidget);
+    expect(find.text('Export completed'), findsOneWidget);
+    expect(find.text('File'), findsOneWidget);
+    expect(find.text('File: ${_record().fileName}'), findsNothing);
+    await _scrollToResults(tester, 'backup-results-done');
+    await tester.tap(find.byKey(const ValueKey<String>('backup-results-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Export results'), findsNothing);
+  });
+
+  testWidgets('карточка сообщает, если файл последнего экспорта пропал', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    env.backup.lastExportOverride = _record();
+    env.backup.resolvedLastEntry = null;
     env.backup.notifyListeners();
+    await _scrollToBackup(tester, 'backup-last-export-share');
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Last export:'), findsOneWidget);
     expect(
-      find.textContaining('entresol-2026-12-27_1520.asl'),
+      find.text('The file was not found: it may have been moved or deleted.'),
       findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<TextButton>(
+            find.byKey(const ValueKey<String>('backup-last-export-share')),
+          )
+          .onPressed,
+      isNull,
     );
   });
 
-  testWidgets('экспорт показывает итог и закрывается', (
+  testWidgets('с экрана результатов открывается весь журнал', (
     WidgetTester tester,
   ) async {
     final ({
@@ -319,37 +440,79 @@ void main() {
       _FakeBackupController backup,
     })
     env = await _pumpSettings(tester);
-    env.backup.exportResult = const BackupExportResult(
-      saved: SavedBackupFile(
-        fileName: 'entresol-2026-12-19_1830.asl',
-        locationKind: BackupLocationKind.internalStorage,
-        folder: 'Documents/Entresol',
-      ),
-      anchorCount: 1,
-      boxCount: 2,
-      itemCount: 3,
-      photoCount: 4,
-      skippedPhotos: 1,
+    final ExportRecord newest = _record();
+    final ExportRecord older = _record(
+      fileName: 'antresol-2026-12-26_2110.asl',
     );
+    env.backup.lastExportOverride = newest;
+    env.backup.journalOverride = <ExportRecord>[newest, older];
+    env.backup.resolvedLastEntry = _entry;
+    env.backup.notifyListeners();
+    await _scrollToBackup(tester, 'backup-last-export-details');
+    await tester.tap(
+      find.byKey(const ValueKey<String>('backup-last-export-details')),
+    );
+    await tester.pumpAndSettle();
+    await _scrollToResults(tester, 'backup-results-journal');
+    await tester.tap(find.byKey(const ValueKey<String>('backup-results-journal')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Export journal'), findsOneWidget);
+    expect(find.text(newest.fileName), findsOneWidget);
+    expect(find.text(older.fileName), findsOneWidget);
+  });
+
+  testWidgets('пустой каталог предупреждает перед экспортом', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
     await _scrollToBackup(tester, 'backup-export');
 
     await tester.tap(find.byKey(const ValueKey<String>('backup-export')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Export results'), findsOneWidget);
-    expect(find.textContaining('Archive ready'), findsOneWidget);
-    expect(find.text('File: entresol-2026-12-19_1830.asl'), findsOneWidget);
-    expect(
-      find.text('Location: Internal storage/Documents/Entresol'),
-      findsOneWidget,
-    );
-    expect(find.text('Photos that could not be included: 1'), findsOneWidget);
-    await tester.tap(find.text('Close'));
+    expect(find.text('Catalog is empty'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Archive ready'), findsNothing);
+    expect(env.backup.exportCalls, 0);
   });
 
-  testWidgets('импорт показывает список .asl, спрашивает подтверждение', (
+  testWidgets('экспорт показывает экран результатов и возвращается', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    env.store.addItem(name: 'Вещь');
+    await tester.pumpAndSettle();
+    env.backup.exportResult = BackupExportResult(record: _record());
+    env.backup.resolvedLastEntry = _entry;
+    await _scrollToBackup(tester, 'backup-export');
+
+    await tester.tap(find.byKey(const ValueKey<String>('backup-export')));
+    await tester.pumpAndSettle();
+
+    expect(env.backup.exportCalls, 1);
+    expect(find.text('Export results'), findsOneWidget);
+    expect(find.text('Export completed'), findsOneWidget);
+    expect(find.text(_record().fileName), findsOneWidget);
+
+    await _scrollToResults(tester, 'backup-results-done');
+    await tester.tap(find.byKey(const ValueKey<String>('backup-results-done')));
+    await tester.pumpAndSettle();
+    expect(find.text('Export results'), findsNothing);
+    expect(find.text('Export data'), findsOneWidget);
+  });
+
+  testWidgets('импорт из последнего экспорта проходит подтверждение', (
     WidgetTester tester,
   ) async {
     final ({
@@ -362,7 +525,14 @@ void main() {
     store.addAnchor(name: 'Старый якорь', nfcUid: 'OLD-1');
     store.addBox(name: 'Старая коробка', nfcUid: 'OLD-2');
     store.addItem(name: 'Старая вещь');
-    env.backup.entries = <BackupFileEntry>[_entry];
+    env.backup.lastExportOverride = _record(itemCount: 1);
+    env.backup.resolvedLastEntry = _entry;
+    env.backup.entries = <BackupFileEntry>[
+      const BackupFileEntry(
+        uri: 'content://media/external/file/41',
+        name: 'antresol-2026-12-26_2110.asl',
+      ),
+    ];
     env.backup.pickedCatalog = _archive(
       anchors: 2,
       boxes: 3,
@@ -376,48 +546,59 @@ void main() {
       photoCount: 5,
       repairs: 2,
     );
+    await tester.pumpAndSettle();
     await _scrollToBackup(tester, 'backup-import');
 
     await tester.tap(find.byKey(const ValueKey<String>('backup-import')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Choose a backup file'), findsOneWidget);
-    expect(find.text(_entry.name), findsOneWidget);
-    expect(find.text('Another folder…'), findsOneWidget);
-
-    await tester.tap(find.byKey(ValueKey<String>('backup-import-file-${_entry.name}')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Replace data?'), findsOneWidget);
+    expect(find.text('Import data'), findsOneWidget);
     expect(
-      find.text('Current data: anchors 1, boxes 1, items 1, photos 0.'),
+      find.text('Where should the data come from? The current catalog will be replaced.'),
       findsOneWidget,
     );
+    expect(find.text('Last export'), findsOneWidget);
+    expect(find.text('File found'), findsOneWidget);
+    expect(find.text('Import from this file'), findsOneWidget);
+    expect(find.text('Choose another file…'), findsOneWidget);
+    expect(find.text('Recent copies'), findsOneWidget);
+    expect(find.text('antresol-2026-12-26_2110.asl'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('backup-import-from-last')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Import confirmation'), findsOneWidget);
+    expect(find.text('Now'), findsOneWidget);
+    expect(find.text('In the file'), findsOneWidget);
     expect(
-      find.text('Archive: anchors 2, boxes 3, items 4, photos 5.'),
-      findsOneWidget,
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey<String>('backup-import-safety')),
+          )
+          .value,
+      isFalse,
     );
 
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(env.backup.applyCalls, 0);
-
-    await tester.tap(find.byKey(const ValueKey<String>('backup-import')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey<String>('backup-import-file-${_entry.name}')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Replace'));
+    await tester.tap(find.byKey(const ValueKey<String>('backup-import-start')));
     await tester.pumpAndSettle();
 
     expect(env.backup.applyCalls, 1);
     expect(env.backup.appliedMode, PhotoStorageMode.database);
     expect(find.textContaining('Data imported'), findsOneWidget);
     expect(find.text('Fixed references: 2'), findsOneWidget);
-    await tester.tap(find.text('Close'));
+    expect(find.text('To catalog'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('backup-import-to-catalog')),
+    );
     await tester.pumpAndSettle();
+    expect(find.text('Import confirmation'), findsNothing);
+    expect(find.text('Import data'), findsOneWidget);
   });
 
-  testWidgets('отмена «Сохранить как» показывает отмену экспорта', (
+  testWidgets('страховочная копия включается в подтверждении импорта', (
     WidgetTester tester,
   ) async {
     final ({
@@ -426,71 +607,92 @@ void main() {
       _FakeBackupController backup,
     })
     env = await _pumpSettings(tester);
-    env.backup.exportError = const BackupException(
-      BackupErrorKind.saveCancelled,
-    );
-    await _scrollToBackup(tester, 'backup-export');
-
-    await tester.tap(find.byKey(const ValueKey<String>('backup-export')));
+    env.store.addItem(name: 'Старая вещь');
+    env.backup.lastExportOverride = _record(itemCount: 1);
+    env.backup.resolvedLastEntry = _entry;
+    env.backup.pickedCatalog = _archive(anchors: 1);
+    env.backup.exportResult = BackupExportResult(record: _record());
     await tester.pumpAndSettle();
-
-    expect(find.text('Export cancelled'), findsOneWidget);
-    expect(
-      find.text('Saving was cancelled. The file was not saved.'),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('ошибка сохранения показывает ошибку экспорта', (
-    WidgetTester tester,
-  ) async {
-    final ({
-      AppSettings settings,
-      CatalogStore store,
-      _FakeBackupController backup,
-    })
-    env = await _pumpSettings(tester);
-    env.backup.exportError = const BackupException(BackupErrorKind.saveFailed);
-    await _scrollToBackup(tester, 'backup-export');
-
-    await tester.tap(find.byKey(const ValueKey<String>('backup-export')));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Export failed'), findsOneWidget);
-    expect(find.text('Could not save the backup file.'), findsOneWidget);
-    await tester.tap(find.text('Close'));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('битый архив показывает ошибку импорта', (
-    WidgetTester tester,
-  ) async {
-    final ({
-      AppSettings settings,
-      CatalogStore store,
-      _FakeBackupController backup,
-    })
-    env = await _pumpSettings(tester);
-    env.backup.entries = <BackupFileEntry>[_entry];
-    env.backup.pickError = const BackupException(
-      BackupErrorKind.damagedArchive,
-    );
     await _scrollToBackup(tester, 'backup-import');
 
     await tester.tap(find.byKey(const ValueKey<String>('backup-import')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ValueKey<String>('backup-import-file-${_entry.name}')));
+    await tester.tap(
+      find.byKey(const ValueKey<String>('backup-import-from-last')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('backup-import-safety')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('backup-import-start')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Import failed'), findsOneWidget);
+    expect(env.backup.exportCalls, 1);
+    expect(env.backup.applyCalls, 1);
+    expect(find.textContaining('Data imported'), findsOneWidget);
+  });
+
+  testWidgets('сбой страховочной копии отменяет импорт', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    env.store.addItem(name: 'Старая вещь');
+    env.backup.lastExportOverride = _record(itemCount: 1);
+    env.backup.resolvedLastEntry = _entry;
+    env.backup.pickedCatalog = _archive(anchors: 1);
+    env.backup.exportError = const BackupException(
+      BackupErrorKind.saveFailed,
+    );
+    await tester.pumpAndSettle();
+    await _scrollToBackup(tester, 'backup-import');
+
+    await tester.tap(find.byKey(const ValueKey<String>('backup-import')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('backup-import-from-last')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('backup-import-safety')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('backup-import-start')));
+    await tester.pumpAndSettle();
+
+    expect(env.backup.applyCalls, 0);
     expect(
-      find.text('The file is not a valid backup file or is damaged.'),
+      find.textContaining('Could not save the current data. Import cancelled.'),
       findsOneWidget,
     );
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('другой файл импортируется через системный выбор', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    env.backup.entries = <BackupFileEntry>[];
+    env.backup.pickedArchive = _entry;
+    env.backup.pickedCatalog = _archive(anchors: 1);
+    await _scrollToBackup(tester, 'backup-import');
+
+    await tester.tap(find.byKey(const ValueKey<String>('backup-import')));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('backup-import-other-file')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Import confirmation'), findsOneWidget);
+    expect(env.backup.exportCalls, 0);
   });
 
   testWidgets('полная очистка каталога удаляет сущности и теги', (
@@ -515,7 +717,10 @@ void main() {
 
     expect(find.text('Clear the catalog?'), findsOneWidget);
     expect(find.textContaining('anchors — 1'), findsOneWidget);
-    expect(find.textContaining('Photo files on disk will remain'), findsOneWidget);
+    expect(
+      find.textContaining('Photo files on disk will remain'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Clear'));
     await tester.pumpAndSettle();
 
@@ -525,5 +730,31 @@ void main() {
     expect(store.tagTypes, isEmpty);
     expect(store.tags, isEmpty);
     expect(find.text('Catalog cleared'), findsOneWidget);
+  });
+
+  testWidgets('выбранную папку можно сбросить на папку по умолчанию', (
+    WidgetTester tester,
+  ) async {
+    final ({
+      AppSettings settings,
+      CatalogStore store,
+      _FakeBackupController backup,
+    })
+    env = await _pumpSettings(tester);
+    env.backup.folderOverride = _customFolder;
+    env.backup.canResetOverride = true;
+    env.backup.notifyListeners();
+    await _scrollToBackup(tester, 'backup-folder');
+
+    await tester.tap(find.byKey(const ValueKey<String>('backup-folder-reset')));
+    await tester.pumpAndSettle();
+
+    expect(env.backup.folderOverride, _defaultFolder);
+    expect(find.text('Default folder selected'), findsOneWidget);
+    await _scrollToBackup(tester, 'backup-folder');
+    expect(
+      find.text('Documents/antresol (default)'),
+      findsOneWidget,
+    );
   });
 }

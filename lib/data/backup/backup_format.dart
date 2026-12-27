@@ -17,10 +17,16 @@ const String kBackupFormatName = 'katalogizator-backup';
 /// Расширение файла резервной копии без точки.
 const String kBackupFileExtension = 'asl';
 
-/// Имя файла архива по времени: `entresol-2026-12-19_1830.asl`.
+/// Сигнальный файл внутри архива: без него резервная копия не принимается.
+const String kBackupMarkerFileName = 'antresol-backup.marker';
+
+/// Постоянное содержимое сигнального файла.
+const String kBackupMarkerContent = 'antresol-backup';
+
+/// Имя файла архива по времени: `antresol-2026-12-19_1830.asl`.
 String backupFileName(DateTime moment) {
   String two(int value) => value.toString().padLeft(2, '0');
-  return 'entresol-${moment.year}-${two(moment.month)}-${two(moment.day)}'
+  return 'antresol-${moment.year}-${two(moment.month)}-${two(moment.day)}'
       '_${two(moment.hour)}${two(moment.minute)}.$kBackupFileExtension';
 }
 
@@ -40,6 +46,7 @@ enum BackupErrorKind {
   unsupportedVersion,
   invalidData,
   wrongExtension,
+  markerMissing,
   photoMissing,
   photoEncode,
   readFailed,
@@ -47,6 +54,7 @@ enum BackupErrorKind {
   saveCancelled,
   saveFailed,
   folderUnavailable,
+  fileMissing,
   unknown,
 }
 
@@ -189,6 +197,7 @@ class BackupTag {
 class BackupCatalog {
   const BackupCatalog({
     required this.archivePath,
+    this.exportedAt,
     required this.anchors,
     required this.boxes,
     required this.items,
@@ -198,6 +207,8 @@ class BackupCatalog {
 
   /// Откуда прочитан каталог; нужен, чтобы затем достать фото из ZIP.
   final String archivePath;
+  /// Когда была создана резервная копия (поле `exportedAt` из `data.json`).
+  final DateTime? exportedAt;
   final List<BackupAnchor> anchors;
   final List<BackupBox> boxes;
   final List<BackupItem> items;
@@ -428,6 +439,7 @@ BackupCatalog decodeBackupCatalog(Object? json, {required String archivePath}) {
 
   return BackupCatalog(
     archivePath: archivePath,
+    exportedAt: _nullableDate(json, 'exportedAt'),
     anchors: anchors,
     boxes: boxes,
     items: items,

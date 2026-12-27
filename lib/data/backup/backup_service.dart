@@ -150,6 +150,11 @@ class CatalogBackupService {
         photoFiles,
         exportedAt: _now(),
       );
+      final ArchiveFile markerEntry = ArchiveFile.string(
+        kBackupMarkerFileName,
+        kBackupMarkerContent,
+      )..lastModTime = _now().toUtc().millisecondsSinceEpoch ~/ 1000;
+      encoder.addArchiveFile(markerEntry);
       final ArchiveFile jsonEntry = ArchiveFile.string(
         'data.json',
         const JsonEncoder.withIndent('  ').convert(payload),
@@ -209,6 +214,24 @@ class CatalogBackupService {
     }
     try {
       final Archive archive = _decodeArchive(input);
+      final ArchiveFile? markerEntry = _findFile(
+        archive,
+        kBackupMarkerFileName,
+      );
+      if (markerEntry == null) {
+        throw const BackupException(BackupErrorKind.markerMissing);
+      }
+      final Uint8List? markerBytes;
+      try {
+        markerBytes = markerEntry.readBytes();
+      } finally {
+        await _closeEntry(markerEntry);
+      }
+      if (markerBytes == null ||
+          utf8.decode(markerBytes, allowMalformed: true).trim() !=
+              kBackupMarkerContent) {
+        throw const BackupException(BackupErrorKind.markerMissing);
+      }
       final ArchiveFile? jsonEntry = _findFile(archive, 'data.json');
       if (jsonEntry == null) {
         throw const BackupException(BackupErrorKind.invalidData);
@@ -294,6 +317,9 @@ class CatalogBackupService {
         for (final ArchiveFile entry in archive.files)
           if (entry.isFile) entry.name: entry,
       };
+      if (!entries.containsKey(kBackupMarkerFileName)) {
+        throw const BackupException(BackupErrorKind.markerMissing);
+      }
 
       Future<Uint8List> readPhoto(BackupPhoto photo) async {
         final ArchiveFile? entry = entries[photo.file];
@@ -521,6 +547,7 @@ class CatalogBackupService {
       }
       if (!committed) {
         _deleteFiles(writtenFiles);
+        _deleteTemporaryPhotos(dataRoot);
       }
     }
   }
@@ -712,6 +739,27 @@ class CatalogBackupService {
       } on Object {
         // Недописанные файлы не должны скрывать исходную ошибку.
       }
+    }
+  }
+
+  /// Убирает временные файлы несостоявшегося импорта из приватной `photos/`.
+  static void _deleteTemporaryPhotos(String dataRoot) {
+    try {
+      final Directory photos = Directory('$dataRoot/photos');
+      if (!photos.existsSync()) {
+        return;
+      }
+      for (final FileSystemEntity entity in photos.listSync()) {
+        if (entity is File && entity.path.toLowerCase().endsWith('.tmp')) {
+          try {
+            entity.deleteSync();
+          } on Object {
+            // Файл мог остаться заблокированным; его уберёт следующий импорт.
+          }
+        }
+      }
+    } on Object {
+      // Каталог недоступен — исходная ошибка импорта важнее.
     }
   }
 }

@@ -283,7 +283,7 @@ void main() {
   test('имя архива содержит дату и время', () {
     expect(
       backupFileName(DateTime(2026, 12, 19, 18, 5)),
-      'entresol-2026-12-19_1805.asl',
+      'antresol-2026-12-19_1805.asl',
     );
   });
 

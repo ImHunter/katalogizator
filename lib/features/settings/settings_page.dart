@@ -12,7 +12,11 @@ import '../../data/db/catalog_persistence.dart';
 import '../../data/photo_converter.dart';
 import '../../l10n/app_localizations.dart';
 import 'backup_controller.dart';
+import 'backup_export_screens.dart';
+import 'backup_formatting.dart';
+import 'backup_import_screens.dart';
 import 'backup_ui.dart';
+import 'backup_widgets.dart';
 import 'privacy_policy_page.dart';
 import 'whats_new_page.dart';
 
@@ -56,6 +60,33 @@ class SettingsPage extends StatelessWidget {
 
   Future<void> _exportBackup(BuildContext context, {bool saveAs = false}) async {
     final BackupController controller = context.read<BackupController>();
+    final CatalogData snapshot = context.read<CatalogStore>().snapshot();
+    if (_isCatalogEmpty(snapshot)) {
+      final bool? proceed = await showDialog<bool>(
+        context: context,
+        builder: (BuildContext dialogContext) {
+          final AppLocalizations dialogL10n =
+              AppLocalizations.of(dialogContext);
+          return AlertDialog(
+            title: Text(dialogL10n.backupEmptyExportTitle),
+            content: Text(dialogL10n.backupEmptyExportBody),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(dialogL10n.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: Text(dialogL10n.backupContinue),
+              ),
+            ],
+          );
+        },
+      );
+      if (proceed != true || !context.mounted) {
+        return;
+      }
+    }
     if (!saveAs) {
       final bool ready = await ensureBackupFolderForExport(context, controller);
       if (!ready || !context.mounted) {
@@ -66,11 +97,58 @@ class SettingsPage extends StatelessWidget {
   }
 
   Future<void> _importBackup(BuildContext context) {
-    return runBackupImport(context, context.read<BackupController>());
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => BackupImportSourceScreen(
+          controller: context.read<BackupController>(),
+        ),
+      ),
+    );
   }
 
   Future<void> _chooseBackupFolder(BuildContext context) async {
     await chooseBackupFolder(context, context.read<BackupController>());
+  }
+
+  Future<void> _resetBackupFolder(BuildContext context) async {
+    final BackupController controller = context.read<BackupController>();
+    await controller.resetBackupFolder();
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).backupFolderResetDone)),
+    );
+  }
+
+  void _openResults(BuildContext context, ExportRecord record) {
+    final BackupController controller = context.read<BackupController>();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => BackupExportResultsScreen(
+          controller: controller,
+          record: record,
+        ),
+      ),
+    );
+  }
+
+  void _openJournal(BuildContext context) {
+    final BackupController controller = context.read<BackupController>();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => BackupJournalScreen(controller: controller),
+      ),
+    );
+  }
+
+  bool _isCatalogEmpty(CatalogData snapshot) {
+    return snapshot.anchors.isEmpty &&
+        snapshot.boxes.isEmpty &&
+        snapshot.items.isEmpty &&
+        snapshot.tagTypes.isEmpty &&
+        snapshot.tags.isEmpty &&
+        snapshot.photoCount == 0;
   }
 
   Future<void> _clearCatalog(BuildContext context) async {
@@ -140,13 +218,7 @@ class SettingsPage extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final ExportRecord? lastExport = backup.lastExport;
     final CatalogData snapshot = store.snapshot();
-    final bool catalogEmpty =
-        snapshot.anchors.isEmpty &&
-        snapshot.boxes.isEmpty &&
-        snapshot.items.isEmpty &&
-        snapshot.tagTypes.isEmpty &&
-        snapshot.tags.isEmpty &&
-        snapshot.photoCount == 0;
+    final bool catalogEmpty = _isCatalogEmpty(snapshot);
 
     return BaseScreen(
       nfcActive: false,
@@ -218,14 +290,42 @@ class SettingsPage extends StatelessWidget {
           ),
           const Divider(height: 32),
           _SectionHeader(title: l10n.backupSection),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: lastExport == null
+                ? BackupCard(
+                    key: const ValueKey<String>('backup-no-exports'),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(
+                          Icons.backup_outlined,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(l10n.backupLastExportNone)),
+                      ],
+                    ),
+                  )
+                : BackupLastExportCard(
+                    key: ValueKey<String>(
+                      'backup-last-export-${lastExport.uri ?? lastExport.fileName}-${lastExport.exportedAt.millisecondsSinceEpoch}',
+                    ),
+                    controller: backup,
+                    record: lastExport,
+                    current: snapshot,
+                    onDetails: () => _openResults(context, lastExport),
+                  ),
+          ),
           ListTile(
             key: const ValueKey<String>('backup-export'),
             leading: const Icon(Icons.upload_file_outlined),
             title: Text(l10n.backupExportTitle),
             subtitle: Text(
-              lastExport == null
+              backup.backupFolder == null
                   ? l10n.backupExportSubtitle
-                  : backupLastExportLabel(context, lastExport),
+                  : l10n.backupExportToFolder(
+                      backupFolderLabel(l10n, backup.backupFolder!),
+                    ),
             ),
             onTap: () => _exportBackup(context),
             trailing: PopupMenuButton<String>(
@@ -233,6 +333,8 @@ class SettingsPage extends StatelessWidget {
               onSelected: (String value) {
                 if (value == 'saveAs') {
                   _exportBackup(context, saveAs: true);
+                } else if (value == 'journal') {
+                  _openJournal(context);
                 }
               },
               itemBuilder: (BuildContext context) => <PopupMenuEntry<String>>[
@@ -240,6 +342,11 @@ class SettingsPage extends StatelessWidget {
                   value: 'saveAs',
                   child: Text(l10n.backupExportSaveAs),
                 ),
+                if (backup.journal.isNotEmpty)
+                  PopupMenuItem<String>(
+                    value: 'journal',
+                    child: Text(l10n.backupJournalTitle),
+                  ),
               ],
             ),
           ),
@@ -250,9 +357,26 @@ class SettingsPage extends StatelessWidget {
             subtitle: Text(
               backup.backupFolder == null
                   ? l10n.backupFolderNotChosen
+                  : backup.usesDefaultFolder
+                  ? '${backupFolderLabel(l10n, backup.backupFolder!)}${l10n.backupFolderDefaultSuffix}'
                   : backupFolderLabel(l10n, backup.backupFolder!),
             ),
-            trailing: Text(l10n.backupFolderChange),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (backup.canResetFolder)
+                  TextButton(
+                    key: const ValueKey<String>('backup-folder-reset'),
+                    onPressed: () => _resetBackupFolder(context),
+                    child: Text(l10n.backupFolderReset),
+                  ),
+                TextButton(
+                  key: const ValueKey<String>('backup-folder-change'),
+                  onPressed: () => _chooseBackupFolder(context),
+                  child: Text(l10n.backupFolderChange),
+                ),
+              ],
+            ),
             onTap: () => _chooseBackupFolder(context),
           ),
           ListTile(

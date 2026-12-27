@@ -18,6 +18,7 @@ class SavedBackupFile {
     required this.locationKind,
     this.folder,
     this.providerName,
+    this.uri,
   });
 
   /// Фактическое имя файла после сохранения.
@@ -30,6 +31,9 @@ class SavedBackupFile {
 
   /// Название стороннего поставщика документов (Google Drive, «Файлы» и т. п.).
   final String? providerName;
+
+  /// URI сохранённого документа; нужен для проверки, импорта и отправки.
+  final String? uri;
 }
 
 /// Разбирает ответ платформенного канала `saveBackup`.
@@ -63,5 +67,6 @@ SavedBackupFile? savedBackupFileFromPlatform(
     locationKind: kind,
     folder: text(info['folder']),
     providerName: text(info['provider']),
+    uri: text(info['uri']),
   );
 }

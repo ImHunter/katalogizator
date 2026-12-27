@@ -8,14 +8,21 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ### Added
 
-- Backups are saved to a chosen folder (on the first export the app suggests
-  "Documents/Entresol"); Settings shows the last export — file and date.
+- One-tap export to `Documents/antresol` on Android 10+; choosing another folder and
+  "Save as…" remain available.
+- A last-export card in Settings: location, size, contents, warnings, and links to
+  full results and the export journal.
+- Import from the last export, another file or recent copies; confirmation with a
+  "now / in file" table and an optional safety copy (off by default).
 - Settings now has a full catalog clear: entities, tags and database photos are deleted;
   photo files on disk remain.
 
 ### Changed
 
-- Import shows only `.asl` files from the selected folder.
+- New files are named `antresol-…`; import accepts only archives with the `.asl`
+  marker file. Old copies without it are not imported.
+- The journal stores size, URI, tags, NFC tags, duration and versions; records from
+  the previous format are read without loss.
 
 ## [1.3.0+6] - 2026-12-27
 

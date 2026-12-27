@@ -20,9 +20,9 @@ Russian version — [docs/user-guide.md](docs/user-guide.md).
   separate files.
 - **Tags** — types and values, assignment to items, filtering.
 - **Search** — by the name and description of items, boxes and anchors, and by tags.
-- **Backup** — export and import of an `.asl` file (ZIP inside); export saves
-  files to a chosen folder (suggests "Documents/Entresol" by default), Settings
-  shows the last export, and import lists only `.asl` files.
+- **Backup** — export and import of an `.asl` file (ZIP inside) with a marker file;
+  on Android 10+ export is one tap to `Documents/antresol`, Settings shows the last
+  export card and journal, and import offers the last copy or another file.
 - **Undo** — an "Undo" snackbar after deletion and quick rebinding.
 - **Appearance** — light and dark themes, languages `ru` and `en`.
 
@@ -34,7 +34,7 @@ Russian version — [docs/user-guide.md](docs/user-guide.md).
 | State | `provider` + `ChangeNotifier` |
 | Localization | `gen-l10n` (ARB → `AppLocalizations`), languages: `en`, `ru` |
 | Storage | SQLite via `drift`; settings — `shared_preferences` or a table in the same database |
-| Backup | `.asl` file (ZIP, `archive`), system folder selection (SAF) and file saving (`ACTION_CREATE_DOCUMENT` as fallback) |
+| Backup | `.asl` file (ZIP, `archive`), MediaStore/SAF for the folder, `ACTION_CREATE_DOCUMENT` as fallback |
 
 ## Structure
 

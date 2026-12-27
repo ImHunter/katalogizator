@@ -610,7 +610,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupImportTitle => 'Импортировать данные';
 
   @override
-  String get backupImportSubtitle => 'Заменить текущие данные из архива';
+  String get backupImportSubtitle => 'Заменить текущие данные из файла .asl';
 
   @override
   String get backupExportPreparing => 'Подготовка архива…';
@@ -766,8 +766,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get backupFolderChooseTitle => 'Папка для резервных копий';
 
   @override
-  String get backupFolderChoosePrompt =>
-      'Выберите или создайте папку Documents/Entresol. В неё будут сохраняться файлы резервных копий .asl.';
+  String get backupFolderChoosePrompt => 'Выберите папку для резервных копий.';
 
   @override
   String get backupFolderChooseAction => 'Выбрать папку';
@@ -858,4 +857,313 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get backupClearFailed => 'Не удалось очистить каталог.';
+
+  @override
+  String get backupFolderDefaultSuffix => ' (по умолчанию)';
+
+  @override
+  String get backupLastExportTitle => 'Последний экспорт';
+
+  @override
+  String get backupLastExportNone => 'Копий ещё не было. Сделайте первую.';
+
+  @override
+  String get backupDetails => 'Подробнее';
+
+  @override
+  String get backupShare => 'Поделиться';
+
+  @override
+  String get backupDone => 'Готово';
+
+  @override
+  String get backupBack => 'Назад';
+
+  @override
+  String get backupContinue => 'Продолжить';
+
+  @override
+  String get backupOr => 'или';
+
+  @override
+  String get backupEmptyExportTitle => 'Каталог пуст';
+
+  @override
+  String get backupEmptyExportBody =>
+      'Копия будет пустой: данных для сохранения нет.';
+
+  @override
+  String backupExportToFolder(String folder) {
+    return 'В папку $folder';
+  }
+
+  @override
+  String get backupFolderReset => 'Сбросить';
+
+  @override
+  String get backupFolderResetDone => 'Выбрана папка по умолчанию';
+
+  @override
+  String get backupResultsDone => 'Экспорт выполнен';
+
+  @override
+  String get backupFileField => 'Файл';
+
+  @override
+  String get backupLocationField => 'Место';
+
+  @override
+  String get backupSizeField => 'Размер';
+
+  @override
+  String get backupVersionField => 'Версия';
+
+  @override
+  String get backupWhatsIncluded => 'Что вошло в файл';
+
+  @override
+  String backupVersionValue(String appName, String version, int format) {
+    return '$appName $version, формат $format';
+  }
+
+  @override
+  String get backupPrivacyNote =>
+      'Файл .asl не зашифрован: его могут прочитать другие приложения.';
+
+  @override
+  String get backupJournalTitle => 'Журнал экспортов';
+
+  @override
+  String get backupJournalOpen => 'Весь журнал';
+
+  @override
+  String get backupJournalEmpty => 'Журнал пока пуст';
+
+  @override
+  String backupArchiveCreated(String date) {
+    return 'Копия от $date';
+  }
+
+  @override
+  String get backupFileFound => 'Файл найден';
+
+  @override
+  String get backupTimeJustNow => 'только что';
+
+  @override
+  String backupTimeMinutesAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count минуты назад',
+      many: '$count минут назад',
+      few: '$count минуты назад',
+      one: '1 минуту назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupTimeHoursAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count часа назад',
+      many: '$count часов назад',
+      few: '$count часа назад',
+      one: '1 час назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupTimeDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count дня назад',
+      many: '$count дней назад',
+      few: '$count дня назад',
+      one: '1 день назад',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupAnchorsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'якоря',
+      many: 'якорей',
+      few: 'якоря',
+      one: 'якорь',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupBoxesLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'коробки',
+      many: 'коробок',
+      few: 'коробки',
+      one: 'коробка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupItemsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'вещи',
+      many: 'вещей',
+      few: 'вещи',
+      one: 'вещь',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupPhotosLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'фото',
+      many: 'фото',
+      few: 'фото',
+      one: 'фото',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupTagsLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'тега',
+      many: 'тегов',
+      few: 'тега',
+      one: 'тег',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupNfcLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'NFC-метки',
+      many: 'NFC-меток',
+      few: 'NFC-метки',
+      one: 'NFC-метка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupCategoryAnchors => 'Якоря';
+
+  @override
+  String get backupCategoryBoxes => 'Коробки';
+
+  @override
+  String get backupCategoryItems => 'Вещи';
+
+  @override
+  String get backupCategoryPhotos => 'Фото';
+
+  @override
+  String backupStaleSinceChanged(int count, String signed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'С тех пор изменено $signed вещи',
+      many: 'С тех пор изменено $signed вещей',
+      few: 'С тех пор изменено $signed вещи',
+      one: 'С тех пор изменена $signed вещь',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String backupSkippedPhotosWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Не вошло $count фото: файлы недоступны',
+      many: 'Не вошло $count фото: файлы недоступны',
+      few: 'Не вошло $count фото: файлы недоступны',
+      one: 'Не вошло $count фото: файлы недоступны',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupErrorMarkerMissing =>
+      'В архиве нет сигнального файла резервной копии.';
+
+  @override
+  String get backupErrorFileMissing =>
+      'Файл не найден: его переместили или удалили.';
+
+  @override
+  String get backupFolderFallbackNotice =>
+      'Выбранная папка недоступна. Копия сохранена в Documents/antresol.';
+
+  @override
+  String get backupImportSourcePrompt =>
+      'Откуда взять данные? Текущий каталог будет заменён.';
+
+  @override
+  String get backupImportFromThisFile => 'Импортировать из этого файла';
+
+  @override
+  String get backupImportOtherFile => 'Выбрать другой файл…';
+
+  @override
+  String get backupImportOtherFileSubtitle =>
+      'Откроется папка Documents/antresol';
+
+  @override
+  String get backupRecentCopies => 'Недавние копии';
+
+  @override
+  String get backupImportConfirmPageTitle => 'Подтверждение импорта';
+
+  @override
+  String get backupImportTableNow => 'Сейчас';
+
+  @override
+  String get backupImportTableFile => 'В файле';
+
+  @override
+  String get backupImportReplaceWarning =>
+      'Текущие данные будут заменены целиком. Отменить импорт нельзя.';
+
+  @override
+  String get backupImportSafety => 'Сначала сохранить текущие данные';
+
+  @override
+  String get backupImportSafetySubtitle =>
+      'Перед импортом сохранить текущий каталог в новую копию';
+
+  @override
+  String get backupImportStart => 'Импортировать';
+
+  @override
+  String get backupImportSafetyFailed =>
+      'Не удалось сохранить текущие данные. Импорт отменён.';
+
+  @override
+  String get backupImportSafetyProgress => 'Сохранение текущих данных…';
+
+  @override
+  String get backupToCatalog => 'К каталогу';
 }

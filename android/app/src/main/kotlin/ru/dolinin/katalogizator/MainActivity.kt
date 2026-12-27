@@ -2,6 +2,8 @@ package ru.dolinin.katalogizator
 
 import android.app.Activity
 import android.app.PendingIntent
+import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -9,11 +11,13 @@ import android.net.Uri
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.os.Build
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.DocumentsContract
+import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
 import io.flutter.embedding.engine.FlutterEngine
@@ -31,10 +35,12 @@ import java.util.Locale
 class MainActivity : FlutterActivity() {
     private val saveBackupRequestCode = 0x5A17
     private val pickFolderRequestCode = 0x5A18
+    private val pickFileRequestCode = 0x5A19
     private var pendingSaveSource: String? = null
     private var pendingSaveSuggestedName: String? = null
     private var pendingSaveResult: MethodChannel.Result? = null
     private var pendingPickFolderResult: MethodChannel.Result? = null
+    private var pendingPickFileResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -56,6 +62,58 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "pickBackupFolder" -> pickBackupFolder(result)
+                    "getDefaultBackupFolder" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            result.success(
+                                mapOf(
+                                    "default" to true,
+                                    "kind" to "internal",
+                                    "folder" to defaultBackupFolderLabel(),
+                                ),
+                            )
+                        } else {
+                            result.success(null)
+                        }
+                    }
+                    "saveBackupToDefault" -> {
+                        val sourcePath = call.argument<String>("sourcePath")
+                        val fileName = call.argument<String>("fileName")
+                        if (sourcePath.isNullOrBlank() || fileName.isNullOrBlank()) {
+                            result.error(
+                                "bad_args",
+                                "sourcePath and fileName are required",
+                                null,
+                            )
+                        } else {
+                            invokeBackground(result, "save_failed") {
+                                saveBackupToDefault(sourcePath, fileName)
+                            }
+                        }
+                    }
+                    "listDefaultBackupFolder" -> {
+                        invokeBackground(result, "read_failed") {
+                            listDefaultBackupFolder()
+                        }
+                    }
+                    "getBackupFileInfo" -> {
+                        val uri = call.argument<String>("uri")
+                        if (uri.isNullOrBlank()) {
+                            result.error("bad_args", "uri is required", null)
+                        } else {
+                            invokeBackground(result, "read_failed") {
+                                backupFileInfo(Uri.parse(uri))
+                            }
+                        }
+                    }
+                    "pickBackupFile" -> pickBackupFile(result)
+                    "shareBackupFile" -> {
+                        val uri = call.argument<String>("uri")
+                        if (uri.isNullOrBlank()) {
+                            result.error("bad_args", "uri is required", null)
+                        } else {
+                            shareBackup(Uri.parse(uri), result)
+                        }
+                    }
                     "listBackupFolder" -> {
                         val treeUri = call.argument<String>("treeUri")
                         if (treeUri.isNullOrBlank()) {
@@ -166,6 +224,10 @@ class MainActivity : FlutterActivity() {
 
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == pickFileRequestCode) {
+            finishPickFile(resultCode, data)
+            return
+        }
         if (requestCode == pickFolderRequestCode) {
             finishPickFolder(resultCode, data)
             return
@@ -241,6 +303,48 @@ class MainActivity : FlutterActivity() {
                 error.message ?: "Could not keep access to the folder.",
                 null,
             )
+        }
+    }
+
+    /// Завершает системный выбор файла резервной копии.
+    private fun finishPickFile(resultCode: Int, data: Intent?) {
+        val result = pendingPickFileResult
+        pendingPickFileResult = null
+        if (result == null) {
+            return
+        }
+        val uri = data?.data
+        if (resultCode != Activity.RESULT_OK || uri == null) {
+            result.success(null)
+            return
+        }
+        val name = queryDisplayName(uri) ?: "backup.asl"
+        result.success(
+            mapOf(
+                "uri" to uri.toString(),
+                "name" to name,
+                "size" to querySize(uri),
+            ),
+        )
+    }
+
+    private fun querySize(uri: Uri): Long? {
+        return try {
+            contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.SIZE),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) {
+                    cursor.getLong(0)
+                } else {
+                    null
+                }
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 
@@ -560,6 +664,10 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        return uniqueBackupName(existing, fileName)
+    }
+
+    private fun uniqueBackupName(existing: Set<String>, fileName: String): String {
         if (!existing.contains(fileName.lowercase(Locale.ROOT))) {
             return fileName
         }
@@ -568,7 +676,7 @@ class MainActivity : FlutterActivity() {
         val extension = if (dot > 0) fileName.substring(dot) else ""
         var counter = 2
         while (true) {
-            val candidate = "$base-$counter$extension"
+            val candidate = "${base}_$counter$extension"
             if (!existing.contains(candidate.lowercase(Locale.ROOT))) {
                 return candidate
             }
@@ -601,6 +709,209 @@ class MainActivity : FlutterActivity() {
             target.outputStream().use { output -> stream.copyTo(output) }
         }
         return target.absolutePath
+    }
+
+    private fun defaultBackupRelativePath(): String =
+        "${Environment.DIRECTORY_DOCUMENTS}/antresol/"
+
+    private fun defaultBackupFolderLabel(): String = "Documents/antresol"
+
+    private fun defaultBackupCollection(): Uri =
+        MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+
+    /// Запись в общую папку Documents/antresol через MediaStore (Android 10+).
+    private fun saveBackupToDefault(
+        sourcePath: String,
+        fileName: String,
+    ): Map<String, Any?> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            throw IOException("The default backup folder requires Android 10 or newer.")
+        }
+        val source = File(sourcePath)
+        if (!source.isFile) {
+            throw IOException("The backup archive was not found.")
+        }
+        val relativePath = defaultBackupRelativePath()
+        val existing = listDefaultBackupFolder()
+            .mapNotNull { it["name"] as? String }
+            .map { it.lowercase(Locale.ROOT) }
+            .toSet()
+        val uniqueName = uniqueBackupName(existing, fileName)
+        val collection = defaultBackupCollection()
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, uniqueName)
+            put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, relativePath)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(collection, values)
+            ?: throw IOException("Could not create the backup file.")
+        try {
+            val output = contentResolver.openOutputStream(uri)
+                ?: throw IOException("Could not open the backup file for writing.")
+            output.use { out ->
+                source.inputStream().use { input -> input.copyTo(out) }
+            }
+            val publish = ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_PENDING, 0)
+            }
+            contentResolver.update(uri, publish, null, null)
+        } catch (error: Exception) {
+            try {
+                contentResolver.delete(uri, null, null)
+            } catch (_: Exception) {
+                // Недописанный файл уже не нужен.
+            }
+            throw error
+        }
+        val savedName = queryDisplayName(uri) ?: uniqueName
+        return savedDocumentInfo(
+            uri,
+            savedName,
+            DocumentLocation("internal", defaultBackupFolderLabel(), null),
+        )
+    }
+
+    private fun listDefaultBackupFolder(): List<Map<String, Any?>> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            return emptyList()
+        }
+        val collection = defaultBackupCollection()
+        val projection = arrayOf(
+            MediaStore.MediaColumns._ID,
+            MediaStore.MediaColumns.DISPLAY_NAME,
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+        )
+        val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} = ?"
+        val args = arrayOf(defaultBackupRelativePath())
+        val result = ArrayList<Map<String, Any?>>()
+        contentResolver.query(
+            collection,
+            projection,
+            selection,
+            args,
+            null,
+        )?.use { cursor ->
+            val idIndex = cursor.getColumnIndex(MediaStore.MediaColumns._ID)
+            val nameIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME)
+            val sizeIndex = cursor.getColumnIndex(MediaStore.MediaColumns.SIZE)
+            val modifiedIndex = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
+            while (cursor.moveToNext()) {
+                if (idIndex < 0 || nameIndex < 0) {
+                    continue
+                }
+                val name = cursor.getString(nameIndex) ?: continue
+                if (!name.lowercase(Locale.ROOT).endsWith(".asl")) {
+                    continue
+                }
+                val id = cursor.getLong(idIndex)
+                val documentUri = ContentUris.withAppendedId(collection, id)
+                val size = if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) {
+                    cursor.getLong(sizeIndex)
+                } else {
+                    null
+                }
+                val modifiedAt = if (
+                    modifiedIndex >= 0 && !cursor.isNull(modifiedIndex)
+                ) {
+                    cursor.getLong(modifiedIndex) * 1000L
+                } else {
+                    null
+                }
+                result.add(
+                    mapOf(
+                        "uri" to documentUri.toString(),
+                        "name" to name,
+                        "size" to size,
+                        "modifiedAt" to modifiedAt,
+                    ),
+                )
+            }
+        }
+        return result
+    }
+
+    private fun backupFileInfo(uri: Uri): Map<String, Any?>? {
+        try {
+            contentResolver.query(
+                uri,
+                arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE),
+                null,
+                null,
+                null,
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val name = if (!cursor.isNull(0)) cursor.getString(0) else null
+                    val size = if (!cursor.isNull(1)) cursor.getLong(1) else null
+                    return mapOf(
+                        "exists" to true,
+                        "name" to name,
+                        "size" to size,
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            // Ниже проверим открытием потока.
+        }
+        return try {
+            contentResolver.openInputStream(uri)?.use {
+                mapOf(
+                    "exists" to true,
+                    "name" to queryDisplayName(uri),
+                    "size" to null,
+                )
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun pickBackupFile(result: MethodChannel.Result) {
+        if (pendingPickFileResult != null) {
+            result.error("already_active", "Another file picker is already open.", null)
+            return
+        }
+        pendingPickFileResult = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val documentsUri = DocumentsContract.buildDocumentUri(
+                    "com.android.externalstorage.documents",
+                    "primary:${defaultBackupFolderLabel()}",
+                )
+                putExtra(DocumentsContract.EXTRA_INITIAL_URI, documentsUri)
+            }
+        }
+        try {
+            startActivityForResult(intent, pickFileRequestCode)
+        } catch (error: Exception) {
+            pendingPickFileResult = null
+            result.error(
+                "read_failed",
+                error.message ?: "Could not open the file picker.",
+                null,
+            )
+        }
+    }
+
+    private fun shareBackup(uri: Uri, result: MethodChannel.Result) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/zip"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(Intent.createChooser(intent, null))
+            result.success(null)
+        } catch (error: Exception) {
+            result.error(
+                "share_failed",
+                error.message ?: "Could not share the backup file.",
+                null,
+            )
+        }
     }
 
     private fun providerLabel(authority: String): String? {

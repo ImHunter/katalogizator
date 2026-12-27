@@ -144,8 +144,14 @@ String _writeZip(
   String name,
   Map<String, Object?>? payload, {
   Map<String, List<int>> files = const <String, List<int>>{},
+  bool withMarker = true,
 }) {
   final Archive archive = Archive();
+  if (withMarker) {
+    archive.add(
+      ArchiveFile.string(kBackupMarkerFileName, kBackupMarkerContent),
+    );
+  }
   if (payload != null) {
     archive.add(ArchiveFile.string('data.json', jsonEncode(payload)));
   }
@@ -223,6 +229,31 @@ void main() {
     expect(
       (photos.single! as Map<String, Object?>)['file'],
       'photos/photo-1.webp',
+    );
+  });
+
+  test('архив без сигнального файла не открывается', () async {
+    final CatalogData data = _sampleData();
+    final Map<String, Object?> payload = encodeBackupCatalog(
+      data,
+      const <String, String>{},
+    );
+    final String path = _writeZip(
+      tempDir,
+      'без-маркера.asl',
+      payload,
+      withMarker: false,
+    );
+
+    await expectLater(
+      service.inspect(path),
+      throwsA(
+        isA<BackupException>().having(
+          (BackupException error) => error.kind,
+          'kind',
+          BackupErrorKind.markerMissing,
+        ),
+      ),
     );
   });
 

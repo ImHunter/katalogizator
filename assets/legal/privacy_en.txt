@@ -1,7 +1,7 @@
 PRIVACY POLICY
 of the Entresol application
 
-Version dated 23 December 2026
+Version dated 27 December 2026
 
 1. GENERAL
 
@@ -48,6 +48,10 @@ creating backups at the user's request.
 their choice. If the user transfers the backup through apps or services
 available to them, the processing of data by the chosen service is governed by
 its own policy. The Operator does not control such services.
+
+4.3. Backup files (.asl) are not encrypted. If saved to a shared folder (for
+example, Documents/antresol), other apps with access to that folder can read
+them.
 
 5. PERMISSIONS
 

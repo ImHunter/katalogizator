@@ -9,7 +9,7 @@ ExportRecord _record(int day, {String? fileName}) {
   final String paddedDay = day.toString().padLeft(2, '0');
   return ExportRecord(
     exportedAt: DateTime(2026, 12, day, 15, 20),
-    fileName: fileName ?? 'entresol-2026-12-$paddedDay.asl',
+    fileName: fileName ?? 'antresol-2026-12-$paddedDay.asl',
     locationKind: BackupLocationKind.internalStorage,
     folder: 'Documents/Entresol',
     anchorCount: 1,
@@ -52,8 +52,8 @@ void main() {
     final List<ExportRecord> loaded = await store.loadJournal();
 
     expect(loaded, hasLength(BackupStore.maxJournalEntries));
-    expect(loaded.first.fileName, 'entresol-2026-12-20.asl');
-    expect(loaded.last.fileName, 'entresol-2026-12-01.asl');
+    expect(loaded.first.fileName, 'antresol-2026-12-20.asl');
+    expect(loaded.last.fileName, 'antresol-2026-12-01.asl');
     expect(loaded.first.folder, 'Documents/Entresol');
     expect(loaded.first.anchorCount, 1);
     expect(loaded.first.photoCount, 4);
@@ -61,7 +61,24 @@ void main() {
 
   test('запись журнала переживает цикл сохранения и чтения', () async {
     final BackupStore store = BackupStore(MemorySettingsStorage());
-    final ExportRecord record = _record(27, fileName: 'my-backup.asl');
+    final ExportRecord record = ExportRecord(
+      exportedAt: DateTime(2026, 12, 27, 15, 20),
+      fileName: 'my-backup.asl',
+      locationKind: BackupLocationKind.internalStorage,
+      folder: 'Documents/antresol',
+      anchorCount: 12,
+      boxCount: 40,
+      itemCount: 215,
+      photoCount: 180,
+      skippedPhotos: 2,
+      fileSize: 19300000,
+      uri: 'content://media/external/file/42',
+      tagCount: 9,
+      nfcCount: 52,
+      durationMs: 1234,
+      appVersion: '1.3.0',
+      formatVersion: 1,
+    );
 
     await store.saveJournal(<ExportRecord>[record]);
     final List<ExportRecord> loaded = await store.loadJournal();
@@ -70,7 +87,36 @@ void main() {
     expect(loaded.single.fileName, 'my-backup.asl');
     expect(loaded.single.exportedAt, record.exportedAt);
     expect(loaded.single.locationKind, record.locationKind);
-    expect(loaded.single.skippedPhotos, 0);
+    expect(loaded.single.skippedPhotos, 2);
+    expect(loaded.single.fileSize, 19300000);
+    expect(loaded.single.uri, 'content://media/external/file/42');
+    expect(loaded.single.tagCount, 9);
+    expect(loaded.single.nfcCount, 52);
+    expect(loaded.single.durationMs, 1234);
+    expect(loaded.single.appVersion, '1.3.0');
+    expect(loaded.single.formatVersion, 1);
+  });
+
+  test('журнал версии 1 читается без новых полей', () async {
+    final BackupStore store = BackupStore(
+      MemorySettingsStorage(<String, String>{
+        'backup.exportJournal':
+            '{"version":1,"entries":[{"exportedAt":"2026-12-20T10:20:00.000Z",'
+            '"fileName":"entresol-2026-12-20_1020.asl","locationKind":"internalStorage",'
+            '"folder":"Documents/Entresol","anchorCount":2,"boxCount":3,'
+            '"itemCount":4,"photoCount":5,"skippedPhotos":0}]}',
+      }),
+    );
+
+    final List<ExportRecord> loaded = await store.loadJournal();
+
+    expect(loaded, hasLength(1));
+    expect(loaded.single.fileName, 'entresol-2026-12-20_1020.asl');
+    expect(loaded.single.anchorCount, 2);
+    expect(loaded.single.fileSize, isNull);
+    expect(loaded.single.uri, isNull);
+    expect(loaded.single.tagCount, isNull);
+    expect(loaded.single.appVersion, isNull);
   });
 
   test('испорченный журнал не ломает загрузку', () async {

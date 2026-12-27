@@ -1184,7 +1184,7 @@ abstract class AppLocalizations {
   /// Explanation of the import action.
   ///
   /// In en, this message translates to:
-  /// **'Replace the current data from an archive'**
+  /// **'Replace the current data from an .asl file'**
   String get backupImportSubtitle;
 
   /// Progress text while the backup archive is being built.
@@ -1428,7 +1428,7 @@ abstract class AppLocalizations {
   /// Explains where backup files will be saved.
   ///
   /// In en, this message translates to:
-  /// **'Choose or create the Documents/Entresol folder. Backup files (.asl) will be saved there.'**
+  /// **'Choose a folder for backups.'**
   String get backupFolderChoosePrompt;
 
   /// Button that opens the system folder picker.
@@ -1586,6 +1586,372 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not clear the catalog.'**
   String get backupClearFailed;
+
+  /// No description provided for @backupFolderDefaultSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **' (default)'**
+  String get backupFolderDefaultSuffix;
+
+  /// No description provided for @backupLastExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Last export'**
+  String get backupLastExportTitle;
+
+  /// No description provided for @backupLastExportNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups yet. Create the first one.'**
+  String get backupLastExportNone;
+
+  /// No description provided for @backupDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get backupDetails;
+
+  /// No description provided for @backupShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get backupShare;
+
+  /// No description provided for @backupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get backupDone;
+
+  /// No description provided for @backupBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get backupBack;
+
+  /// No description provided for @backupContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get backupContinue;
+
+  /// No description provided for @backupOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get backupOr;
+
+  /// No description provided for @backupEmptyExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog is empty'**
+  String get backupEmptyExportTitle;
+
+  /// No description provided for @backupEmptyExportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup will be empty: there is no data to save.'**
+  String get backupEmptyExportBody;
+
+  /// No description provided for @backupExportToFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'To folder {folder}'**
+  String backupExportToFolder(String folder);
+
+  /// No description provided for @backupFolderReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get backupFolderReset;
+
+  /// No description provided for @backupFolderResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Default folder selected'**
+  String get backupFolderResetDone;
+
+  /// No description provided for @backupResultsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Export completed'**
+  String get backupResultsDone;
+
+  /// No description provided for @backupFileField.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get backupFileField;
+
+  /// No description provided for @backupLocationField.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get backupLocationField;
+
+  /// No description provided for @backupSizeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get backupSizeField;
+
+  /// No description provided for @backupVersionField.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get backupVersionField;
+
+  /// No description provided for @backupWhatsIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s in the file'**
+  String get backupWhatsIncluded;
+
+  /// No description provided for @backupVersionValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{appName} {version}, format {format}'**
+  String backupVersionValue(String appName, String version, int format);
+
+  /// No description provided for @backupPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The .asl file is not encrypted: other apps can read it.'**
+  String get backupPrivacyNote;
+
+  /// No description provided for @backupJournalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export journal'**
+  String get backupJournalTitle;
+
+  /// No description provided for @backupJournalOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full journal'**
+  String get backupJournalOpen;
+
+  /// No description provided for @backupJournalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The journal is empty'**
+  String get backupJournalEmpty;
+
+  /// No description provided for @backupArchiveCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup from {date}'**
+  String backupArchiveCreated(String date);
+
+  /// No description provided for @backupFileFound.
+  ///
+  /// In en, this message translates to:
+  /// **'File found'**
+  String get backupFileFound;
+
+  /// No description provided for @backupTimeJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get backupTimeJustNow;
+
+  /// No description provided for @backupTimeMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 minute ago} other{{count} minutes ago}}'**
+  String backupTimeMinutesAgo(int count);
+
+  /// No description provided for @backupTimeHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 hour ago} other{{count} hours ago}}'**
+  String backupTimeHoursAgo(int count);
+
+  /// No description provided for @backupTimeDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 day ago} other{{count} days ago}}'**
+  String backupTimeDaysAgo(int count);
+
+  /// No description provided for @backupAnchorsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{anchor} other{anchors}}'**
+  String backupAnchorsLabel(int count);
+
+  /// No description provided for @backupBoxesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{box} other{boxes}}'**
+  String backupBoxesLabel(int count);
+
+  /// No description provided for @backupItemsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{item} other{items}}'**
+  String backupItemsLabel(int count);
+
+  /// No description provided for @backupPhotosLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{photo} other{photos}}'**
+  String backupPhotosLabel(int count);
+
+  /// No description provided for @backupTagsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{tag} other{tags}}'**
+  String backupTagsLabel(int count);
+
+  /// No description provided for @backupNfcLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{NFC tag} other{NFC tags}}'**
+  String backupNfcLabel(int count);
+
+  /// No description provided for @backupCategoryAnchors.
+  ///
+  /// In en, this message translates to:
+  /// **'Anchors'**
+  String get backupCategoryAnchors;
+
+  /// No description provided for @backupCategoryBoxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Boxes'**
+  String get backupCategoryBoxes;
+
+  /// No description provided for @backupCategoryItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get backupCategoryItems;
+
+  /// No description provided for @backupCategoryPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get backupCategoryPhotos;
+
+  /// No description provided for @backupStaleSinceChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{Changed since then: {signed} item} other{Changed since then: {signed} items}}'**
+  String backupStaleSinceChanged(int count, String signed);
+
+  /// No description provided for @backupSkippedPhotosWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 photo was not included: files are unavailable} other{{count} photos were not included: files are unavailable}}'**
+  String backupSkippedPhotosWarning(int count);
+
+  /// No description provided for @backupErrorMarkerMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive does not contain the backup marker file.'**
+  String get backupErrorMarkerMissing;
+
+  /// No description provided for @backupErrorFileMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The file was not found: it may have been moved or deleted.'**
+  String get backupErrorFileMissing;
+
+  /// No description provided for @backupFolderFallbackNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected folder is unavailable. The copy was saved to Documents/antresol.'**
+  String get backupFolderFallbackNotice;
+
+  /// No description provided for @backupImportSourcePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should the data come from? The current catalog will be replaced.'**
+  String get backupImportSourcePrompt;
+
+  /// No description provided for @backupImportFromThisFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from this file'**
+  String get backupImportFromThisFile;
+
+  /// No description provided for @backupImportOtherFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another file…'**
+  String get backupImportOtherFile;
+
+  /// No description provided for @backupImportOtherFileSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the Documents/antresol folder'**
+  String get backupImportOtherFileSubtitle;
+
+  /// No description provided for @backupRecentCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent copies'**
+  String get backupRecentCopies;
+
+  /// No description provided for @backupImportConfirmPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import confirmation'**
+  String get backupImportConfirmPageTitle;
+
+  /// No description provided for @backupImportTableNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get backupImportTableNow;
+
+  /// No description provided for @backupImportTableFile.
+  ///
+  /// In en, this message translates to:
+  /// **'In the file'**
+  String get backupImportTableFile;
+
+  /// No description provided for @backupImportReplaceWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The current data will be replaced completely. Import cannot be undone.'**
+  String get backupImportReplaceWarning;
+
+  /// No description provided for @backupImportSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Save current data first'**
+  String get backupImportSafety;
+
+  /// No description provided for @backupImportSafetySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the current catalog to a new backup before importing'**
+  String get backupImportSafetySubtitle;
+
+  /// No description provided for @backupImportStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get backupImportStart;
+
+  /// No description provided for @backupImportSafetyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the current data. Import cancelled.'**
+  String get backupImportSafetyFailed;
+
+  /// No description provided for @backupImportSafetyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving current data…'**
+  String get backupImportSafetyProgress;
+
+  /// No description provided for @backupToCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'To catalog'**
+  String get backupToCatalog;
 }
 
 class _AppLocalizationsDelegate

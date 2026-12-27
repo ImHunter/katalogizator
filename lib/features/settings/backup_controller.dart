@@ -10,29 +10,31 @@ import '../../data/backup/backup_save_info.dart';
 import '../../data/backup/backup_service.dart';
 import '../../data/backup/backup_store.dart';
 import '../../data/catalog_store.dart';
+import '../../data/db/catalog_persistence.dart';
+import '../../data/models/anchor.dart';
+import '../../data/models/box.dart';
 
-/// Итог экспорта для интерфейса: куда сохранён файл и что в него вошло.
+/// Итог экспорта для интерфейса.
 class BackupExportResult {
   const BackupExportResult({
-    required this.saved,
-    required this.anchorCount,
-    required this.boxCount,
-    required this.itemCount,
-    required this.photoCount,
-    required this.skippedPhotos,
+    required this.record,
+    this.folderFallback = false,
   });
 
-  final SavedBackupFile saved;
-  final int anchorCount;
-  final int boxCount;
-  final int itemCount;
-  final int photoCount;
+  final ExportRecord record;
 
-  /// Сколько фото не удалось включить в архив (файл недоступен).
-  final int skippedPhotos;
+  /// Выбранная папка оказалась недоступна и файл ушёл в папку по умолчанию.
+  final bool folderFallback;
 }
 
-/// Действия резервной копии: сборка архива, сохранение, выбор файла и импорт.
+class _SavedArchive {
+  const _SavedArchive(this.saved, {this.folderFallback = false});
+
+  final SavedBackupFile saved;
+  final bool folderFallback;
+}
+
+/// Действия резервной копии: сборка архива, сохранение, импорт и журнал.
 ///
 /// Платформенные плагины подключаются снаружи (в `main.dart`), поэтому класс
 /// проверяется тестами без нативных каналов.
@@ -42,6 +44,7 @@ class BackupController extends ChangeNotifier {
     required this.store,
     required this.files,
     required this.backupStore,
+    required this.appVersion,
     Future<Directory> Function()? temporaryDirectory,
     DateTime Function()? now,
   }) : _temporaryDirectory = temporaryDirectory ?? getTemporaryDirectory,
@@ -51,15 +54,32 @@ class BackupController extends ChangeNotifier {
   final CatalogStore store;
   final BackupFileGateway files;
   final BackupStore backupStore;
+
+  /// Версия приложения для журнала (например, `1.3.0`).
+  final String appVersion;
+
   final Future<Directory> Function() _temporaryDirectory;
   final DateTime Function() _now;
 
-  BackupFolder? _backupFolder;
+  BackupFolder? _chosenFolder;
+  BackupFolder? _defaultFolder;
   List<ExportRecord> _journal = const <ExportRecord>[];
   String? _pendingImportPath;
 
-  /// Папка, в которую сохраняются резервные копии.
-  BackupFolder? get backupFolder => _backupFolder;
+  /// Папка по умолчанию; `null`, если платформа не умеет писать в неё сама.
+  BackupFolder? get defaultFolder => _defaultFolder;
+
+  /// Выбранная вручную папка; `null` — используется папка по умолчанию.
+  BackupFolder? get chosenFolder => _chosenFolder;
+
+  /// Фактическая папка экспорта.
+  BackupFolder? get backupFolder => _chosenFolder ?? _defaultFolder;
+
+  /// Экспорт идёт в папку по умолчанию.
+  bool get usesDefaultFolder => _chosenFolder == null && _defaultFolder != null;
+
+  /// Можно вернуться к папке по умолчанию.
+  bool get canResetFolder => _chosenFolder != null && _defaultFolder != null;
 
   /// Журнал успешных экспортов, новые записи первыми.
   List<ExportRecord> get journal => List<ExportRecord>.unmodifiable(_journal);
@@ -67,27 +87,34 @@ class BackupController extends ChangeNotifier {
   /// Последний успешный экспорт; `null`, если экспортов ещё не было.
   ExportRecord? get lastExport => _journal.isEmpty ? null : _journal.first;
 
-  /// Читает сохранённую папку и журнал экспортов. Вызывается до `runApp`.
+  /// Читает настройки папки, журнал и доступность папки по умолчанию.
   Future<void> load() async {
-    _backupFolder = await backupStore.loadFolder();
+    _chosenFolder = await backupStore.loadFolder();
     _journal = await backupStore.loadJournal();
+    try {
+      _defaultFolder = await files.defaultFolder();
+    } on Object catch (error) {
+      _defaultFolder = null;
+      debugPrint('Не удалось определить папку резервных копий: $error');
+    }
     notifyListeners();
   }
 
-  /// Просит пользователя выбрать папку и запоминает её.
-  ///
-  /// `false` — выбор отменён.
+  /// Просит пользователя выбрать папку вручную и запоминает её.
   Future<bool> pickBackupFolder() async {
     final BackupFolder? folder = await files.pickFolder();
     if (folder == null) {
       return false;
     }
-    await _setBackupFolder(folder);
+    await _setChosenFolder(folder);
     return true;
   }
 
-  Future<void> _setBackupFolder(BackupFolder? folder) async {
-    _backupFolder = folder;
+  /// Возвращает папку по умолчанию.
+  Future<void> resetBackupFolder() => _setChosenFolder(null);
+
+  Future<void> _setChosenFolder(BackupFolder? folder) async {
+    _chosenFolder = folder;
     notifyListeners();
     try {
       await backupStore.saveFolder(folder);
@@ -96,10 +123,9 @@ class BackupController extends ChangeNotifier {
     }
   }
 
-  /// Собирает архив, сохраняет его и возвращает итог.
+  /// Собирает архив, сохраняет его и возвращает запись журнала.
   ///
-  /// [saveAs] — открыть системный диалог «Сохранить как» вместо сохранения в
-  /// выбранную папку.
+  /// [saveAs] — открыть системный диалог «Сохранить как» вместо обычной папки.
   Future<BackupExportResult> export({
     bool saveAs = false,
     void Function(BackupExportProgress progress)? onProgress,
@@ -119,22 +145,27 @@ class BackupController extends ChangeNotifier {
         details: error.toString(),
       );
     }
-    final String fileName = backupFileName(_now());
+    final DateTime exportedAt = _now();
+    final String fileName = backupFileName(exportedAt);
     final String targetPath = '${dir.path}/$fileName';
+    final Stopwatch stopwatch = Stopwatch()..start();
     try {
+      final CatalogData data = store.snapshot();
       final BackupArchive archive = await service.export(
-        store.snapshot(),
+        data,
         targetPath,
         onProgress: onProgress,
         loadBytes: store.photoBytes,
       );
-      final SavedBackupFile saved;
+      int? fileSize;
       try {
-        saved = await _saveArchive(
-          targetPath,
-          fileName,
-          saveAs: saveAs,
-        );
+        fileSize = File(targetPath).lengthSync();
+      } on Object {
+        fileSize = null;
+      }
+      final _SavedArchive saved;
+      try {
+        saved = await _saveArchive(targetPath, fileName, saveAs: saveAs);
       } on BackupException {
         rethrow;
       } on Object catch (error) {
@@ -143,17 +174,33 @@ class BackupController extends ChangeNotifier {
           details: error.toString(),
         );
       }
-      final BackupExportResult result = BackupExportResult(
-        saved: saved,
+      stopwatch.stop();
+      final ExportRecord record = ExportRecord(
+        exportedAt: exportedAt,
+        fileName: saved.saved.fileName,
+        locationKind: saved.saved.locationKind,
+        folder: saved.saved.folder,
+        providerName: saved.saved.providerName,
         anchorCount: archive.anchorCount,
         boxCount: archive.boxCount,
         itemCount: archive.itemCount,
         photoCount: archive.photoCount,
         skippedPhotos: archive.skippedPhotos,
+        fileSize: fileSize,
+        uri: saved.saved.uri,
+        tagCount: data.tags.length,
+        nfcCount: _nfcCount(data),
+        durationMs: stopwatch.elapsedMilliseconds,
+        appVersion: appVersion,
+        formatVersion: kBackupFormatVersion,
       );
-      await _recordExport(result);
-      return result;
+      await _recordExport(record);
+      return BackupExportResult(
+        record: record,
+        folderFallback: saved.folderFallback,
+      );
     } finally {
+      stopwatch.stop();
       try {
         final File file = File(targetPath);
         if (file.existsSync()) {
@@ -165,7 +212,24 @@ class BackupController extends ChangeNotifier {
     }
   }
 
-  Future<SavedBackupFile> _saveArchive(
+  int _nfcCount(CatalogData data) {
+    final Set<String> uids = <String>{};
+    for (final Anchor anchor in data.anchors) {
+      final String? uid = anchor.nfcUid?.trim();
+      if (uid != null && uid.isNotEmpty) {
+        uids.add(uid);
+      }
+    }
+    for (final Box box in data.boxes) {
+      final String? uid = box.nfcUid?.trim();
+      if (uid != null && uid.isNotEmpty) {
+        uids.add(uid);
+      }
+    }
+    return uids.length;
+  }
+
+  Future<_SavedArchive> _saveArchive(
     String archivePath,
     String fileName, {
     required bool saveAs,
@@ -178,53 +242,75 @@ class BackupController extends ChangeNotifier {
       if (saved == null) {
         throw const BackupException(BackupErrorKind.saveCancelled);
       }
-      return saved;
+      return _SavedArchive(saved);
     }
-    BackupFolder? folder = _backupFolder;
-    if (folder == null) {
-      folder = await files.pickFolder();
-      if (folder == null) {
-        throw const BackupException(BackupErrorKind.saveCancelled);
+
+    final BackupFolder? chosen = _chosenFolder;
+    if (chosen != null) {
+      try {
+        final SavedBackupFile? saved = await files.saveArchiveToFolder(
+          archivePath,
+          fileName,
+          chosen,
+        );
+        if (saved == null) {
+          throw const BackupException(BackupErrorKind.saveCancelled);
+        }
+        return _SavedArchive(saved);
+      } on BackupException catch (error) {
+        if (error.kind != BackupErrorKind.folderUnavailable) {
+          rethrow;
+        }
+        await _setChosenFolder(null);
+        if (_defaultFolder == null) {
+          rethrow;
+        }
       }
-      await _setBackupFolder(folder);
     }
-    try {
-      final SavedBackupFile? saved = await files.saveArchiveToFolder(
+
+    final BackupFolder? defaultFolder = _defaultFolder;
+    if (defaultFolder != null) {
+      final SavedBackupFile? saved = await files.saveArchiveToDefault(
         archivePath,
         fileName,
-        folder,
       );
       if (saved == null) {
         throw const BackupException(BackupErrorKind.saveCancelled);
       }
-      return saved;
+      return _SavedArchive(saved, folderFallback: chosen != null);
+    }
+
+    // Android 7–9: папку по умолчанию без разрешения не создать.
+    final BackupFolder? picked = await files.pickFolder();
+    if (picked == null) {
+      throw const BackupException(BackupErrorKind.saveCancelled);
+    }
+    await _setChosenFolder(picked);
+    try {
+      final SavedBackupFile? saved = await files.saveArchiveToFolder(
+        archivePath,
+        fileName,
+        picked,
+      );
+      if (saved == null) {
+        throw const BackupException(BackupErrorKind.saveCancelled);
+      }
+      return _SavedArchive(saved);
     } on BackupException catch (error) {
       if (error.kind == BackupErrorKind.folderUnavailable) {
-        // Папку могли удалить или отозвать доступ. В следующий раз попросим
-        // выбрать её заново.
-        await _setBackupFolder(null);
+        await _setChosenFolder(null);
       }
       rethrow;
+    } on Object catch (error) {
+      throw BackupException(
+        BackupErrorKind.saveFailed,
+        details: error.toString(),
+      );
     }
   }
 
-  Future<void> _recordExport(BackupExportResult result) async {
-    final ExportRecord record = ExportRecord(
-      exportedAt: _now(),
-      fileName: result.saved.fileName,
-      locationKind: result.saved.locationKind,
-      folder: result.saved.folder,
-      providerName: result.saved.providerName,
-      anchorCount: result.anchorCount,
-      boxCount: result.boxCount,
-      itemCount: result.itemCount,
-      photoCount: result.photoCount,
-      skippedPhotos: result.skippedPhotos,
-    );
-    final List<ExportRecord> next = <ExportRecord>[
-      record,
-      ..._journal,
-    ];
+  Future<void> _recordExport(ExportRecord record) async {
+    final List<ExportRecord> next = <ExportRecord>[record, ..._journal];
     _journal = next.length > BackupStore.maxJournalEntries
         ? next.sublist(0, BackupStore.maxJournalEntries)
         : next;
@@ -254,8 +340,26 @@ class BackupController extends ChangeNotifier {
     return filtered;
   }
 
-  /// Выбор другой папки только для импорта; настройка экспорта не меняется.
-  Future<BackupFolder?> pickFolderForImport() => files.pickFolder();
+  /// Файлы `.asl` в текущей папке копий.
+  Future<List<BackupFileEntry>> listBackupFiles() async {
+    final BackupFolder? folder = backupFolder;
+    if (folder == null) {
+      return const <BackupFileEntry>[];
+    }
+    return listArchives(folder);
+  }
+
+  /// Системный выбор одного файла `.asl`.
+  Future<BackupFileEntry?> pickArchiveFile() async {
+    final BackupFileEntry? entry = await files.pickArchiveFile();
+    if (entry == null) {
+      return null;
+    }
+    if (!hasBackupFileExtension(entry.name)) {
+      throw const BackupException(BackupErrorKind.wrongExtension);
+    }
+    return entry;
+  }
 
   /// Копирует выбранный файл и проверяет его перед подтверждением импорта.
   Future<BackupCatalog> inspectArchive(BackupFileEntry entry) async {
@@ -275,6 +379,58 @@ class BackupController extends ChangeNotifier {
       await discardPendingImport();
       rethrow;
     }
+  }
+
+  /// Находит файл записи журнала: по URI или (для старых записей) по имени
+  /// в текущей папке копий.
+  Future<BackupFileEntry?> resolveExportEntry(ExportRecord record) async {
+    final String? uri = record.uri;
+    if (uri != null && uri.isNotEmpty) {
+      final BackupFileInfo? info = await files.fileInfo(uri);
+      if (info == null) {
+        return null;
+      }
+      return BackupFileEntry(
+        uri: uri,
+        name: info.name ?? record.fileName,
+        modifiedAt: record.exportedAt,
+        size: info.size ?? record.fileSize,
+      );
+    }
+    final BackupFolder? folder = backupFolder;
+    if (folder == null) {
+      return null;
+    }
+    try {
+      final List<BackupFileEntry> entries = await listArchives(folder);
+      final String wanted = record.fileName.toLowerCase();
+      for (final BackupFileEntry entry in entries) {
+        if (entry.name.toLowerCase() == wanted) {
+          return entry;
+        }
+      }
+    } on BackupException {
+      // Папка недоступна — считаем файл не найденным.
+    }
+    return null;
+  }
+
+  /// Проверяет и читает архив из записи журнала.
+  Future<BackupCatalog> inspectExportRecord(ExportRecord record) async {
+    final BackupFileEntry? entry = await resolveExportEntry(record);
+    if (entry == null) {
+      throw const BackupException(BackupErrorKind.fileMissing);
+    }
+    return inspectArchive(entry);
+  }
+
+  /// Отправляет файл записи журнала через системное меню «Поделиться».
+  Future<void> shareExport(ExportRecord record) async {
+    final BackupFileEntry? entry = await resolveExportEntry(record);
+    if (entry == null) {
+      throw const BackupException(BackupErrorKind.fileMissing);
+    }
+    await files.shareFile(entry.uri);
   }
 
   /// Удаляет временную копию выбранного файла, если импорт не состоялся.

@@ -17,6 +17,13 @@ class ExportRecord {
     required this.itemCount,
     required this.photoCount,
     required this.skippedPhotos,
+    this.fileSize,
+    this.uri,
+    this.tagCount,
+    this.nfcCount,
+    this.durationMs,
+    this.appVersion,
+    this.formatVersion,
   });
 
   final DateTime exportedAt;
@@ -29,6 +36,13 @@ class ExportRecord {
   final int itemCount;
   final int photoCount;
   final int skippedPhotos;
+  final int? fileSize;
+  final String? uri;
+  final int? tagCount;
+  final int? nfcCount;
+  final int? durationMs;
+  final String? appVersion;
+  final int? formatVersion;
 
   Map<String, Object?> toJson() {
     return <String, Object?>{
@@ -42,6 +56,13 @@ class ExportRecord {
       'itemCount': itemCount,
       'photoCount': photoCount,
       'skippedPhotos': skippedPhotos,
+      'fileSize': fileSize,
+      'uri': uri,
+      'tagCount': tagCount,
+      'nfcCount': nfcCount,
+      'durationMs': durationMs,
+      'appVersion': appVersion,
+      'formatVersion': formatVersion,
     };
   }
 
@@ -73,6 +94,11 @@ class ExportRecord {
       return value is int ? value : 0;
     }
 
+    int? nullableCount(String key) {
+      final Object? value = raw[key];
+      return value is int && value >= 0 ? value : null;
+    }
+
     final Object? kindRaw = raw['locationKind'];
     final BackupLocationKind kind = kindRaw is String
         ? backupLocationKindFromName(kindRaw)
@@ -88,6 +114,13 @@ class ExportRecord {
       itemCount: count('itemCount'),
       photoCount: count('photoCount'),
       skippedPhotos: count('skippedPhotos'),
+      fileSize: nullableCount('fileSize'),
+      uri: text(raw['uri']),
+      tagCount: nullableCount('tagCount'),
+      nfcCount: nullableCount('nfcCount'),
+      durationMs: nullableCount('durationMs'),
+      appVersion: text(raw['appVersion']),
+      formatVersion: nullableCount('formatVersion'),
     );
   }
 }
@@ -114,12 +147,14 @@ class BackupStore {
         return null;
       }
       final Object? uri = json['uri'];
-      if (uri is! String || uri.trim().isEmpty) {
+      final bool isDefault = json['default'] == true;
+      if (!isDefault && (uri is! String || uri.trim().isEmpty)) {
         return null;
       }
       final Object? kind = json['kind'];
       return BackupFolder(
-        uri: uri.trim(),
+        uri: uri is String && uri.trim().isNotEmpty ? uri.trim() : null,
+        isDefault: isDefault,
         locationKind: kind is String
             ? backupLocationKindFromName(kind)
             : BackupLocationKind.other,
@@ -140,6 +175,7 @@ class BackupStore {
       _folderKey,
       jsonEncode(<String, Object?>{
         'uri': folder.uri,
+        'default': folder.isDefault,
         'kind': folder.locationKind.name,
         'folder': folder.folder,
         'providerName': folder.providerName,
@@ -179,7 +215,7 @@ class BackupStore {
 
   Future<void> saveJournal(List<ExportRecord> entries) async {
     final Map<String, Object?> payload = <String, Object?>{
-      'version': 1,
+      'version': 2,
       'entries': <Map<String, Object?>>[
         for (final ExportRecord entry
             in entries.take(maxJournalEntries))

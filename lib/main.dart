@@ -22,6 +22,7 @@ import 'data/db/catalog_persistence.dart';
 import 'data/nfc/flutter_nfc_kit_scanner.dart';
 import 'application/scan/scan_controller.dart';
 import 'features/settings/backup_controller.dart';
+import 'features/settings/settings_page.dart' show kAppVersion;
 
 /// Слушатель жизненного цикла живёт всё приложение.
 // ignore: unused_element
@@ -76,6 +77,7 @@ Future<void> main() async {
     store: store,
     files: const PlatformBackupFileGateway(),
     backupStore: BackupStore(settingsStorage),
+    appVersion: kAppVersion,
   );
   await backupController.load();
 

@@ -11,6 +11,41 @@ class PlatformBackupFileGateway implements BackupFileGateway {
   static const MethodChannel _channel = MethodChannel('katalogizator/storage');
 
   @override
+  Future<BackupFolder?> defaultFolder() async {
+    try {
+      final Map<Object?, Object?>? raw = await _channel
+          .invokeMethod<Map<Object?, Object?>>('getDefaultBackupFolder');
+      return backupFolderFromPlatform(raw);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (error) {
+      throw _mapError(error, BackupErrorKind.unknown);
+    }
+  }
+
+  @override
+  Future<SavedBackupFile?> saveArchiveToDefault(
+    String archivePath,
+    String suggestedName,
+  ) async {
+    try {
+      final Map<Object?, Object?>? saved = await _channel
+          .invokeMethod<Map<Object?, Object?>>(
+            'saveBackupToDefault',
+            <String, Object>{
+              'sourcePath': archivePath,
+              'fileName': suggestedName,
+            },
+          );
+      return savedBackupFileFromPlatform(saved, fallbackName: suggestedName);
+    } on MissingPluginException {
+      throw const BackupException(BackupErrorKind.saveFailed);
+    } on PlatformException catch (error) {
+      throw _mapError(error, BackupErrorKind.saveFailed);
+    }
+  }
+
+  @override
   Future<SavedBackupFile?> saveArchiveAs(
     String archivePath,
     String suggestedName,
@@ -45,7 +80,7 @@ class PlatformBackupFileGateway implements BackupFileGateway {
             <String, Object>{
               'sourcePath': archivePath,
               'fileName': suggestedName,
-              'treeUri': folder.uri,
+              'treeUri': folder.uri!,
             },
           );
       return savedBackupFileFromPlatform(saved, fallbackName: suggestedName);
@@ -72,11 +107,14 @@ class PlatformBackupFileGateway implements BackupFileGateway {
   @override
   Future<List<BackupFileEntry>> listArchives(BackupFolder folder) async {
     try {
-      final List<Object?>? raw = await _channel
-          .invokeListMethod<Object?>(
-            'listBackupFolder',
-            <String, Object>{'treeUri': folder.uri},
-          );
+      final List<Object?>? raw = folder.isDefault
+          ? await _channel.invokeListMethod<Object?>(
+              'listDefaultBackupFolder',
+            )
+          : await _channel.invokeListMethod<Object?>(
+              'listBackupFolder',
+              <String, Object>{'treeUri': folder.uri!},
+            );
       if (raw == null) {
         return const <BackupFileEntry>[];
       }
@@ -110,6 +148,50 @@ class PlatformBackupFileGateway implements BackupFileGateway {
       throw const BackupException(BackupErrorKind.readFailed);
     } on PlatformException catch (error) {
       throw _mapError(error, BackupErrorKind.readFailed);
+    }
+  }
+
+  @override
+  Future<BackupFileInfo?> fileInfo(String uri) async {
+    try {
+      final Map<Object?, Object?>? raw = await _channel
+          .invokeMethod<Map<Object?, Object?>>(
+            'getBackupFileInfo',
+            <String, Object>{'uri': uri},
+          );
+      return backupFileInfoFromPlatform(raw);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (_) {
+      // Файл могли удалить или отозвать доступ к папке.
+      return null;
+    }
+  }
+
+  @override
+  Future<BackupFileEntry?> pickArchiveFile() async {
+    try {
+      final Map<Object?, Object?>? raw = await _channel
+          .invokeMethod<Map<Object?, Object?>>('pickBackupFile');
+      return backupFileEntryFromPlatform(raw);
+    } on MissingPluginException {
+      throw const BackupException(BackupErrorKind.readFailed);
+    } on PlatformException catch (error) {
+      throw _mapError(error, BackupErrorKind.readFailed);
+    }
+  }
+
+  @override
+  Future<void> shareFile(String uri) async {
+    try {
+      await _channel.invokeMethod<void>(
+        'shareBackupFile',
+        <String, Object>{'uri': uri},
+      );
+    } on MissingPluginException {
+      throw const BackupException(BackupErrorKind.unknown);
+    } on PlatformException catch (error) {
+      throw _mapError(error, BackupErrorKind.unknown);
     }
   }
 

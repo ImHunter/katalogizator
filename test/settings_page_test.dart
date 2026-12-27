@@ -36,6 +36,7 @@ Widget _wrap({
     store: store,
     files: FakeBackupFileGateway(),
     backupStore: BackupStore(MemorySettingsStorage()),
+    appVersion: '1.3.0',
   );
   return MultiProvider(
     providers: [

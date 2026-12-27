@@ -329,17 +329,17 @@ In settings:
   cues remain. If vibration is turned off in the system itself, feedback stays silent
   too.
 - **Photos** — the same "In database / In files" choice with conversion.
-- **Backup** — "Export data" builds an `.asl` file (it is a ZIP inside) with all data
-  and photos and saves it to the chosen folder. On the first export the app asks you
-  to choose or create "Documents/Entresol"; the folder can be changed separately, and
-  "Save as…" in the export menu opens the system dialog. The export item shows the
-  last successful export: file and date. The "Export results" window shows the file
-  name and where it was saved. "Import data" lists only `.asl` files from the backup
-  folder (or from another chosen folder), shows the size of the current data and,
-  after confirmation, replaces it entirely; files with other extensions are not
-  accepted. On import, photos are laid out according to the current storage mode; the
-  language, theme, and settings from the archive are not transferred. "Clear catalog"
-  deletes all entities, tags and database photos; photo files on disk remain.
+- **Backup** — "Export data" builds an `.asl` file (it is a ZIP inside) with a marker
+  file and saves it to `Documents/antresol` on Android 10+; on Android 7–9 choose the
+  folder once via the system picker. Settings shows the last export card with date,
+  file, location, size, contents and warnings; it opens full results and the export
+  journal. "Save as…" opens the system dialog, and "Backup folder" lets you choose
+  another folder or reset to `Documents/antresol`. "Import data" offers the last
+  export, another file (opens the `Documents/antresol` folder) or a recent copy; a
+  safety copy can be enabled before replacement and is off by default. An archive
+  without the marker file is not accepted, including old copies. `.asl` files are not
+  encrypted. "Clear catalog" deletes all entities, tags and database photos; photo
+  files on disk remain.
 - **About** — name, version, "What's new", licenses, and privacy policy; the section
   is available only from Settings.
 
