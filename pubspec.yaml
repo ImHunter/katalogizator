@@ -37,6 +37,12 @@ flutter:
     - EULA.md
     - CHANGELOG.md
     - CHANGELOG.en.md
+    - CHANGELOG.uk.md
+    - CHANGELOG.kk.md
+    - CHANGELOG.be.md
+    - CHANGELOG.de.md
+    - CHANGELOG.fr.md
+    - CHANGELOG.es.md
     - assets/legal/privacy_ru.txt
     - assets/legal/privacy_en.txt
     - assets/icons/items/

@@ -8,6 +8,11 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ### Added
 
+- Added interface languages: Ukrainian, Kazakh, Belarusian, German, French and
+  Spanish.
+- The language picker in Settings is now a dropdown; the app name in the
+  launcher is localized, and the latest release notes are translated into all
+  interface languages.
 - One-tap export to `Documents/antresol` on Android 10+; changing the folder and
   "Save as…" are available in the "Export data" menu.
 - A last-export card in Settings: location, size, contents, warnings, and links to
@@ -27,6 +32,7 @@ release, `tool/release.ps1` moves them into the version section and updates the
 - Items have new pictograms: the catalog shows whether an item has photos and a
   description, and the item card uses its own outline pictogram instead of the
   previous icon.
+- Settings sections now have pictograms; the "Language" section uses a globe.
 
 ## [1.3.0+6] - 2026-12-27
 

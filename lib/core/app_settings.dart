@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'app_languages.dart';
 import 'settings/memory_settings_storage.dart';
 import 'settings/settings_storage.dart';
 
@@ -44,7 +45,12 @@ class AppSettings extends ChangeNotifier {
   /// Читает настройки из хранилища. Вызывается до `runApp`.
   Future<void> load() async {
     final AppSettingsSnapshot snapshot = await _storage.load();
-    _locale = snapshot.locale;
+    final Locale? storedLocale = snapshot.locale;
+    _locale =
+        storedLocale != null &&
+            isSupportedAppLanguageCode(storedLocale.languageCode)
+        ? storedLocale
+        : null;
     _themeMode = snapshot.themeMode;
     _photoStorage = snapshot.photoStorage;
     _scanFeedbackEnabled = snapshot.scanFeedback;

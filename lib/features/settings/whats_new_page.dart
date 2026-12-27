@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_languages.dart';
 import '../../core/base_screen.dart';
 import '../../l10n/app_localizations.dart';
 
 /// История изменений, встроенная в приложение.
 ///
-/// Тексты лежат в CHANGELOG.md и CHANGELOG.en.md; при выпуске их обновляет
-/// tool/release.ps1, поэтому отдельного дублирования в коде нет.
+/// Тексты лежат в CHANGELOG.md для русского и CHANGELOG.<код>.md для остальных
+/// языков; при выпуске их обновляет tool/release.ps1. У новых языков в файле
+/// только последняя версия и новые записи.
 class WhatsNewPage extends StatefulWidget {
   const WhatsNewPage({super.key});
 
@@ -24,14 +26,22 @@ class _WhatsNewPageState extends State<WhatsNewPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final String languageCode =
-        Localizations.localeOf(context).languageCode == 'ru' ? 'ru' : 'en';
+    final String languageCode = Localizations.localeOf(context).languageCode;
     if (languageCode != _languageCode) {
       _languageCode = languageCode;
-      _notes = rootBundle.loadString(
-        languageCode == 'ru' ? 'CHANGELOG.md' : 'CHANGELOG.en.md',
-      );
+      _notes = rootBundle.loadString(_releaseNotesAsset(languageCode));
     }
+  }
+
+  /// Файл истории изменений для языка; неизвестный язык получает английский.
+  static String _releaseNotesAsset(String languageCode) {
+    if (languageCode == 'ru') {
+      return 'CHANGELOG.md';
+    }
+    if (languageCode == 'en' || !isSupportedAppLanguageCode(languageCode)) {
+      return 'CHANGELOG.en.md';
+    }
+    return 'CHANGELOG.$languageCode.md';
   }
 
   @override

@@ -1,0 +1,48 @@
+# Änderungsverlauf
+
+Diese Datei dokumentiert die für Nutzer sichtbaren Änderungen. Neue Einträge stehen
+unter `[Unreleased]`; bei der Veröffentlichung verschiebt `tool/release.ps1` sie in den
+Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Eintrag.
+
+## [Unreleased]
+
+### Hinzugefügt
+
+- Interfacesprachen hinzugefügt: Ukrainisch, Kasachisch, Belarussisch, Deutsch,
+  Französisch und Spanisch.
+- Die Sprachauswahl in den Einstellungen ist jetzt ein Dropdown-Menü; der App-Name im
+  Launcher ist lokalisiert, und die neuesten Versionshinweise wurden in alle
+  Interfacesprachen übersetzt.
+- Export mit einem Tipp nach `Documents/antresol` unter Android 10+; Ordnerwechsel und
+  „Speichern unter…“ stehen im Menü „Daten exportieren“ zur Verfügung.
+- Eine Karte zum letzten Export in den Einstellungen: Ort, Größe, Inhalt, Warnungen und
+  Links zu den vollständigen Ergebnissen und zum Exportprotokoll.
+- Aus den Details eines Protokolleintrags kann die Datei sofort importiert werden.
+- Import aus dem letzten Export, aus einer anderen Datei oder aus den letzten Kopien;
+  Bestätigung mit einer Tabelle „Jetzt / In der Datei“ und einer optionalen
+  Sicherungskopie (standardmäßig deaktiviert).
+- In den Einstellungen gibt es jetzt die Möglichkeit, den gesamten Katalog zu leeren:
+  Entitäten, Tags und Fotos in der Datenbank werden gelöscht; Fotodateien auf dem
+  Datenträger bleiben erhalten.
+
+### Geändert
+
+- Neue Dateien heißen `antresol-…`; der Import akzeptiert nur Archive mit der
+  Markierungsdatei `.asl`. Alte Kopien ohne sie werden nicht importiert.
+- Das Protokoll speichert Größe, URI, Tags, NFC-Tags, Dauer und Versionen; Einträge im
+  bisherigen Format werden verlustfrei gelesen.
+- Gegenstände haben neue Piktogramme: Im Katalog ist zu sehen, ob ein Gegenstand Fotos
+  und eine Beschreibung hat, und die Gegenstandskarte verwendet statt des bisherigen
+  Symbols ein eigenes Kontur-Piktogramm.
+
+## [1.3.0+6] - 2026-12-27
+
+### Hinzugefügt
+
+- Unter „Einstellungen → Über“ gibt es jetzt den Punkt „Neuigkeiten“ mit der
+  Versionshistorie.
+
+### Geändert
+
+- Der Punkt „Über“ wurde aus dem Hauptmenü entfernt; der Abschnitt ist jetzt nur in den
+  Einstellungen zu finden.

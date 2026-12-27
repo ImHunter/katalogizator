@@ -46,12 +46,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get languageSystem => 'Как в системе';
 
   @override
-  String get languageEnglish => 'Английский';
-
-  @override
-  String get languageRussian => 'Русский';
-
-  @override
   String get themeSection => 'Оформление';
 
   @override

@@ -33,8 +33,6 @@
                              "description":  "Section header for the language picker."
                          },
     "languageSystem":  "System language",
-    "languageEnglish":  "English",
-    "languageRussian":  "Russian",
     "themeSection":  "Appearance",
     "themeSystem":  "System",
     "themeLight":  "Light",

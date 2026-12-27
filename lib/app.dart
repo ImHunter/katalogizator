@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/app_languages.dart';
 import 'core/app_settings.dart';
 import 'core/scan_feedback.dart';
 import 'core/settings/settings_storage.dart';
@@ -229,7 +230,9 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
       // null — значит "как в системе": Flutter сам выберет из supportedLocales.
       locale: settings.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
+      supportedLocales: localesWithEnglishFallback(
+        AppLocalizations.supportedLocales,
+      ),
       navigatorObservers: <NavigatorObserver>[?_pauseObserver],
       home: const CatalogPage(),
     );

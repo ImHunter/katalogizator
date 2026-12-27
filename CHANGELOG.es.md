@@ -1,0 +1,43 @@
+# Historial de cambios
+
+## [Unreleased]
+
+### Añadido
+
+- Añadidos idiomas de la interfaz: ucraniano, kazajo, bielorruso, alemán, francés y
+  español.
+- El selector de idioma en Ajustes ahora es una lista desplegable; el nombre de la
+  aplicación en el lanzador está localizado y las últimas notas de la versión están
+  traducidas a todos los idiomas de la interfaz.
+- Exportación con un solo toque a `Documents/antresol` en Android 10+; el cambio de
+  carpeta y «Guardar como…» están disponibles en el menú «Exportar datos».
+- Tarjeta de la última exportación en Ajustes: ubicación, tamaño, contenido,
+  advertencias y enlaces a los resultados completos y al registro de exportaciones.
+- Desde los detalles de una entrada del registro se puede importar ese archivo de
+  inmediato.
+- Importación desde la última exportación, otro archivo o copias recientes; confirmación
+  con una tabla «ahora / en el archivo» y una copia de seguridad opcional (desactivada de
+  forma predeterminada).
+- Ajustes ahora incluye un vaciado completo del catálogo: se eliminan las entidades, las
+  etiquetas y las fotos de la base de datos; los archivos de fotos en disco se conservan.
+
+### Cambiado
+
+- Los archivos nuevos se llaman `antresol-…`; la importación solo acepta archivos con el
+  marcador `.asl`. Las copias antiguas sin él no se importan.
+- El registro guarda el tamaño, el URI, las etiquetas, las etiquetas NFC, la duración y
+  las versiones; los registros del formato anterior se leen sin pérdida.
+- Los objetos tienen nuevos pictogramas: el catálogo muestra si un objeto tiene fotos y
+  descripción, y la ficha del objeto usa su propio pictograma de contorno en lugar del
+  icono anterior.
+
+## [1.3.0+6] - 2026-12-27
+
+### Añadido
+
+- Ajustes → Acerca de ahora tiene un elemento «Novedades» con el historial de versiones.
+
+### Cambiado
+
+- Se quitó el elemento «Acerca de» del menú principal; la sección ahora solo está en
+  Ajustes.

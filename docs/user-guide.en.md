@@ -325,7 +325,9 @@ The **⋮** menu in the catalog leads to "Tags" and "Settings".
 
 In settings:
 
-- **Language** — System language, English, or Russian.
+- **Language** — System language or one of eight languages (Russian, English,
+  Ukrainian, Kazakh, Belarusian, German, French, Spanish); names are shown in their
+  own language, and the choice is a dropdown.
 - **Appearance** — System, Light, or Dark.
 - **Scan feedback** — vibration when reading tags; it can be turned off, while visual
   cues remain. If vibration is turned off in the system itself, feedback stays silent

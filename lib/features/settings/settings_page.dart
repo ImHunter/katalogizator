@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/app_languages.dart';
 import '../../core/app_settings.dart';
 import '../../core/base_screen.dart';
 import '../../core/legal.dart';
@@ -59,15 +60,19 @@ class SettingsPage extends StatelessWidget {
     settings.selectPhotoStorage(mode);
   }
 
-  Future<void> _exportBackup(BuildContext context, {bool saveAs = false}) async {
+  Future<void> _exportBackup(
+    BuildContext context, {
+    bool saveAs = false,
+  }) async {
     final BackupController controller = context.read<BackupController>();
     final CatalogData snapshot = context.read<CatalogStore>().snapshot();
     if (_isCatalogEmpty(snapshot)) {
       final bool? proceed = await showDialog<bool>(
         context: context,
         builder: (BuildContext dialogContext) {
-          final AppLocalizations dialogL10n =
-              AppLocalizations.of(dialogContext);
+          final AppLocalizations dialogL10n = AppLocalizations.of(
+            dialogContext,
+          );
           return AlertDialog(
             title: Text(dialogL10n.backupEmptyExportTitle),
             content: Text(dialogL10n.backupEmptyExportBody),
@@ -124,7 +129,9 @@ class SettingsPage extends StatelessWidget {
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).backupFolderResetDone)),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).backupFolderResetDone),
+      ),
     );
   }
 
@@ -232,30 +239,50 @@ class SettingsPage extends StatelessWidget {
     final ExportRecord? lastExport = backup.lastExport;
     final CatalogData snapshot = store.snapshot();
     final bool catalogEmpty = _isCatalogEmpty(snapshot);
+    final String? localeCode = settings.locale?.languageCode;
+    final String selectedLanguageCode =
+        localeCode != null && isSupportedAppLanguageCode(localeCode)
+        ? localeCode
+        : kSystemLanguageCode;
 
     return BaseScreen(
       nfcActive: false,
       title: Text(l10n.settingsTitle),
       body: ListView(
         children: <Widget>[
-          _SectionHeader(title: l10n.languageSection),
-          _ChoiceTile(
-            title: l10n.languageSystem,
-            selected: settings.locale == null,
-            onTap: () => settings.selectLocale(null),
-          ),
-          _ChoiceTile(
-            title: l10n.languageEnglish,
-            selected: settings.locale?.languageCode == 'en',
-            onTap: () => settings.selectLocale(const Locale('en')),
-          ),
-          _ChoiceTile(
-            title: l10n.languageRussian,
-            selected: settings.locale?.languageCode == 'ru',
-            onTap: () => settings.selectLocale(const Locale('ru')),
+          _SectionHeader(title: l10n.languageSection, icon: Icons.language),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: DropdownButton<String>(
+              key: const ValueKey<String>('language-dropdown'),
+              isExpanded: true,
+              value: selectedLanguageCode,
+              items: <DropdownMenuItem<String>>[
+                DropdownMenuItem<String>(
+                  value: kSystemLanguageCode,
+                  child: Text(l10n.languageSystem),
+                ),
+                for (final AppLanguage language in kAppLanguages)
+                  DropdownMenuItem<String>(
+                    value: language.code,
+                    child: Text(language.nativeName),
+                  ),
+              ],
+              onChanged: (String? code) {
+                if (code == null) {
+                  return;
+                }
+                settings.selectLocale(
+                  code == kSystemLanguageCode ? null : Locale(code),
+                );
+              },
+            ),
           ),
           const Divider(height: 32),
-          _SectionHeader(title: l10n.themeSection),
+          _SectionHeader(
+            title: l10n.themeSection,
+            icon: Icons.palette_outlined,
+          ),
           _ChoiceTile(
             title: l10n.themeSystem,
             selected: settings.themeMode == ThemeMode.system,
@@ -272,7 +299,7 @@ class SettingsPage extends StatelessWidget {
             onTap: () => settings.selectThemeMode(ThemeMode.dark),
           ),
           const Divider(height: 32),
-          _SectionHeader(title: l10n.scanSection),
+          _SectionHeader(title: l10n.scanSection, icon: Icons.nfc_outlined),
           SwitchListTile(
             key: const ValueKey<String>('scan-feedback-switch'),
             title: Text(l10n.scanFeedbackTitle),
@@ -281,7 +308,10 @@ class SettingsPage extends StatelessWidget {
             onChanged: settings.setScanFeedbackEnabled,
           ),
           const Divider(height: 32),
-          _SectionHeader(title: l10n.photoStorageSection),
+          _SectionHeader(
+            title: l10n.photoStorageSection,
+            icon: Icons.photo_library_outlined,
+          ),
           _ChoiceTile(
             title: l10n.photoStorageDatabase,
             selected: settings.photoStorage == PhotoStorageMode.database,
@@ -302,7 +332,10 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
           const Divider(height: 32),
-          _SectionHeader(title: l10n.backupSection),
+          _SectionHeader(
+            title: l10n.backupSection,
+            icon: Icons.backup_outlined,
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: lastExport == null
@@ -406,7 +439,7 @@ class SettingsPage extends StatelessWidget {
             onTap: () => _clearCatalog(context),
           ),
           const Divider(height: 32),
-          _SectionHeader(title: l10n.aboutSection),
+          _SectionHeader(title: l10n.aboutSection, icon: Icons.info_outline),
           ListTile(
             key: const ValueKey<String>('about-app'),
             leading: const Icon(Icons.info_outline),
@@ -594,20 +627,27 @@ class _PhotoConversionDialogState extends State<_PhotoConversionDialog> {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
+  const _SectionHeader({required this.title, required this.icon});
 
   final String title;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Text(
-        title,
-        style: theme.textTheme.titleSmall?.copyWith(
-          color: theme.colorScheme.primary,
-        ),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ],
       ),
     );
   }

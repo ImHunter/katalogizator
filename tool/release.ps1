@@ -74,7 +74,17 @@ try {
 
   $unreleasedRegex = [regex]'(?ms)^## \[Unreleased\]\s*\r?\n(.*?)(?=^## \[|\z)'
   $changelogBodies = @{}
-  foreach ($changelogName in @('CHANGELOG.md', 'CHANGELOG.en.md')) {
+  $changelogNames = @(
+    'CHANGELOG.md',
+    'CHANGELOG.en.md',
+    'CHANGELOG.uk.md',
+    'CHANGELOG.kk.md',
+    'CHANGELOG.be.md',
+    'CHANGELOG.de.md',
+    'CHANGELOG.fr.md',
+    'CHANGELOG.es.md'
+  )
+  foreach ($changelogName in $changelogNames) {
     $changelogPath = Join-Path $projectRoot $changelogName
     if (-not (Test-Path $changelogPath)) {
       throw "$changelogName was not found"
@@ -202,7 +212,7 @@ ${hashesText}$fence
   Write-Utf8 (Join-Path $evidenceDir "SHA256SUMS-$fullVersion.txt") $hashesText
 
   if (-not $NoCommit) {
-    & git add -- pubspec.yaml docs/store-listing.md lib/features/settings/settings_page.dart CHANGELOG.md CHANGELOG.en.md
+    & git add -- pubspec.yaml docs/store-listing.md lib/features/settings/settings_page.dart CHANGELOG.md CHANGELOG.en.md CHANGELOG.uk.md CHANGELOG.kk.md CHANGELOG.be.md CHANGELOG.de.md CHANGELOG.fr.md CHANGELOG.es.md
     if ($LASTEXITCODE -ne 0) {
       throw 'git add failed'
     }

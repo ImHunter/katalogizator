@@ -7,7 +7,7 @@ import '../../l10n/app_localizations.dart';
 /// Политика конфиденциальности, встроенная в приложение.
 ///
 /// Текст лежит в assets и не требует интернета. Русская версия обязательна
-/// для RuStore; английская показывается при английской локали.
+/// для RuStore; английская показывается для всех языков, кроме русского.
 class PrivacyPolicyPage extends StatefulWidget {
   const PrivacyPolicyPage({super.key});
 

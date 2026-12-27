@@ -4,7 +4,9 @@
 
 A Flutter (Android) catalog app for keeping track of personal belongings: anchors,
 boxes and items, NFC tags, photos, tags, search, and backups. The interface is
-available in Russian and English; all data is stored only on the device.
+available in eight languages — Russian, English, Ukrainian, Kazakh, Belarusian,
+German, French and Spanish; the language is selected from a dropdown in Settings.
+All data is stored only on the device.
 
 User guide (game-style) — [docs/user-guide.en.md](docs/user-guide.en.md);
 browser version — [docs/user-guide.en.html](docs/user-guide.en.html).
@@ -24,7 +26,8 @@ Russian version — [docs/user-guide.md](docs/user-guide.md).
   on Android 10+ export is one tap to `Documents/antresol`, Settings shows the last
   export card and journal, and import offers the last copy or another file.
 - **Undo** — an "Undo" snackbar after deletion and quick rebinding.
-- **Appearance** — light and dark themes, languages `ru` and `en`.
+- **Appearance** — light and dark themes, eight interface languages (`ru`, `en`,
+  `uk`, `kk`, `be`, `de`, `fr`, `es`) selected from a dropdown.
 
 ## Stack
 
@@ -32,7 +35,7 @@ Russian version — [docs/user-guide.md](docs/user-guide.md).
 |---|---|
 | UI | Flutter 3.50.2, Dart 3.14.2, Material 3 (`material_ui` package) |
 | State | `provider` + `ChangeNotifier` |
-| Localization | `gen-l10n` (ARB → `AppLocalizations`), languages: `en`, `ru` |
+| Localization | `gen-l10n` (ARB → `AppLocalizations`), languages: `ru`, `en`, `uk`, `kk`, `be`, `de`, `fr`, `es` |
 | Storage | SQLite via `drift`; settings — `shared_preferences` or a table in the same database |
 | Backup | `.asl` file (ZIP, `archive`), MediaStore/SAF for the folder, `ACTION_CREATE_DOCUMENT` as fallback |
 
@@ -49,7 +52,7 @@ lib/
 ├── features/
 │   ├── catalog/           catalog, cards, tags, neighbors, entity creation
 │   └── settings/          settings and backup
-└── l10n/                  ARB strings and generated localizations (en, ru)
+└── l10n/                  ARB strings and generated localizations (ru, en, uk, kk, be, de, fr, es)
 ```
 
 ## Build and checks
@@ -91,10 +94,11 @@ flutter run
 
 ## Localization
 
-1. Strings are added to `lib/l10n/app_en.arb` (the template) and translated in `app_ru.arb`.
+1. Strings are added to `lib/l10n/app_en.arb` (the template) and translated in all `app_<code>.arb` files.
 2. Generation: `flutter gen-l10n` (or automatically on `flutter pub get`, because `pubspec.yaml` has `generate: true`).
-3. New language: create `app_<code>.arb`, run `flutter gen-l10n` — `supportedLocales` is assembled automatically.
+3. New language: create `app_<code>.arb`, add it to `kAppLanguages` (`lib/core/app_languages.dart`), and run `flutter gen-l10n`.
 4. Strings are read in code with `AppLocalizations.of(context).itemsTitle`. Text is never hardcoded in widgets.
+5. "What's new" reads `CHANGELOG.<code>.md` (for Russian, `CHANGELOG.md`). In the new languages, the latest version and new entries are translated; documentation and READMEs stay in Russian and English. The privacy policy stays in Russian and English (new languages see the English version); the EULA stays in Russian.
 
 ## Brand
 

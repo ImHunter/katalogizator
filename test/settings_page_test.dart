@@ -81,6 +81,44 @@ void main() {
     expect(scan.isPaused, isFalse);
   });
 
+  testWidgets('у каждого раздела настроек есть своя пиктограмма', (
+    WidgetTester tester,
+  ) async {
+    final AppSettings settings = AppSettings(storage: MemorySettingsStorage());
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(settings: settings, store: store, root: Directory.systemTemp.path),
+    );
+    await tester.pumpAndSettle();
+
+    const Map<String, IconData> sections = <String, IconData>{
+      'Language': Icons.language,
+      'Appearance': Icons.palette_outlined,
+      'Scanning': Icons.nfc_outlined,
+      'Photos': Icons.photo_library_outlined,
+      'Backup': Icons.backup_outlined,
+      'About': Icons.info_outline,
+    };
+    for (final MapEntry<String, IconData> section in sections.entries) {
+      await tester.dragUntilVisible(
+        find.text(section.key),
+        find.byType(ListView),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+
+      final Finder header = find
+          .ancestor(of: find.text(section.key), matching: find.byType(Row))
+          .first;
+      expect(
+        find.descendant(of: header, matching: find.byIcon(section.value)),
+        findsOneWidget,
+      );
+    }
+  });
+
   testWidgets('режим хранения фото переключается и сохраняется', (
     WidgetTester tester,
   ) async {
@@ -185,6 +223,36 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Отклик сканов'), findsOneWidget);
+  });
+
+  testWidgets('язык выбирается из выпадающего списка и сохраняется', (
+    WidgetTester tester,
+  ) async {
+    final MemorySettingsStorage storage = MemorySettingsStorage();
+    final AppSettings settings = AppSettings(storage: storage);
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(settings: settings, store: store, root: Directory.systemTemp.path),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('language-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Українська').last);
+    await tester.pumpAndSettle();
+
+    expect(settings.locale, const Locale('uk'));
+    expect(storage.values[SettingsStorage.localeKey], 'uk');
+
+    await tester.tap(find.byKey(const ValueKey<String>('language-dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('System language').last);
+    await tester.pumpAndSettle();
+
+    expect(settings.locale, isNull);
+    expect(storage.values[SettingsStorage.localeKey], isNull);
   });
 
   testWidgets('смена режима конвертирует фото и показывает отчёт', (
@@ -332,6 +400,37 @@ void main() {
 
     expect(find.textContaining('1.0.0+1'), findsOneWidget);
     expect(find.textContaining('First release'), findsOneWidget);
+    expect(find.textContaining('Первый релиз'), findsNothing);
+  });
+
+  testWidgets('«Что нового» на немецком показывает немецкую историю', (
+    WidgetTester tester,
+  ) async {
+    final AppSettings settings = AppSettings(storage: MemorySettingsStorage());
+    await settings.load();
+    final CatalogStore store = CatalogStore();
+
+    await tester.pumpWidget(
+      _wrap(
+        settings: settings,
+        store: store,
+        root: Directory.systemTemp.path,
+        locale: const Locale('de'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.dragUntilVisible(
+      find.text('Neuigkeiten'),
+      find.byType(ListView),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Neuigkeiten'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1.3.0+6'), findsOneWidget);
+    expect(find.textContaining('Einstellungen → Über'), findsOneWidget);
     expect(find.textContaining('Первый релиз'), findsNothing);
   });
 }

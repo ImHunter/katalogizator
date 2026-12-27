@@ -1,0 +1,47 @@
+# Historique des modifications
+
+## [Unreleased]
+
+### Ajouté
+
+- Ajout des langues d'interface : ukrainien, kazakh, biélorusse, allemand, français
+  et espagnol.
+- Le choix de la langue dans les paramètres est désormais une liste déroulante ; le nom
+  de l'application dans le lanceur est localisé et les dernières notes de version sont
+  traduites dans toutes les langues de l'interface.
+- Export en un seul geste vers `Documents/antresol` sur Android 10 et versions
+  ultérieures ; la modification du dossier et « Enregistrer sous… » sont disponibles
+  dans le menu « Exporter les données ».
+- Une carte du dernier export dans les paramètres : emplacement, taille, contenu,
+  avertissements et liens vers les résultats complets et le journal des exports.
+- Depuis les détails d'une entrée du journal, il est possible d'importer immédiatement
+  ce fichier.
+- Import depuis le dernier export, un autre fichier ou des copies récentes ;
+  confirmation avec un tableau « maintenant / dans le fichier » et une copie de
+  sécurité facultative (désactivée par défaut).
+- Les paramètres proposent désormais un effacement complet du catalogue : les entités,
+  les étiquettes et les photos de la base de données sont supprimées ; les fichiers de
+  photos sur le disque restent.
+
+### Modifié
+
+- Les nouveaux fichiers s'appellent `antresol-…` ; l'import n'accepte que les archives
+  contenant le fichier marqueur `.asl`. Les anciennes copies sans ce fichier ne sont pas
+  importées.
+- Le journal stocke la taille, l'URI, les étiquettes, les étiquettes NFC, la durée et
+  les versions ; les entrées de l'ancien format sont lues sans perte.
+- Les objets ont de nouveaux pictogrammes : le catalogue indique si un objet possède
+  des photos et une description, et la fiche de l'objet utilise son propre pictogramme
+  en contour au lieu de l'icône précédente.
+
+## [1.3.0+6] - 2026-12-27
+
+### Ajouté
+
+- Dans « Paramètres → À propos », un nouvel élément « Nouveautés » présente
+  l'historique des versions.
+
+### Modifié
+
+- L'élément « À propos » a été retiré du menu principal : la section n'existe plus que
+  dans les paramètres.

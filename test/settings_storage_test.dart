@@ -106,5 +106,16 @@ void main() {
       expect(storage.values[SettingsStorage.themeKey], 'light');
       expect(storage.values[SettingsStorage.scanFeedbackKey], 'true');
     });
+
+    test('неизвестный сохранённый язык сбрасывается на системный', () async {
+      final MemorySettingsStorage storage = MemorySettingsStorage(
+        <String, String>{SettingsStorage.localeKey: 'it'},
+      );
+      final AppSettings settings = AppSettings(storage: storage);
+
+      await settings.load();
+
+      expect(settings.locale, isNull);
+    });
   });
 }
