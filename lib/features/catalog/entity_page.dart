@@ -419,7 +419,7 @@ class _EntityPageState extends State<EntityPage> {
                 foregroundColor: Theme.of(context).colorScheme.onError,
               ),
               icon: const Icon(Icons.delete_outline),
-              label: Text(l10n.delete),
+              label: Text(_deleteLabel(l10n, entity.kind)),
             ),
           ],
         ),
@@ -433,6 +433,15 @@ class _EntityPageState extends State<EntityPage> {
       EntityKind.item => l10n.entityKindItem,
       EntityKind.box => l10n.entityKindBox,
       EntityKind.anchor => l10n.entityKindAnchor,
+    };
+  }
+
+  /// Подпись кнопки удаления: уточняет, что именно удаляется.
+  static String _deleteLabel(AppLocalizations l10n, EntityKind kind) {
+    return switch (kind) {
+      EntityKind.item => l10n.entityDeleteItem,
+      EntityKind.box => l10n.entityDeleteBox,
+      EntityKind.anchor => l10n.entityDeleteAnchor,
     };
   }
 

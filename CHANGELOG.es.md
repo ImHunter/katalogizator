@@ -30,6 +30,10 @@
 - Los objetos tienen nuevos pictogramas: el catálogo muestra si un objeto tiene fotos y
   descripción, y la ficha del objeto usa su propio pictograma de contorno en lugar del
   icono anterior.
+- El pie de foto ahora se muestra bajo la foto principal y se edita ahí mismo, sin
+  diálogo ni menú de pulsación larga.
+- El botón de eliminar de la ficha indica ahora qué se elimina: «Eliminar objeto»,
+  «Eliminar caja» o «Eliminar ancla».
 
 ## [1.3.0+6] - 2026-12-27
 

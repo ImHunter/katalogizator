@@ -34,6 +34,10 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 - Gegenstände haben neue Piktogramme: Im Katalog ist zu sehen, ob ein Gegenstand Fotos
   und eine Beschreibung hat, und die Gegenstandskarte verwendet statt des bisherigen
   Symbols ein eigenes Kontur-Piktogramm.
+- Eine Fotobeschriftung wird jetzt unter dem Hauptfoto angezeigt und direkt dort
+  bearbeitet – ohne Dialog und ohne Menü durch langes Drücken.
+- Die Schaltfläche zum Löschen in einer Karte nennt jetzt den Gegenstand:
+  „Gegenstand löschen“, „Box löschen“ oder „Anker löschen“.
 
 ## [1.3.0+6] - 2026-12-27
 

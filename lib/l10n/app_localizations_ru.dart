@@ -146,6 +146,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String get entityKindAnchor => 'Якорь';
 
   @override
+  String get entityDeleteItem => 'Удалить вещь';
+
+  @override
+  String get entityDeleteBox => 'Удалить коробку';
+
+  @override
+  String get entityDeleteAnchor => 'Удалить якорь';
+
+  @override
   String get entityNoPhoto => 'Нет фото';
 
   @override

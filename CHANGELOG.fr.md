@@ -33,6 +33,10 @@
 - Les objets ont de nouveaux pictogrammes : le catalogue indique si un objet possède
   des photos et une description, et la fiche de l'objet utilise son propre pictogramme
   en contour au lieu de l'icône précédente.
+- La légende d'une photo s'affiche désormais sous la photo principale et se modifie
+  directement à cet endroit, sans boîte de dialogue ni menu d'appui long.
+- Le bouton de suppression d'une fiche précise ce qui est supprimé : « Supprimer
+  l'objet », « Supprimer la boîte » ou « Supprimer l'ancre ».
 
 ## [1.3.0+6] - 2026-12-27
 

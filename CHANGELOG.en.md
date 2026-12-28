@@ -33,6 +33,10 @@ release, `tool/release.ps1` moves them into the version section and updates the
   description, and the item card uses its own outline pictogram instead of the
   previous icon.
 - Settings sections now have pictograms; the "Language" section uses a globe.
+- A photo caption is now shown under the main photo and edited right there,
+  without a dialog or the long-press menu.
+- The delete button in a card now names the entity being deleted: "Delete item",
+  "Delete box" or "Delete anchor".
 
 ## [1.3.0+6] - 2026-12-27
 

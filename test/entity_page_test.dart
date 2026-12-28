@@ -60,7 +60,7 @@ void main() {
     );
     expect(find.text('Open catalog'), findsOneWidget);
     expect(find.text('Make anchor'), findsOneWidget);
-    expect(find.text('Delete'), findsOneWidget);
+    expect(find.text('Delete box'), findsOneWidget);
     expect(find.text('Make box'), findsNothing);
   });
 
@@ -127,12 +127,12 @@ void main() {
     expect(find.text('Open catalog'), findsNothing);
     expect(find.text('Make box'), findsNothing);
     await tester.dragUntilVisible(
-      find.text('Delete'),
+      find.text('Delete item'),
       find.byType(ListView).first,
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Delete'), findsOneWidget);
+    expect(find.text('Delete item'), findsOneWidget);
   });
 
   testWidgets('у коробки в карточке есть «Каталог», но нет «Соседей»', (
@@ -242,12 +242,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.dragUntilVisible(
-      find.text('Delete'),
+      find.text('Delete item'),
       find.byType(ListView).first,
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.text('Delete item'));
     await tester.pumpAndSettle();
 
     expect(find.text('Delete?'), findsOneWidget);
@@ -256,6 +256,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(store.items, isEmpty);
+  });
+
+  testWidgets('кнопка удаления называет вид сущности', (
+    WidgetTester tester,
+  ) async {
+    final List<(String, String)> cases = <(String, String)>[
+      (anchor.id, 'Delete anchor'),
+      (box.id, 'Delete box'),
+      (store.items.single.id, 'Delete item'),
+    ];
+    for (final (String id, String label) in cases) {
+      await tester.pumpWidget(_wrap(store, EntityPage(entityId: id)));
+      await tester.pumpAndSettle();
+
+      await tester.dragUntilVisible(
+        find.text(label),
+        find.byType(ListView).first,
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(label), findsOneWidget);
+    }
   });
 
   testWidgets('после удаления из карточки «Отменить» остаётся на экране', (
@@ -286,12 +309,12 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.dragUntilVisible(
-      find.text('Delete'),
+      find.text('Delete item'),
       find.byType(ListView).first,
       const Offset(0, -200),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete'));
+    await tester.tap(find.text('Delete item'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Delete').last);
     await tester.pumpAndSettle();

@@ -12,7 +12,7 @@ import '../../data/models/entity.dart';
 import '../../data/models/item_photo.dart';
 import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
-import 'entity_text_input.dart';
+import 'entity_editable_text.dart';
 
 /// Блок фотографий сущности: заголовок, главное фото и карусель.
 class EntityPhotoGallery extends StatefulWidget {
@@ -45,6 +45,7 @@ class _EntityPhotoGalleryState extends State<EntityPhotoGallery> {
     if (entity == null) {
       return const SizedBox.shrink();
     }
+    final AppLocalizations l10n = AppLocalizations.of(context);
     final List<ItemPhoto> photos = entity.photos;
     final int selected = photos.isEmpty
         ? 0
@@ -69,6 +70,19 @@ class _EntityPhotoGalleryState extends State<EntityPhotoGallery> {
                 fit: BoxFit.cover,
                 loadBytes: store.photoBytes,
               ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          EntityEditableText(
+            key: ValueKey<String>('main-photo-caption-${photos[selected].id}'),
+            value: photos[selected].caption,
+            hintText: l10n.photoCaption,
+            style: Theme.of(context).textTheme.bodyMedium,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (String value) => store.updatePhotoCaption(
+              entity.id,
+              photos[selected].id,
+              value,
             ),
           ),
           const SizedBox(height: 12),
@@ -221,11 +235,6 @@ class _EntityPhotoGalleryState extends State<EntityPhotoGallery> {
               onTap: () => Navigator.pop(context, _PhotoAction.replace),
             ),
             ListTile(
-              leading: const Icon(Icons.edit_outlined),
-              title: Text(l10n.photoCaption),
-              onTap: () => Navigator.pop(context, _PhotoAction.caption),
-            ),
-            ListTile(
               iconColor: Theme.of(context).colorScheme.error,
               textColor: Theme.of(context).colorScheme.error,
               leading: const Icon(Icons.delete_outline),
@@ -246,15 +255,6 @@ class _EntityPhotoGalleryState extends State<EntityPhotoGallery> {
         break;
       case _PhotoAction.replace:
         await _replacePhoto(store, entity, photo);
-        break;
-      case _PhotoAction.caption:
-        final String? caption = await _askText(
-          title: l10n.photoCaption,
-          initial: photo.caption,
-        );
-        if (caption != null && mounted) {
-          store.updatePhotoCaption(entity.id, photo.id, caption);
-        }
         break;
       case _PhotoAction.delete:
         final bool? confirmed = await showDialog<bool>(
@@ -293,10 +293,6 @@ class _EntityPhotoGalleryState extends State<EntityPhotoGallery> {
     }
   }
 
-  Future<String?> _askText({required String title, required String initial}) {
-    return showEntityTextInput(context, title: title, initial: initial);
-  }
-
   void _notifyComingSoon() {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(AppLocalizations.of(context).photoComingSoon)),
@@ -304,7 +300,7 @@ class _EntityPhotoGalleryState extends State<EntityPhotoGallery> {
   }
 }
 
-enum _PhotoAction { makeDefault, replace, caption, delete }
+enum _PhotoAction { makeDefault, replace, delete }
 
 class _Photo extends StatefulWidget {
   const _Photo({

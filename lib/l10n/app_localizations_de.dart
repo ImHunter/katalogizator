@@ -147,6 +147,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get entityKindAnchor => 'Anker';
 
   @override
+  String get entityDeleteItem => 'Gegenstand löschen';
+
+  @override
+  String get entityDeleteBox => 'Box löschen';
+
+  @override
+  String get entityDeleteAnchor => 'Anker löschen';
+
+  @override
   String get entityNoPhoto => 'Kein Foto';
 
   @override

@@ -146,6 +146,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get entityKindAnchor => 'Ancla';
 
   @override
+  String get entityDeleteItem => 'Eliminar objeto';
+
+  @override
+  String get entityDeleteBox => 'Eliminar caja';
+
+  @override
+  String get entityDeleteAnchor => 'Eliminar ancla';
+
+  @override
   String get entityNoPhoto => 'Sin foto';
 
   @override

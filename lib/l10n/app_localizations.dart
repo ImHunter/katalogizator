@@ -371,6 +371,24 @@ abstract class AppLocalizations {
   /// **'Anchor'**
   String get entityKindAnchor;
 
+  /// No description provided for @entityDeleteItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete item'**
+  String get entityDeleteItem;
+
+  /// No description provided for @entityDeleteBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete box'**
+  String get entityDeleteBox;
+
+  /// No description provided for @entityDeleteAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete anchor'**
+  String get entityDeleteAnchor;
+
   /// No description provided for @entityNoPhoto.
   ///
   /// In en, this message translates to:

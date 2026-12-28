@@ -146,6 +146,15 @@ class AppLocalizationsBe extends AppLocalizations {
   String get entityKindAnchor => 'Якар';
 
   @override
+  String get entityDeleteItem => 'Выдаліць рэч';
+
+  @override
+  String get entityDeleteBox => 'Выдаліць каробку';
+
+  @override
+  String get entityDeleteAnchor => 'Выдаліць якар';
+
+  @override
   String get entityNoPhoto => 'Няма фота';
 
   @override

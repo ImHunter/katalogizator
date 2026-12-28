@@ -282,7 +282,7 @@ void main() {
     expect(store.anchorById(anchor.id)!.description, 'Верхняя полка');
   });
 
-  testWidgets('описание фото задаётся из меню долгого тапа', (
+  testWidgets('описание фото выводится под главным и правится без диалога', (
     WidgetTester tester,
   ) async {
     store.addPhoto(anchor.id, path: 'photos/a.jpg');
@@ -290,16 +290,60 @@ void main() {
     await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
     await tester.pumpAndSettle();
 
-    await tester.longPress(find.byType(Image).first);
+    // Пока описания нет, под главным фото видна подсказка.
+    expect(find.text('Photo caption'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Photo caption'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Photo caption'));
     await tester.pumpAndSettle();
 
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.enterText(find.byType(TextField).last, 'чек');
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
     expect(store.anchorById(anchor.id)!.photos.single.caption, 'чек');
+    expect(find.text('чек'), findsOneWidget);
+  });
+
+  testWidgets('описание фото относится к выбранной фотографии', (
+    WidgetTester tester,
+  ) async {
+    store.addPhoto(anchor.id, path: 'photos/a.jpg', caption: 'чек');
+    store.addPhoto(anchor.id, path: 'photos/b.jpg', caption: 'вид сбоку');
+
+    await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('чек'), findsOneWidget);
+    expect(find.text('вид сбоку'), findsNothing);
+
+    await tester.ensureVisible(find.byType(Image).at(2));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Image).at(2));
+    await tester.pumpAndSettle();
+
+    expect(find.text('вид сбоку'), findsOneWidget);
+    expect(find.text('чек'), findsNothing);
+  });
+
+  testWidgets('описание фото можно очистить', (WidgetTester tester) async {
+    store.addPhoto(anchor.id, path: 'photos/a.jpg', caption: 'чек');
+
+    await tester.pumpWidget(_wrap(store, EntityCard(entityId: anchor.id)));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('чек'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('чек'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, '');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(store.anchorById(anchor.id)!.photos.single.caption, isEmpty);
+    expect(find.text('Photo caption'), findsOneWidget);
   });
 
   testWidgets('удаление фото спрашивает подтверждение', (
@@ -352,6 +396,7 @@ void main() {
     expect(find.text('Make main'), findsOneWidget);
     expect(find.text('Replace'), findsOneWidget);
     expect(find.text('Delete photo'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Photo caption'), findsNothing);
     final ListTile mainTile = tester.widget<ListTile>(
       find.widgetWithText(ListTile, 'Make main'),
     );

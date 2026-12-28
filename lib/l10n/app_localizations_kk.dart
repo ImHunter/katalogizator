@@ -147,6 +147,15 @@ class AppLocalizationsKk extends AppLocalizations {
   String get entityKindAnchor => 'Анкер';
 
   @override
+  String get entityDeleteItem => 'Затты жою';
+
+  @override
+  String get entityDeleteBox => 'Қорапты жою';
+
+  @override
+  String get entityDeleteAnchor => 'Анкерді жою';
+
+  @override
   String get entityNoPhoto => 'Фото жоқ';
 
   @override

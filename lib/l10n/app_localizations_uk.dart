@@ -146,6 +146,15 @@ class AppLocalizationsUk extends AppLocalizations {
   String get entityKindAnchor => 'Якір';
 
   @override
+  String get entityDeleteItem => 'Видалити річ';
+
+  @override
+  String get entityDeleteBox => 'Видалити коробку';
+
+  @override
+  String get entityDeleteAnchor => 'Видалити якір';
+
+  @override
   String get entityNoPhoto => 'Немає фото';
 
   @override

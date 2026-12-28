@@ -148,6 +148,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get entityKindAnchor => 'Ancre';
 
   @override
+  String get entityDeleteItem => 'Supprimer l\'objet';
+
+  @override
+  String get entityDeleteBox => 'Supprimer la boîte';
+
+  @override
+  String get entityDeleteAnchor => 'Supprimer l\'ancre';
+
+  @override
   String get entityNoPhoto => 'Aucune photo';
 
   @override
