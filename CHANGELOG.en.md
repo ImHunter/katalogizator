@@ -6,6 +6,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+## [1.4.0+7] - 2026-12-28
+
 ### Added
 
 - Added interface languages: Ukrainian, Kazakh, Belarusian, German, French and

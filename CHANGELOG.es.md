@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.4.0+7] - 2026-12-28
+
 ### Añadido
 
 - Añadidos idiomas de la interfaz: ucraniano, kazajo, bielorruso, alemán, francés y

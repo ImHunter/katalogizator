@@ -6,6 +6,8 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+## [1.4.0+7] - 2026-12-28
+
 ### Hinzugefügt
 
 - Interfacesprachen hinzugefügt: Ukrainisch, Kasachisch, Belarussisch, Deutsch,
