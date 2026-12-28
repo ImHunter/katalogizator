@@ -186,7 +186,7 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
       return;
     }
     scan.pause();
-    final EntityKind? kind = await showNewTagMenu(context);
+    final EntityKind? kind = await showNewTagMenu(context, uid: uid);
     scan.resume();
     if (kind == null || !mounted || !context.mounted) {
       return;

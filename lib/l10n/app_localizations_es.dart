@@ -246,6 +246,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tagSkip => 'Omitir';
 
   @override
+  String get tagUnknownTitle => 'Etiqueta desconocida';
+
+  @override
+  String get tagUnknownHint =>
+      'Esta etiqueta aún no está asociada a nada. Elige cómo tratar la nueva etiqueta.';
+
+  @override
+  String get tagKindBoxSubtitle =>
+      'Crear una caja nueva o vincularla a una existente';
+
+  @override
+  String get tagKindAnchorSubtitle =>
+      'Crear un ancla nueva o vincularla a una existente';
+
+  @override
   String get deleteTitle => '¿Eliminar?';
 
   @override

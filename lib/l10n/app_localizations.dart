@@ -563,6 +563,30 @@ abstract class AppLocalizations {
   /// **'Skip'**
   String get tagSkip;
 
+  /// No description provided for @tagUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown tag'**
+  String get tagUnknownTitle;
+
+  /// No description provided for @tagUnknownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This tag isn\'t linked to anything yet. Choose how to handle the new tag.'**
+  String get tagUnknownHint;
+
+  /// No description provided for @tagKindBoxSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new box or link it to an existing one'**
+  String get tagKindBoxSubtitle;
+
+  /// No description provided for @tagKindAnchorSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new anchor or link it to an existing one'**
+  String get tagKindAnchorSubtitle;
+
   /// No description provided for @deleteTitle.
   ///
   /// In en, this message translates to:

@@ -247,6 +247,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tagSkip => 'Überspringen';
 
   @override
+  String get tagUnknownTitle => 'Unbekanntes Tag';
+
+  @override
+  String get tagUnknownHint =>
+      'Dieses Tag ist noch nirgends zugeordnet. Wählen Sie, wie das neue Tag behandelt werden soll.';
+
+  @override
+  String get tagKindBoxSubtitle =>
+      'Neue Box erstellen oder mit einer vorhandenen verknüpfen';
+
+  @override
+  String get tagKindAnchorSubtitle =>
+      'Neuen Anker erstellen oder mit einem vorhandenen verknüpfen';
+
+  @override
   String get deleteTitle => 'Löschen?';
 
   @override

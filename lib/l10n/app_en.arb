@@ -130,6 +130,10 @@
     "tagIsBox":  "This is a box",
     "tagIsAnchor":  "This is an anchor",
     "tagSkip":  "Skip",
+    "tagUnknownTitle":  "Unknown tag",
+    "tagUnknownHint":  "This tag isn't linked to anything yet. Choose how to handle the new tag.",
+    "tagKindBoxSubtitle":  "Create a new box or link it to an existing one",
+    "tagKindAnchorSubtitle":  "Create a new anchor or link it to an existing one",
     "deleteTitle":  "Delete?",
     "deleteMessage":  "Delete \"{name}\"?",
     "@deleteMessage":  {

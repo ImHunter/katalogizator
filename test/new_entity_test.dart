@@ -88,7 +88,7 @@ void main() {
             body: Center(
               child: FilledButton(
                 onPressed: () async {
-                  picked = await showNewTagMenu(context);
+                  picked = await showNewTagMenu(context, uid: 'T-UNKNOWN');
                 },
                 child: const Text('scan'),
               ),
@@ -101,11 +101,28 @@ void main() {
     await tester.tap(find.text('scan'));
     await tester.pumpAndSettle();
 
-    expect(find.text('This is a box'), findsOneWidget);
-    expect(find.text('This is an anchor'), findsOneWidget);
+    expect(find.text('Unknown tag'), findsOneWidget);
+    expect(
+      find.text(
+        "This tag isn't linked to anything yet. "
+        'Choose how to handle the new tag.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Tag: T-UNKNOWN'), findsOneWidget);
+    expect(find.text('Box'), findsOneWidget);
+    expect(
+      find.text('Create a new box or link it to an existing one'),
+      findsOneWidget,
+    );
+    expect(find.text('Anchor'), findsOneWidget);
+    expect(
+      find.text('Create a new anchor or link it to an existing one'),
+      findsOneWidget,
+    );
     expect(find.text('Skip'), findsOneWidget);
 
-    await tester.tap(find.text('This is a box'));
+    await tester.tap(find.text('Box'));
     await tester.pumpAndSettle();
 
     expect(picked, EntityKind.box);

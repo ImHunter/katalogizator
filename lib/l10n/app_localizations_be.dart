@@ -246,6 +246,20 @@ class AppLocalizationsBe extends AppLocalizations {
   String get tagSkip => 'Прапусціць';
 
   @override
+  String get tagUnknownTitle => 'Невядомая метка';
+
+  @override
+  String get tagUnknownHint =>
+      'Метка яшчэ ні да чаго не прывязаная. Выберыце, як апрацаваць новую метку.';
+
+  @override
+  String get tagKindBoxSubtitle => 'Стварыць новую або прывязаць да існуючай';
+
+  @override
+  String get tagKindAnchorSubtitle =>
+      'Стварыць новы або прывязаць да існуючага';
+
+  @override
   String get deleteTitle => 'Выдаліць?';
 
   @override

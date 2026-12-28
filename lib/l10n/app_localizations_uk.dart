@@ -246,6 +246,20 @@ class AppLocalizationsUk extends AppLocalizations {
   String get tagSkip => 'Пропустити';
 
   @override
+  String get tagUnknownTitle => 'Невідома мітка';
+
+  @override
+  String get tagUnknownHint =>
+      'Мітка ще ні до чого не прив’язана. Виберіть, як обробити нову мітку.';
+
+  @override
+  String get tagKindBoxSubtitle => 'Створити нову або прив’язати до наявної';
+
+  @override
+  String get tagKindAnchorSubtitle =>
+      'Створити новий або прив’язати до наявного';
+
+  @override
   String get deleteTitle => 'Видалити?';
 
   @override

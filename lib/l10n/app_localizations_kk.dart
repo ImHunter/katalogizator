@@ -248,6 +248,21 @@ class AppLocalizationsKk extends AppLocalizations {
   String get tagSkip => 'Өткізіп жіберу';
 
   @override
+  String get tagUnknownTitle => 'Белгісіз тег';
+
+  @override
+  String get tagUnknownHint =>
+      'Тег әлі ештеңеге байланыстырылмаған. Жаңа тегті қалай өңдеу керегін таңдаңыз.';
+
+  @override
+  String get tagKindBoxSubtitle =>
+      'Жаңасын құру немесе бар қорапқа байланыстыру';
+
+  @override
+  String get tagKindAnchorSubtitle =>
+      'Жаңасын құру немесе бар анкерге байланыстыру';
+
+  @override
   String get deleteTitle => 'Жою керек пе?';
 
   @override

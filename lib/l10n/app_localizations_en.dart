@@ -245,6 +245,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tagSkip => 'Skip';
 
   @override
+  String get tagUnknownTitle => 'Unknown tag';
+
+  @override
+  String get tagUnknownHint =>
+      'This tag isn\'t linked to anything yet. Choose how to handle the new tag.';
+
+  @override
+  String get tagKindBoxSubtitle =>
+      'Create a new box or link it to an existing one';
+
+  @override
+  String get tagKindAnchorSubtitle =>
+      'Create a new anchor or link it to an existing one';
+
+  @override
   String get deleteTitle => 'Delete?';
 
   @override

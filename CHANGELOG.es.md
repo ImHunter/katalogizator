@@ -34,6 +34,9 @@
   diálogo ni menú de pulsación larga.
 - El botón de eliminar de la ficha indica ahora qué se elimina: «Eliminar objeto»,
   «Eliminar caja» o «Eliminar ancla».
+- El menú de una etiqueta NFC desconocida ahora explica que aún no está vinculada y
+  permite elegir el tipo —caja o ancla— para crear un objeto nuevo o vincular la
+  etiqueta a uno existente.
 
 ## [1.3.0+6] - 2026-12-27
 

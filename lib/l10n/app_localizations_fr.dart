@@ -248,6 +248,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tagSkip => 'Passer';
 
   @override
+  String get tagUnknownTitle => 'Étiquette inconnue';
+
+  @override
+  String get tagUnknownHint =>
+      'Cette étiquette n\'est encore associée à rien. Choisissez comment traiter la nouvelle étiquette.';
+
+  @override
+  String get tagKindBoxSubtitle =>
+      'Créer une nouvelle boîte ou la lier à une existante';
+
+  @override
+  String get tagKindAnchorSubtitle =>
+      'Créer une nouvelle ancre ou la lier à une existante';
+
+  @override
   String get deleteTitle => 'Supprimer ?';
 
   @override

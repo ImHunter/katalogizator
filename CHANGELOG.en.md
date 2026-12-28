@@ -37,6 +37,9 @@ release, `tool/release.ps1` moves them into the version section and updates the
   without a dialog or the long-press menu.
 - The delete button in a card now names the entity being deleted: "Delete item",
   "Delete box" or "Delete anchor".
+- The unknown NFC tag menu now explains that the tag isn't linked yet and offers to
+  pick a type — box or anchor — either creating a new one or linking the tag to an
+  existing one.
 
 ## [1.3.0+6] - 2026-12-27
 

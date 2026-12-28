@@ -38,6 +38,9 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
   bearbeitet – ohne Dialog und ohne Menü durch langes Drücken.
 - Die Schaltfläche zum Löschen in einer Karte nennt jetzt den Gegenstand:
   „Gegenstand löschen“, „Box löschen“ oder „Anker löschen“.
+- Das Menü für ein unbekanntes NFC-Tag erklärt jetzt, dass das Tag noch nicht
+  zugeordnet ist, und bietet die Wahl zwischen Box und Anker – neu erstellen oder
+  das Tag mit einem vorhandenen verknüpfen.
 
 ## [1.3.0+6] - 2026-12-27
 

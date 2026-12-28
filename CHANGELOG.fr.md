@@ -37,6 +37,9 @@
   directement à cet endroit, sans boîte de dialogue ni menu d'appui long.
 - Le bouton de suppression d'une fiche précise ce qui est supprimé : « Supprimer
   l'objet », « Supprimer la boîte » ou « Supprimer l'ancre ».
+- Le menu d'une étiquette NFC inconnue explique désormais qu'elle n'est liée à rien
+  et propose de choisir un type — boîte ou ancre — pour créer un nouvel objet ou
+  lier l'étiquette à un objet existant.
 
 ## [1.3.0+6] - 2026-12-27
 

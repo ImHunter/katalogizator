@@ -76,6 +76,10 @@
     "tagIsBox":  "Это коробка",
     "tagIsAnchor":  "Это якорь",
     "tagSkip":  "Пропустить",
+    "tagUnknownTitle":  "Неизвестная метка",
+    "tagUnknownHint":  "Метка ещё ни к чему не привязана. Выберите, как обработать новую метку.",
+    "tagKindBoxSubtitle":  "Создать новую или привязать к существующей",
+    "tagKindAnchorSubtitle":  "Создать новый или привязать к существующему",
     "deleteTitle":  "Удалить?",
     "deleteMessage":  "Удалить «{name}»?",
     "@deleteMessage":  {
