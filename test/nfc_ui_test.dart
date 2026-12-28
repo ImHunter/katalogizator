@@ -739,8 +739,8 @@ void main() {
     env.scanner.scan('UNKNOWN-1');
     await tester.pump();
     await tester.pumpAndSettle();
-    expect(find.text('This is a box'), findsOneWidget);
-    await tester.tap(find.text('This is a box'));
+    expect(find.text('Box'), findsOneWidget);
+    await tester.tap(find.text('Box'));
     await tester.pumpAndSettle();
     expect(find.text('New box'), findsOneWidget);
 
@@ -782,7 +782,7 @@ void main() {
     env.scanner.scan('UNKNOWN-2');
     await tester.pump();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('This is an anchor'));
+    await tester.tap(find.text('Anchor'));
     await tester.pumpAndSettle();
     expect(find.text('New anchor'), findsOneWidget);
 
@@ -823,7 +823,7 @@ void main() {
     env.scanner.scan('UNKNOWN-3');
     await tester.pump();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('This is a box'));
+    await tester.tap(find.text('Box'));
     await tester.pumpAndSettle();
     expect(find.text('New box'), findsOneWidget);
 
