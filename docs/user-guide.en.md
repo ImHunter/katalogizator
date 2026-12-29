@@ -98,13 +98,18 @@ card opens. If you press "+" inside an anchor's or box's catalog, the item is bo
 to it immediately. Cancel creates nothing.
 
 An item's card has two rows — **"Box"** and **"Anchor"**. Each has two buttons: an NFC
-icon (quick selection by scan) and a magnifying glass (choose from a list).
+icon (quick selection by scan) and a magnifying glass (choose from a list). If the row is
+filled, tapping or long-pressing its value opens the linked entity's card — a chevron to
+the right of the value marks this. Tapping an empty row opens the picker.
 
 **Box.** Press the magnifying glass to open the box picker. If the item already has an
 anchor (manually or from its box), the list shows only boxes of that anchor; if there
 is no anchor, all boxes are shown. At the bottom of the list there is **"No box"**, and
-the **"+"** button creates a new box with the item's current anchor and selects it
-immediately. Once you choose a box, it is saved, the manual anchor is cleared, and the
+the **"+"** button creates a new box with the item's current anchor and opens the new
+box's card, where you can add a description and photos; going back returns to the item's
+card with the box already selected. The current box is shown in bold in the picker; if
+there is no box, **"No box"** is in bold. Once you choose a box, it is saved, the manual
+anchor is cleared, and the
 "Anchor" row shows the box's anchor. If the box has no anchor, the "Anchor" field is
 empty. A long press on a box in this picker opens the **"Open card"** menu: there you
 can fix the name or set the box's anchor. Going back returns to the picker; even if
@@ -112,12 +117,14 @@ the box no longer matches the filter or search after the edit, it stays in the l
 until the selection is finished.
 
 **Anchor.** The magnifying glass shows all anchors; there is search by name, a **"No
-anchor"** row, and "+" for a new anchor. While the item has a box, "No anchor" is
+anchor"** row, and "+" for a new anchor. The current anchor is shown in bold. While the
+item has a box, "No anchor" is
 disabled. If the box does not yet have an anchor, choosing an anchor in this row
 writes it to the box — the item stays in the box. If the box already has another
 anchor, choosing a new one clears the box and writes the anchor manually; choosing
-the same anchor as the box's changes nothing. "+" creates an anchor and selects it
-immediately. A long press on an anchor also opens the **"Open card"** menu; going back
+the same anchor as the box's changes nothing. "+" creates an anchor and opens its card;
+going back returns to the owner's card with the anchor selected. A long press on an
+anchor also opens the **"Open card"** menu; going back
 returns to the picker.
 
 **By scan.** The NFC icon in the "Box" row turns on quick box selection: hold any box
@@ -134,8 +141,9 @@ anchor stays with the item as a manual anchor. When a box is deleted as an entit
 anchor also stays with its items. A manual anchor can be removed only when there is no
 box anymore: choose "No anchor" in the anchor list.
 
-**About a box.** In its card, the "Anchor" row works the same way: NFC icon and
-magnifying glass. An anchor can be set, changed, or cleared without NFC. Items in the
+**About a box.** In its card, the "Anchor" row works the same way: NFC icon, magnifying
+glass, and tapping the value opens the anchor's card; the current anchor is shown in
+bold in the picker. An anchor can be set, changed, or cleared without NFC. Items in the
 box immediately show the box's new anchor.
 
 **Entity tag.** An anchor's or box's card has an NFC tag row. If a tag is bound, its

@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- Dans les cartes d'objet et de boîte, un champ « Boîte »/« Ancre » rempli ouvre,
+  par un appui ou un appui long, la carte de l'entité liée ; un champ vide ouvre
+  le sélecteur par un appui.
+- Dans les sélecteurs de boîte et d'ancre, la valeur actuelle est en gras ;
+  « + » crée l'entité et ouvre aussitôt sa carte, et le retour ramène à la carte
+  d'origine avec le champ rempli.
+
 ## [1.4.0+7] - 2026-12-28
 
 ### Ajouté

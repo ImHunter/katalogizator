@@ -21,6 +21,7 @@ class EntityQuickField extends StatelessWidget {
     required this.onNfc,
     required this.onPick,
     this.nfcActive = false,
+    this.onOpen,
   });
 
   final IconData icon;
@@ -34,11 +35,34 @@ class EntityQuickField extends StatelessWidget {
   final VoidCallback? onPick;
   final bool nfcActive;
 
+  /// Открыть карточку связанной сущности. `null` — поле пустое.
+  final VoidCallback? onOpen;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final Widget valueText = onOpen == null
+        ? Text(value)
+        : Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          );
     return ListTile(
+      onTap: onOpen ?? onPick,
+      onLongPress: onOpen ?? onPick,
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon),
       title: Column(
@@ -52,7 +76,7 @@ class EntityQuickField extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(value),
+          valueText,
         ],
       ),
       trailing: Row(

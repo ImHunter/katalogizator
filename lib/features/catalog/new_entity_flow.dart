@@ -1,13 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
-import '../../application/scan/scan_controller.dart';
-import '../../l10n/app_localizations.dart';
-import 'name_dialog.dart';
+import 'entity_create_dialog.dart';
 import 'picker_page.dart';
 
 /// Спрашивает название и создаёт сущность выбранного вида.
@@ -30,66 +27,15 @@ Future<Entity?> createEntityWithDialog(
   String? boxId,
   bool allowChooseExisting = false,
 }) async {
-  final AppLocalizations l10n = AppLocalizations.of(context);
-  final String title = switch (kind) {
-    EntityKind.item => l10n.itemNewTitle,
-    EntityKind.box => l10n.newBoxTitle,
-    EntityKind.anchor => l10n.newAnchorTitle,
-  };
-  final CatalogStore store = context.read<CatalogStore>();
-  final bool canChoose =
-      allowChooseExisting &&
-      (kind == EntityKind.box || kind == EntityKind.anchor) &&
-      nfcUid != null;
-  final bool hasUntagged = switch (kind) {
-    EntityKind.box => store.boxes.any((Box box) => box.nfcUid == null),
-    EntityKind.anchor => store.anchors.any(
-      (Anchor anchor) => anchor.nfcUid == null,
-    ),
-    EntityKind.item => false,
-  };
-  final ScanController scan = context.read<ScanController>();
-  scan.pause();
-  NameDialogResult? result;
-  try {
-    result = await showNameDialogResult(
-      context,
-      title: title,
-      label: l10n.nameLabel,
-      chooseLabel: canChoose ? l10n.choose : null,
-      chooseEnabled: hasUntagged,
-    );
-    if (result is NameDialogChooseExisting) {
-      if (!context.mounted || nfcUid == null) {
-        return null;
-      }
-      return await _chooseExistingEntity(context, store, kind, nfcUid);
-    }
-  } finally {
-    scan.resume();
-  }
-  if (result is! NameDialogSubmitted || !context.mounted) {
-    return null;
-  }
-  final String name = result.name;
-  final String? liveBoxId = boxId != null && store.boxById(boxId) != null
-      ? boxId
-      : null;
-  final String? liveAnchorId =
-      anchorId != null && store.anchorById(anchorId) != null ? anchorId : null;
-  return switch (kind) {
-    EntityKind.item => store.addItem(
-      name: name,
-      boxId: liveBoxId,
-      anchorId: liveBoxId == null ? liveAnchorId : null,
-    ),
-    EntityKind.box => store.addBox(
-      name: name,
-      nfcUid: nfcUid,
-      anchorId: liveAnchorId,
-    ),
-    EntityKind.anchor => store.addAnchor(name: name, nfcUid: nfcUid),
-  };
+  return createEntityInDialog(
+    context,
+    kind: kind,
+    nfcUid: nfcUid,
+    anchorId: anchorId,
+    boxId: boxId,
+    allowChooseExisting: allowChooseExisting,
+    chooseExisting: _chooseExistingEntity,
+  );
 }
 
 /// Привязывает отсканированный код к выбранной коробке или якорю без метки.

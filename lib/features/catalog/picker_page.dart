@@ -5,21 +5,27 @@ import '../../core/base_screen.dart';
 import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
+import '../../data/models/entity.dart';
+import '../../data/models/nfc_entity.dart';
 import '../../l10n/app_localizations.dart';
+import 'entity_create_dialog.dart';
 import 'entity_icons.dart';
-import 'name_dialog.dart';
 
 /// Результат выбора в выборщике коробки или якоря.
 ///
 /// [PickerResult.cleared] — пользователь выбрал «Без коробки» / «Без якоря».
 @immutable
 class PickerResult {
-  const PickerResult.selected(String this.id) : cleared = false;
+  const PickerResult.selected(this.id, {this.created = false})
+    : cleared = false;
 
-  const PickerResult.cleared() : id = null, cleared = true;
+  const PickerResult.cleared() : id = null, cleared = true, created = false;
 
   final String? id;
   final bool cleared;
+
+  /// Сущность только что создана кнопкой «+» в выборщике.
+  final bool created;
 }
 
 /// Выбор коробки из карточки вещи.
@@ -30,13 +36,15 @@ class PickerResult {
 /// Длинный тап по коробке открывает меню «Открыть карточку» (FR-170).
 /// Открытая из меню коробка остаётся в списке до конца выбора, даже если
 /// перестала подходить под фильтр или поиск.
-class BoxPickerPage extends StatefulWidget {
+class BoxPickerPage extends StatelessWidget {
   const BoxPickerPage({
     super.key,
     this.anchorId,
     this.onOpenBox,
     this.showClear = true,
     this.excludeIds = const <String>{},
+    this.selectedId,
+    this.showSelection = false,
   });
 
   final String? anchorId;
@@ -50,158 +58,29 @@ class BoxPickerPage extends StatefulWidget {
   /// Коробки, которые не предлагаются для выбора (например, уже с меткой).
   final Set<String> excludeIds;
 
-  @override
-  State<BoxPickerPage> createState() => _BoxPickerPageState();
-}
+  /// Текущая коробка поля; `null` — поле пустое.
+  final String? selectedId;
 
-class _BoxPickerPageState extends State<BoxPickerPage> {
-  final TextEditingController _search = TextEditingController();
-  final Set<String> _keptBoxIds = <String>{};
-  String _query = '';
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
-  Future<void> _createBox() async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final String? name = await showNameDialog(
-      context,
-      title: l10n.newBoxTitle,
-      label: l10n.nameLabel,
-    );
-    if (!mounted || name == null) {
-      return;
-    }
-    final CatalogStore store = context.read<CatalogStore>();
-    final String? anchorId = _liveAnchorId(store);
-    final Box created = store.addBox(name: name, anchorId: anchorId);
-    if (!mounted) {
-      return;
-    }
-    Navigator.of(context).pop(PickerResult.selected(created.id));
-  }
-
-  String? _liveAnchorId(CatalogStore store) {
-    final String? anchorId = widget.anchorId;
-    return anchorId != null && store.anchorById(anchorId) != null
-        ? anchorId
-        : null;
-  }
-
-  Future<void> _showMenu(Box box) async {
-    final Future<void> Function(Box box)? onOpenBox = widget.onOpenBox;
-    if (onOpenBox == null) {
-      return;
-    }
-    final bool open = await _showOpenCardMenu(context);
-    if (!open || !mounted) {
-      return;
-    }
-    setState(() => _keptBoxIds.add(box.id));
-    await onOpenBox(box);
-  }
+  /// Отмечать ли текущее значение поля (FR-190).
+  final bool showSelection;
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final CatalogStore store = context.watch<CatalogStore>();
-    final String? anchorId = _liveAnchorId(store);
-    final String query = _fold(_query.trim());
-    final List<Box> boxes = store.boxes.where((Box box) {
-      if (widget.excludeIds.contains(box.id)) {
-        return false;
-      }
-      if (_keptBoxIds.contains(box.id)) {
-        return true;
-      }
-      final bool matchesAnchor = anchorId == null || box.anchorId == anchorId;
-      final bool matchesQuery =
-          query.isEmpty || _fold(box.name).contains(query);
-      return matchesAnchor && matchesQuery;
-    }).toList()..sort((Box a, Box b) => _fold(a.name).compareTo(_fold(b.name)));
-
-    return BaseScreen(
-      nfcActive: false,
-      title: Text(l10n.pickBoxTitle),
-      body: Stack(
-        children: <Widget>[
-          Column(
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: TextField(
-                  key: const ValueKey<String>('picker-box-search'),
-                  controller: _search,
-                  onChanged: (String value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    hintText: l10n.pickBoxSearchHint,
-                    prefixIcon: const Icon(Icons.search),
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: 96),
-                  children: <Widget>[
-                    if (boxes.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          query.isNotEmpty || anchorId != null
-                              ? l10n.catalogNoResults
-                              : l10n.catalogEmptyHintBox,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    for (final Box box in boxes)
-                      ListTile(
-                        key: ValueKey<String>('picker-box-${box.id}'),
-                        leading: EntityKindIcon(box.kind),
-                        title: Text(box.displayNameOr(box.nfcUid ?? box.id)),
-                        subtitle: anchorId == null
-                            ? Text(_anchorOf(store, box, l10n))
-                            : null,
-                        onTap: () =>
-                            Navigator.of(context)
-                                .pop(PickerResult.selected(box.id)),
-                        onLongPress: widget.onOpenBox == null
-                            ? null
-                            : () => _showMenu(box),
-                      ),
-                    if (widget.showClear)
-                      ListTile(
-                        key: const ValueKey<String>('picker-clear-box'),
-                        leading: const Icon(Icons.link_off),
-                        title: Text(l10n.catalogWithoutBox),
-                        onTap: () =>
-                            Navigator.of(context)
-                                .pop(const PickerResult.cleared()),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Positioned(
-            right: 16,
-            bottom: 16,
-            child: FloatingActionButton(
-              key: const ValueKey<String>('picker-add-box'),
-              heroTag: 'picker-add-box',
-              tooltip: l10n.addBox,
-              onPressed: _createBox,
-              child: const Icon(Icons.add),
-            ),
-          ),
-        ],
-      ),
+    final Future<void> Function(Box box)? openBox = onOpenBox;
+    return _EntityPickerPage(
+      kind: EntityKind.box,
+      anchorId: anchorId,
+      showClear: showClear,
+      excludeIds: excludeIds,
+      selectedId: selectedId,
+      showSelection: showSelection,
+      onOpenEntity: openBox == null
+          ? null
+          : (Entity entity) async {
+              if (entity is Box) {
+                await openBox(entity);
+              }
+            },
     );
   }
 }
@@ -214,13 +93,15 @@ class _BoxPickerPageState extends State<BoxPickerPage> {
 ///
 /// Для выбора соседа передаются [showClear] = false и [excludeIds] — текущий
 /// якорь и уже выбранные соседи в список не попадают.
-class AnchorPickerPage extends StatefulWidget {
+class AnchorPickerPage extends StatelessWidget {
   const AnchorPickerPage({
     super.key,
     this.disableClear = false,
     this.showClear = true,
     this.excludeIds = const <String>{},
     this.onOpenAnchor,
+    this.selectedId,
+    this.showSelection = false,
   });
 
   /// Показывать ли строку «Без якоря».
@@ -235,14 +116,67 @@ class AnchorPickerPage extends StatefulWidget {
   /// Открыть карточку якоря из меню выборщика; `null` — меню недоступно.
   final Future<void> Function(Anchor anchor)? onOpenAnchor;
 
+  /// Текущий якорь поля; `null` — поле пустое.
+  final String? selectedId;
+
+  /// Отмечать ли текущее значение поля (FR-190).
+  final bool showSelection;
+
   @override
-  State<AnchorPickerPage> createState() => _AnchorPickerPageState();
+  Widget build(BuildContext context) {
+    final Future<void> Function(Anchor anchor)? openAnchor = onOpenAnchor;
+    return _EntityPickerPage(
+      kind: EntityKind.anchor,
+      showClear: showClear,
+      disableClear: disableClear,
+      excludeIds: excludeIds,
+      selectedId: selectedId,
+      showSelection: showSelection,
+      onOpenEntity: openAnchor == null
+          ? null
+          : (Entity entity) async {
+              if (entity is Anchor) {
+                await openAnchor(entity);
+              }
+            },
+    );
+  }
 }
 
-class _AnchorPickerPageState extends State<AnchorPickerPage> {
+/// Общий выборщик коробки и якоря: поиск, список, «+», «Без …» и переход в
+/// карточку по долгому тапу. Различия видов — только подписи и источник списка.
+class _EntityPickerPage extends StatefulWidget {
+  const _EntityPickerPage({
+    required this.kind,
+    this.anchorId,
+    this.selectedId,
+    this.showSelection = false,
+    this.showClear = true,
+    this.disableClear = false,
+    this.excludeIds = const <String>{},
+    this.onOpenEntity,
+  }) : assert(kind == EntityKind.box || kind == EntityKind.anchor);
+
+  final EntityKind kind;
+  final String? anchorId;
+  final String? selectedId;
+  final bool showSelection;
+  final bool showClear;
+  final bool disableClear;
+  final Set<String> excludeIds;
+  final Future<void> Function(Entity entity)? onOpenEntity;
+
+  @override
+  State<_EntityPickerPage> createState() => _EntityPickerPageState();
+}
+
+class _EntityPickerPageState extends State<_EntityPickerPage> {
   final TextEditingController _search = TextEditingController();
-  final Set<String> _keptAnchorIds = <String>{};
+  final Set<String> _keptIds = <String>{};
   String _query = '';
+
+  bool get _isBox => widget.kind == EntityKind.box;
+  String get _kindKey => _isBox ? 'box' : 'anchor';
 
   @override
   void dispose() {
@@ -250,59 +184,103 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
     super.dispose();
   }
 
-  Future<void> _createAnchor() async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final String? name = await showNameDialog(
+  Future<void> _create() async {
+    final Entity? created = await createEntityInDialog(
       context,
-      title: l10n.newAnchorTitle,
-      label: l10n.nameLabel,
+      kind: widget.kind,
+      anchorId: _isBox ? widget.anchorId : null,
     );
-    if (!mounted || name == null) {
+    if (!mounted || created == null) {
       return;
     }
-    final Anchor created = context.read<CatalogStore>().addAnchor(name: name);
-    if (!mounted) {
-      return;
-    }
-    Navigator.of(context).pop(PickerResult.selected(created.id));
+    Navigator.of(context).pop(PickerResult.selected(created.id, created: true));
   }
 
-  Future<void> _showMenu(Anchor anchor) async {
-    final Future<void> Function(Anchor anchor)? onOpenAnchor =
-        widget.onOpenAnchor;
-    if (onOpenAnchor == null) {
+  Future<void> _showMenu(Entity entity) async {
+    final Future<void> Function(Entity entity)? onOpenEntity =
+        widget.onOpenEntity;
+    if (onOpenEntity == null) {
       return;
     }
     final bool open = await _showOpenCardMenu(context);
     if (!open || !mounted) {
       return;
     }
-    setState(() => _keptAnchorIds.add(anchor.id));
-    await onOpenAnchor(anchor);
+    setState(() => _keptIds.add(entity.id));
+    await onOpenEntity(entity);
+  }
+
+  List<Entity> _entities(
+    CatalogStore store,
+    String query,
+    String? liveAnchorId,
+  ) {
+    if (_isBox) {
+      final List<Box> boxes =
+          store.boxes.where((Box box) {
+              if (widget.excludeIds.contains(box.id)) {
+                return false;
+              }
+              if (_keptIds.contains(box.id)) {
+                return true;
+              }
+              final bool matchesAnchor =
+                  liveAnchorId == null || box.anchorId == liveAnchorId;
+              final bool matchesQuery =
+                  query.isEmpty || _fold(box.name).contains(query);
+              return matchesAnchor && matchesQuery;
+            }).toList()
+            ..sort((Box a, Box b) => _fold(a.name).compareTo(_fold(b.name)));
+      return boxes;
+    }
+    final List<Anchor> anchors =
+        store.anchors.where((Anchor anchor) {
+          if (widget.excludeIds.contains(anchor.id)) {
+            return false;
+          }
+          if (_keptIds.contains(anchor.id)) {
+            return true;
+          }
+          return query.isEmpty || _fold(anchor.name).contains(query);
+        }).toList()..sort(
+          (Anchor a, Anchor b) => _fold(a.name).compareTo(_fold(b.name)),
+        );
+    return anchors;
+  }
+
+  String? _liveAnchorId(CatalogStore store) {
+    final String? anchorId = widget.anchorId;
+    return anchorId != null && store.anchorById(anchorId) != null
+        ? anchorId
+        : null;
   }
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
+    final String? liveAnchorId = _liveAnchorId(store);
     final String query = _fold(_query.trim());
-    final List<Anchor> anchors =
-        store.anchors
-            .where(
-              (Anchor anchor) =>
-                  !widget.excludeIds.contains(anchor.id) &&
-                  (_keptAnchorIds.contains(anchor.id) ||
-                      query.isEmpty ||
-                      _fold(anchor.name).contains(query)),
-            )
-            .toList()
-          ..sort(
-            (Anchor a, Anchor b) => _fold(a.name).compareTo(_fold(b.name)),
-          );
+    final List<Entity> entities = _entities(store, query, liveAnchorId);
+    final String emptyHint = switch (widget.kind) {
+      EntityKind.box =>
+        query.isNotEmpty || liveAnchorId != null
+            ? l10n.catalogNoResults
+            : l10n.catalogEmptyHintBox,
+      EntityKind.anchor =>
+        query.isNotEmpty ? l10n.catalogNoResults : l10n.catalogEmptyHintAnchor,
+      EntityKind.item => l10n.catalogEmptyHint,
+    };
+    final String clearLabel = _isBox
+        ? l10n.catalogWithoutBox
+        : l10n.catalogWithoutAnchor;
+    final bool clearSelected =
+        widget.showSelection && widget.selectedId == null;
+    const TextStyle selectedStyle = TextStyle(fontWeight: FontWeight.w600);
 
     return BaseScreen(
       nfcActive: false,
-      title: Text(l10n.pickAnchorTitle),
+      title: Text(_isBox ? l10n.pickBoxTitle : l10n.pickAnchorTitle),
       body: Stack(
         children: <Widget>[
           Column(
@@ -310,11 +288,13 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: TextField(
-                  key: const ValueKey<String>('picker-anchor-search'),
+                  key: ValueKey<String>('picker-$_kindKey-search'),
                   controller: _search,
                   onChanged: (String value) => setState(() => _query = value),
                   decoration: InputDecoration(
-                    hintText: l10n.pickAnchorSearchHint,
+                    hintText: _isBox
+                        ? l10n.pickBoxSearchHint
+                        : l10n.pickAnchorSearchHint,
                     prefixIcon: const Icon(Icons.search),
                     isDense: true,
                     border: OutlineInputBorder(
@@ -327,36 +307,30 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
                 child: ListView(
                   padding: const EdgeInsets.only(bottom: 96),
                   children: <Widget>[
-                    if (anchors.isEmpty)
+                    if (entities.isEmpty)
                       Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Text(
-                          query.isNotEmpty
-                              ? l10n.catalogNoResults
-                              : l10n.catalogEmptyHintAnchor,
-                          textAlign: TextAlign.center,
-                        ),
+                        child: Text(emptyHint, textAlign: TextAlign.center),
                       ),
-                    for (final Anchor anchor in anchors)
-                      ListTile(
-                        key: ValueKey<String>('picker-anchor-${anchor.id}'),
-                        leading: EntityKindIcon(anchor.kind),
-                        title: Text(
-                          anchor.displayNameOr(anchor.nfcUid ?? anchor.id),
-                        ),
-                        onTap: () =>
-                            Navigator.of(context)
-                                .pop(PickerResult.selected(anchor.id)),
-                        onLongPress: widget.onOpenAnchor == null
-                            ? null
-                            : () => _showMenu(anchor),
+                    for (final Entity entity in entities)
+                      _entityTile(
+                        context,
+                        store,
+                        entity,
+                        l10n,
+                        liveAnchorId,
+                        selectedStyle,
                       ),
                     if (widget.showClear)
                       ListTile(
-                        key: const ValueKey<String>('picker-clear-anchor'),
+                        key: ValueKey<String>('picker-clear-$_kindKey'),
                         enabled: !widget.disableClear,
+                        selected: clearSelected,
                         leading: const Icon(Icons.link_off),
-                        title: Text(l10n.catalogWithoutAnchor),
+                        title: Text(
+                          clearLabel,
+                          style: clearSelected ? selectedStyle : null,
+                        ),
                         onTap: widget.disableClear
                             ? null
                             : () =>
@@ -372,15 +346,44 @@ class _AnchorPickerPageState extends State<AnchorPickerPage> {
             right: 16,
             bottom: 16,
             child: FloatingActionButton(
-              key: const ValueKey<String>('picker-add-anchor'),
-              heroTag: 'picker-add-anchor',
-              tooltip: l10n.addAnchor,
-              onPressed: _createAnchor,
+              key: ValueKey<String>('picker-add-$_kindKey'),
+              heroTag: 'picker-add-$_kindKey',
+              tooltip: _isBox ? l10n.addBox : l10n.addAnchor,
+              onPressed: _create,
               child: const Icon(Icons.add),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _entityTile(
+    BuildContext context,
+    CatalogStore store,
+    Entity entity,
+    AppLocalizations l10n,
+    String? liveAnchorId,
+    TextStyle? selectedStyle,
+  ) {
+    final bool selected =
+        widget.showSelection && entity.id == widget.selectedId;
+    final String fallback = entity is NfcEntity
+        ? entity.nfcUid ?? entity.id
+        : entity.id;
+    return ListTile(
+      key: ValueKey<String>('picker-$_kindKey-${entity.id}'),
+      selected: selected,
+      leading: EntityKindIcon(entity.kind),
+      title: Text(
+        entity.displayNameOr(fallback),
+        style: selected ? selectedStyle : null,
+      ),
+      subtitle: _isBox && liveAnchorId == null && entity is Box
+          ? Text(_anchorOf(store, entity, l10n))
+          : null,
+      onTap: () => Navigator.of(context).pop(PickerResult.selected(entity.id)),
+      onLongPress: widget.onOpenEntity == null ? null : () => _showMenu(entity),
     );
   }
 }

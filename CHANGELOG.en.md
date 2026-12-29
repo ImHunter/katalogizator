@@ -6,6 +6,14 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Changed
+
+- In item and box cards, tapping or long-pressing a filled "Box"/"Anchor" field
+  opens the linked entity's card; tapping an empty field opens the picker.
+- In the box and anchor pickers the current value is shown in bold; "+" creates
+  the entity and opens its card immediately, and going back returns to the
+  original card with the field filled.
+
 ## [1.4.0+7] - 2026-12-28
 
 ### Added

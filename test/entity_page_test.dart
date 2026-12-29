@@ -6,6 +6,7 @@ import 'package:katalogizator/core/theme.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/data/models/box.dart';
+import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/application/scan/scan_controller.dart';
 import 'package:katalogizator/features/catalog/entity_page.dart';
 import 'package:katalogizator/features/catalog/tags_page.dart';
@@ -429,6 +430,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('item-box-pick')));
     await tester.pumpAndSettle();
     expect(find.text('Choose box'), findsOneWidget);
+    final ListTile selectedBoxTile = tester.widget<ListTile>(
+      find.byKey(ValueKey<String>('picker-box-${box.id}')),
+    );
+    expect(selectedBoxTile.selected, isTrue);
+    expect((selectedBoxTile.title! as Text).style?.fontWeight, FontWeight.w600);
+    expect(selectedBoxTile.trailing, isNull);
+    final ListTile otherBoxTile = tester.widget<ListTile>(
+      find.byKey(ValueKey<String>('picker-box-${otherInAnchor.id}')),
+    );
+    expect(otherBoxTile.selected, isFalse);
     expect(
       find.byKey(ValueKey<String>('picker-box-${box.id}')),
       findsOneWidget,
@@ -504,6 +515,11 @@ void main() {
       find.byKey(ValueKey<String>('picker-box-${boxForeign.id}')),
       findsOneWidget,
     );
+    final ListTile clearTile = tester.widget<ListTile>(
+      find.byKey(const ValueKey<String>('picker-clear-box')),
+    );
+    expect(clearTile.selected, isTrue);
+    expect((clearTile.title! as Text).style?.fontWeight, FontWeight.w600);
   });
 
   testWidgets('лупа якоря: другой якорь снимает коробку', (
@@ -516,6 +532,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('item-anchor-pick')));
     await tester.pumpAndSettle();
     expect(find.text('Choose anchor'), findsOneWidget);
+    final ListTile currentAnchorTile = tester.widget<ListTile>(
+      find.byKey(ValueKey<String>('picker-anchor-${anchor.id}')),
+    );
+    expect(currentAnchorTile.selected, isTrue);
+    expect(
+      (currentAnchorTile.title! as Text).style?.fontWeight,
+      FontWeight.w600,
+    );
     final ListTile clearRow = tester.widget<ListTile>(
       find.byKey(const ValueKey<String>('picker-clear-anchor')),
     );
@@ -596,6 +620,18 @@ void main() {
     expect(item.boxId, created.id);
     expect(item.anchorId, isNull);
     expect(find.text('Choose box'), findsNothing);
+    expect(find.text('Make anchor'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('box-anchor-field')),
+      findsOneWidget,
+    );
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('item-box-field')),
+      findsOneWidget,
+    );
+    expect(find.text('Новая коробка'), findsOneWidget);
   });
 
   testWidgets('новый якорь из выборщика выбирается', (
@@ -627,6 +663,49 @@ void main() {
     expect(item.anchorId, created.id);
     expect(item.boxId, isNull);
     expect(find.text('Choose anchor'), findsNothing);
+    expect(find.text('Make box'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('item-anchor-field')),
+      findsOneWidget,
+    );
+    expect(find.text('Новый якорь'), findsOneWidget);
+  });
+
+  testWidgets('новый якорь из карточки коробки открывает свою карточку', (
+    WidgetTester tester,
+  ) async {
+    final Box emptyBox = store.addBox(name: 'Пустая коробка');
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: emptyBox.id)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('box-anchor-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('picker-add-anchor')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Новый якорь коробки',
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    final Anchor created = store.anchors.firstWhere(
+      (Anchor value) => value.name == 'Новый якорь коробки',
+    );
+    expect(store.boxById(emptyBox.id)!.anchorId, created.id);
+    expect(find.text('Make box'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('box-anchor-field')),
+      findsOneWidget,
+    );
+    expect(find.text('Новый якорь коробки'), findsOneWidget);
   });
 
   testWidgets('в карточке коробки якорь выбирается и очищается', (
@@ -637,6 +716,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('box-anchor-pick')));
     await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ListTile>(
+            find.byKey(ValueKey<String>('picker-anchor-${anchor.id}')),
+          )
+          .selected,
+      isTrue,
+    );
     await tester.tap(find.byKey(ValueKey<String>('picker-anchor-${other.id}')));
     await tester.pumpAndSettle();
     expect(store.boxById(box.id)!.anchorId, other.id);
@@ -734,6 +821,96 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'тап и долгий тап по полю открывают карточку связанной сущности',
+    (WidgetTester tester) async {
+      final String itemId = store.items.single.id;
+      await tester.pumpWidget(_wrap(store, EntityPage(entityId: itemId)));
+      await tester.pumpAndSettle();
+
+      final Finder boxField = find.byKey(
+        const ValueKey<String>('item-box-field'),
+      );
+      await tester.tap(
+        find.descendant(of: boxField, matching: find.text('Зимняя обувь')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Make anchor'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.longPress(
+        find.descendant(of: boxField, matching: find.text('Зимняя обувь')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Make anchor'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      final Finder anchorField = find.byKey(
+        const ValueKey<String>('item-anchor-field'),
+      );
+      await tester.tap(
+        find.descendant(of: anchorField, matching: find.text('Левый отсек')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Make box'), findsOneWidget);
+    },
+  );
+
+  testWidgets('тап по пустому полю открывает выборщик', (
+    WidgetTester tester,
+  ) async {
+    final Item empty = store.addItem(name: 'Ботинки');
+    await tester.pumpWidget(_wrap(store, EntityPage(entityId: empty.id)));
+    await tester.pumpAndSettle();
+
+    final Finder boxField = find.byKey(
+      const ValueKey<String>('item-box-field'),
+    );
+    await tester.tap(
+      find.descendant(of: boxField, matching: find.text('Item without box')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Choose box'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final Finder anchorField = find.byKey(
+      const ValueKey<String>('item-anchor-field'),
+    );
+    await tester.tap(
+      find.descendant(of: anchorField, matching: find.text('No anchor')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Choose anchor'), findsOneWidget);
+  });
+
+  testWidgets(
+    'тап и долгий тап по якорю в карточке коробки открывают карточку',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(_wrap(store, EntityPage(entityId: box.id)));
+      await tester.pumpAndSettle();
+
+      final Finder anchorField = find.byKey(
+        const ValueKey<String>('box-anchor-field'),
+      );
+      await tester.tap(
+        find.descendant(of: anchorField, matching: find.text('Левый отсек')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Make box'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.longPress(
+        find.descendant(of: anchorField, matching: find.text('Левый отсек')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Make box'), findsOneWidget);
+    },
+  );
 
   testWidgets('длинный тап в выборе якоря открывает карточку и возвращает', (
     WidgetTester tester,

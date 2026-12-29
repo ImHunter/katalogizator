@@ -127,31 +127,15 @@ class _EntityPageState extends State<EntityPage> {
     return item.anchorId;
   }
 
-  /// Открывает карточку коробки из меню выборщика коробки.
-  Future<void> _openBoxCard(Box box) async {
-    if (!mounted || _store.boxById(box.id) == null) {
+  /// Открывает карточку связанной сущности: коробки или якоря.
+  Future<void> _openEntityCard(String entityId) async {
+    if (!mounted || _store.entityById(entityId) == null) {
       return;
     }
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => EntityPage(
-          entityId: box.id,
-          photoService: widget.photoService,
-          storageMode: widget.storageMode,
-        ),
-      ),
-    );
-  }
-
-  /// Открывает карточку якоря из меню выборщика якоря.
-  Future<void> _openAnchorCard(Anchor anchor) async {
-    if (!mounted || _store.anchorById(anchor.id) == null) {
-      return;
-    }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => EntityPage(
-          entityId: anchor.id,
+          entityId: entityId,
           photoService: widget.photoService,
           storageMode: widget.storageMode,
         ),
@@ -165,7 +149,9 @@ class _EntityPageState extends State<EntityPage> {
       MaterialPageRoute<PickerResult>(
         builder: (_) => BoxPickerPage(
           anchorId: _effectiveAnchorId(item),
-          onOpenBox: _openBoxCard,
+          selectedId: item.boxId,
+          showSelection: true,
+          onOpenBox: (Box box) => _openEntityCard(box.id),
         ),
       ),
     );
@@ -173,6 +159,9 @@ class _EntityPageState extends State<EntityPage> {
       return;
     }
     _store.setItemBox(item.id, result.cleared ? null : result.id);
+    if (result.created && result.id != null) {
+      await _openEntityCard(result.id!);
+    }
   }
 
   Future<void> _pickItemAnchor(Item item) async {
@@ -181,7 +170,9 @@ class _EntityPageState extends State<EntityPage> {
       MaterialPageRoute<PickerResult>(
         builder: (_) => AnchorPickerPage(
           disableClear: item.boxId != null,
-          onOpenAnchor: _openAnchorCard,
+          selectedId: _effectiveAnchorId(item),
+          showSelection: true,
+          onOpenAnchor: (Anchor anchor) => _openEntityCard(anchor.id),
         ),
       ),
     );
@@ -189,19 +180,29 @@ class _EntityPageState extends State<EntityPage> {
       return;
     }
     _store.setItemAnchor(item.id, result.cleared ? null : result.id);
+    if (result.created && result.id != null) {
+      await _openEntityCard(result.id!);
+    }
   }
 
   Future<void> _pickBoxAnchor(Box box) async {
     _scan.stopMode();
     final PickerResult? result = await Navigator.of(context).push<PickerResult>(
       MaterialPageRoute<PickerResult>(
-        builder: (_) => AnchorPickerPage(onOpenAnchor: _openAnchorCard),
+        builder: (_) => AnchorPickerPage(
+          selectedId: box.anchorId,
+          showSelection: true,
+          onOpenAnchor: (Anchor anchor) => _openEntityCard(anchor.id),
+        ),
       ),
     );
     if (!mounted || result == null || _store.boxById(box.id) == null) {
       return;
     }
     _store.setBoxAnchor(box.id, result.cleared ? null : result.id);
+    if (result.created && result.id != null) {
+      await _openEntityCard(result.id!);
+    }
   }
 
   Future<void> _handleBackDuringSearch() async {
@@ -312,8 +313,10 @@ class _EntityPageState extends State<EntityPage> {
   void _openNeighbors(Entity entity) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            NeighborsPage(anchorId: entity.id, onOpenAnchor: _openAnchorCard),
+        builder: (_) => NeighborsPage(
+          anchorId: entity.id,
+          onOpenAnchor: (Anchor anchor) => _openEntityCard(anchor.id),
+        ),
       ),
     );
   }
@@ -503,6 +506,7 @@ class _EntityPageState extends State<EntityPage> {
     return Column(
       children: <Widget>[
         EntityQuickField(
+          key: const ValueKey<String>('item-box-field'),
           icon: Icons.inventory_2_outlined,
           label: l10n.itemBoxField,
           value: box == null
@@ -517,8 +521,12 @@ class _EntityPageState extends State<EntityPage> {
               : null,
           onPick: searching ? null : () => _pickItemBox(item),
           nfcActive: mode == boxMode,
+          onOpen: box == null || searching
+              ? null
+              : () => _openEntityCard(box.id),
         ),
         EntityQuickField(
+          key: const ValueKey<String>('item-anchor-field'),
           icon: Icons.anchor_outlined,
           label: l10n.itemAnchorField,
           value: anchor == null
@@ -533,6 +541,9 @@ class _EntityPageState extends State<EntityPage> {
               : null,
           onPick: searching ? null : () => _pickItemAnchor(item),
           nfcActive: mode == anchorMode,
+          onOpen: anchor == null || searching
+              ? null
+              : () => _openEntityCard(anchor!.id),
         ),
       ],
     );
@@ -550,6 +561,7 @@ class _EntityPageState extends State<EntityPage> {
         : store.anchorById(box.anchorId!);
     final QuickScanMode mode = QuickScanMode(QuickScanTarget.boxAnchor, box.id);
     return EntityQuickField(
+      key: const ValueKey<String>('box-anchor-field'),
       icon: Icons.anchor_outlined,
       label: l10n.itemAnchorField,
       value: anchor == null
@@ -562,6 +574,7 @@ class _EntityPageState extends State<EntityPage> {
       onNfc: scan.canScan ? () => _entityScan.toggleQuickScan(mode) : null,
       onPick: () => _pickBoxAnchor(box),
       nfcActive: scan.mode == mode,
+      onOpen: anchor == null ? null : () => _openEntityCard(anchor.id),
     );
   }
 

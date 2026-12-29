@@ -6,6 +6,15 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+### Geändert
+
+- In den Karten von Gegenstand und Box öffnet ein ausgefülltes Feld „Box“/„Anker“
+  per Tippen oder langem Tippen die Karte der verknüpften Entität; ein leeres
+  Feld öffnet per Tippen den Auswähler.
+- In den Box- und Anker-Auswählern ist der aktuelle Wert fett markiert; „+“
+  erstellt die Entität und öffnet sofort ihre Karte, und beim Zurückgehen kehrt
+  man mit ausgefülltem Feld zur Ausgangskarte zurück.
+
 ## [1.4.0+7] - 2026-12-28
 
 ### Hinzugefügt

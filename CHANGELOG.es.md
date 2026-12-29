@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Cambiado
+
+- En las tarjetas de objeto y caja, un campo «Caja»/«Ancla» relleno abre, al
+  tocarlo o mantenerlo pulsado, la tarjeta de la entidad vinculada; un campo
+  vacío abre el selector al tocarlo.
+- En los selectores de caja y ancla el valor actual se muestra en negrita; «+»
+  crea la entidad y abre su tarjeta de inmediato, y al volver se regresa a la
+  tarjeta original con el campo relleno.
+
 ## [1.4.0+7] - 2026-12-28
 
 ### Añadido
