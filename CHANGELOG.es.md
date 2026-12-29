@@ -7,7 +7,8 @@
 - En modo normal, escanear una etiqueta conocida de caja o ancla abre la pantalla
   «Contenido»: una lista plana de objetos con filtros de etiquetas, contadores de
   cajas y objetos y el botón «Abrir ficha». Escanear otra etiqueta conocida sustituye
-  el contenido en la misma pantalla.
+  el contenido en la misma pantalla. La descripción del objeto, si se ha introducido,
+  aparece debajo de su nombre.
 
 ## [1.5.0+8] - 2026-12-29
 

@@ -77,7 +77,8 @@ In normal mode, a known tag opens the **contents** of its anchor or box — a fl
 of items. The header shows what the entity is and how many boxes and items it has; the
 "Open card" button leads to the usual card for editing. Above the list there are only
 tag chips: choose one or more to filter the items. A box lists its items; an anchor
-lists the items of all its boxes and the items bound directly to the anchor. Under
+lists the items of all its boxes and the items bound directly to the anchor. If the
+item has a description, it appears below the name, above the box or anchor line. Under
 each item's name, a small line says which box or anchor it belongs to. If there are no
 items, the screen says so. Scanning another known tag while the contents are open
 replaces the list in place; scanning the same tag changes nothing. Any accepted scan

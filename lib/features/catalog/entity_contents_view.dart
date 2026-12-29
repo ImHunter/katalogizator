@@ -128,23 +128,38 @@ class _ContentsItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final Color subdued = theme.colorScheme.onSurfaceVariant;
+    final String description = entry.item.description.trim();
     return ListTile(
       key: ValueKey<String>('contents-item-${entry.item.id}'),
       leading: ItemPictogram(item: entry.item),
       minLeadingWidth: 24,
       horizontalTitleGap: 8,
       title: Text(entry.item.name),
-      subtitle: Row(
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          EntityKindIcon(entry.container.kind, size: 16, color: subdued),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              entry.container.name,
-              maxLines: 1,
+          if (description.isNotEmpty) ...<Widget>[
+            Text(
+              description,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: subdued),
+              style: theme.textTheme.bodyMedium,
             ),
+            const SizedBox(height: 2),
+          ],
+          Row(
+            children: <Widget>[
+              EntityKindIcon(entry.container.kind, size: 16, color: subdued),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  entry.container.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: subdued),
+                ),
+              ),
+            ],
           ),
         ],
       ),

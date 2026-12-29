@@ -150,6 +150,64 @@ void main() {
     expect(find.text('Box · 1 item'), findsOneWidget);
   });
 
+  testWidgets('описание вещи выводится между названием и контейнером', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    final box = env.store.addBox(name: 'Winter');
+    final boots = env.store.addItem(
+      name: 'Boots',
+      description: 'Black leather, size 42',
+      boxId: box.id,
+    );
+    final cap = env.store.addItem(name: 'Cap', boxId: box.id);
+
+    await _pumpContents(tester, env, box.id);
+
+    final Finder bootsTile = find.byKey(
+      ValueKey<String>('contents-item-${boots.id}'),
+    );
+    final Finder capTile = find.byKey(
+      ValueKey<String>('contents-item-${cap.id}'),
+    );
+    expect(
+      find.descendant(
+        of: bootsTile,
+        matching: find.text('Black leather, size 42'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: capTile,
+        matching: find.text('Black leather, size 42'),
+      ),
+      findsNothing,
+    );
+
+    final double titleY = tester
+        .getTopLeft(
+          find.descendant(of: bootsTile, matching: find.text('Boots')),
+        )
+        .dy;
+    final double descriptionY = tester
+        .getTopLeft(
+          find.descendant(
+            of: bootsTile,
+            matching: find.text('Black leather, size 42'),
+          ),
+        )
+        .dy;
+    final double containerY = tester
+        .getTopLeft(
+          find.descendant(of: bootsTile, matching: find.text('Winter')),
+        )
+        .dy;
+    expect(titleY, lessThan(descriptionY));
+    expect(descriptionY, lessThan(containerY));
+  });
+
   testWidgets('пустые коробка и якорь показывают заглушки', (
     WidgetTester tester,
   ) async {
