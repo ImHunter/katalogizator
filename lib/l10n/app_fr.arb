@@ -312,5 +312,10 @@
     "backupImportStart":  "Importer",
     "backupImportSafetyFailed":  "Impossible d'enregistrer les données actuelles. Import annulé.",
     "backupImportSafetyProgress":  "Enregistrement des données actuelles…",
-    "backupToCatalog":  "Vers le catalogue"
+    "backupToCatalog":  "Vers le catalogue",
+    "contentsBoxesCount":  "{count, plural, one{{count} boîte} other{{count} boîtes}}",
+    "contentsItemsCount":  "{count, plural, one{{count} objet} other{{count} objets}}",
+    "contentsEmptyBox":  "Cette boîte ne contient encore aucun objet",
+    "contentsEmptyAnchor":  "Cette ancre ne contient encore aucun objet",
+    "contentsEmptyFilter":  "Aucun objet ne correspond aux étiquettes sélectionnées"
 }

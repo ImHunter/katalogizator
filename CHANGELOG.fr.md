@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- En mode normal, le scan d’une étiquette connue de boîte ou d’ancre ouvre l’écran
+  « Contenu » : une liste à plat des objets, avec filtres par étiquettes, compteurs de
+  boîtes et d’objets et le bouton « Ouvrir la fiche ». Le scan d’une autre étiquette
+  connue remplace le contenu sur le même écran.
+
 ## [1.5.0+8] - 2026-12-29
 
 ### Modifié

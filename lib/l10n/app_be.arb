@@ -312,5 +312,10 @@
   "backupImportStart": "Імпартаваць",
   "backupImportSafetyFailed": "Не ўдалося захаваць бягучыя даныя. Імпарт скасаваны.",
   "backupImportSafetyProgress": "Захаванне бягучых даных…",
-  "backupToCatalog": "Да каталога"
+  "backupToCatalog": "Да каталога",
+  "contentsBoxesCount": "{count, plural, one{{count} каробка} few{{count} каробкі} many{{count} каробак} other{{count} каробкі}}",
+  "contentsItemsCount": "{count, plural, one{{count} рэч} few{{count} рэчы} many{{count} рэчаў} other{{count} рэчы}}",
+  "contentsEmptyBox": "У каробцы яшчэ няма рэчаў",
+  "contentsEmptyAnchor": "У якары яшчэ няма рэчаў",
+  "contentsEmptyFilter": "Няма рэчаў з выбранымі тэгамі"
 }

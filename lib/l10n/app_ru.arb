@@ -362,5 +362,10 @@
     "backupImportStart":  "Импортировать",
     "backupImportSafetyFailed":  "Не удалось сохранить текущие данные. Импорт отменён.",
     "backupImportSafetyProgress":  "Сохранение текущих данных…",
-    "backupToCatalog":  "К каталогу"
+    "backupToCatalog":  "К каталогу",
+    "contentsBoxesCount":  "{count, plural, one{{count} коробка} few{{count} коробки} many{{count} коробок} other{{count} коробки}}",
+    "contentsItemsCount":  "{count, plural, one{{count} вещь} few{{count} вещи} many{{count} вещей} other{{count} вещи}}",
+    "contentsEmptyBox":  "В коробке пока нет вещей",
+    "contentsEmptyAnchor":  "У якоря пока нет вещей",
+    "contentsEmptyFilter":  "Нет вещей с выбранными тегами"
 }

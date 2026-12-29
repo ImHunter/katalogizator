@@ -143,7 +143,7 @@ class ScanFeedback {
 /// Какой тактильный сигнал соответствует исходу скана.
 ScanSignal signalForOutcome(ScanOutcome outcome) {
   return switch (outcome) {
-    OpenEntityOutcome() || NewTagOutcome() => ScanSignal.tick,
+    OpenContentsOutcome() || NewTagOutcome() => ScanSignal.tick,
     RepeatScanOutcome() => ScanSignal.repeat,
     SearchScanOutcome(:final heat) => switch (heat) {
       SearchHeat.bingo => ScanSignal.success,

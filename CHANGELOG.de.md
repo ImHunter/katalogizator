@@ -6,6 +6,13 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Im normalen Modus öffnet das Scannen eines bekannten Box- oder Anker-Tags jetzt
+  den Bildschirm „Inhalt“: eine flache Gegenstandsliste mit Tag-Filtern, Zählern für
+  Boxen und Gegenstände und der Schaltfläche „Karte öffnen“. Das Scannen eines anderen
+  bekannten Tags ersetzt den Inhalt auf demselben Bildschirm.
+
 ## [1.5.0+8] - 2026-12-29
 
 ### Geändert

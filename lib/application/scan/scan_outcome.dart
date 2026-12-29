@@ -31,9 +31,10 @@ sealed class ScanOutcome {
   const ScanOutcome();
 }
 
-/// Обычный режим: открыть карточку известной сущности (FR-83, FR-122).
-final class OpenEntityOutcome extends ScanOutcome {
-  const OpenEntityOutcome(this.entity);
+/// Обычный режим: открыть экран содержимого известной сущности
+/// (FR-83, FR-122, FR-191).
+final class OpenContentsOutcome extends ScanOutcome {
+  const OpenContentsOutcome(this.entity);
 
   final Entity entity;
 }

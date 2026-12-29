@@ -1164,4 +1164,35 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String get backupToCatalog => 'Каталогқа';
+
+  @override
+  String contentsBoxesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count қорап',
+      one: '$count қорап',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String contentsItemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count зат',
+      one: '$count зат',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contentsEmptyBox => 'Бұл қорапта әзірге зат жоқ';
+
+  @override
+  String get contentsEmptyAnchor => 'Бұл анкерде әзірге зат жоқ';
+
+  @override
+  String get contentsEmptyFilter => 'Таңдалған тегтерге сәйкес зат жоқ';
 }

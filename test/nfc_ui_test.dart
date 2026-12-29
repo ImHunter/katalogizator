@@ -14,6 +14,7 @@ import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/nfc/nfc_scanner.dart';
 import 'package:katalogizator/application/scan/scan_controller.dart';
 import 'package:katalogizator/application/scan/scan_mode.dart';
+import 'package:katalogizator/features/catalog/entity_contents_page.dart';
 import 'package:katalogizator/features/catalog/entity_page.dart';
 import 'package:katalogizator/features/catalog/neighbors_page.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
@@ -48,7 +49,7 @@ class _Env {
   late final CatalogStore store;
   late final FakeNfcScanner scanner;
   late final ScanController scan;
-  late final DateTime now;
+  late DateTime now;
   late final Anchor anchorA;
   late final Anchor anchorB;
   late final Anchor anchorC;
@@ -687,7 +688,7 @@ void main() {
     },
   );
 
-  testWidgets('обычный скан открывает карточку коробки', (
+  testWidgets('обычный скан открывает содержимое коробки', (
     WidgetTester tester,
   ) async {
     final _Env env = _Env();
@@ -711,8 +712,90 @@ void main() {
     env.scanner.scan('B-1');
     await tester.pump();
     await tester.pumpAndSettle();
-    expect(find.text('Open catalog'), findsOneWidget);
-    expect(find.text('Winter'), findsWidgets);
+    expect(find.byType(EntityContentsPage), findsOneWidget);
+    expect(find.text('Box · 1 item'), findsOneWidget);
+    expect(find.text('Sneakers'), findsOneWidget);
+    expect(find.text('Winter'), findsNWidgets(2));
+  });
+
+  testWidgets('скан на экране содержимого заменяет содержимое без нового экрана', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    env.store.addItem(name: 'Sandals', boxId: env.boxOther.id);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
+          ChangeNotifierProvider<CatalogStore>.value(value: env.store),
+          ChangeNotifierProvider<ScanController>.value(value: env.scan),
+          Provider<AppStorage>.value(
+            value: AppStorage(root: Directory.systemTemp.path, onSd: false),
+          ),
+        ],
+        child: const KatalogizatorApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    env.scanner.scan('B-1');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Sneakers'), findsOneWidget);
+
+    env.scanner.scan('B-2');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Sandals'), findsOneWidget);
+    expect(find.text('Sneakers'), findsNothing);
+    expect(find.text('Box · 1 item'), findsOneWidget);
+    expect(
+      find.byType(EntityContentsPage, skipOffstage: false),
+      findsOneWidget,
+    );
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(EntityContentsPage), findsNothing);
+  });
+
+  testWidgets('скан той же метки на экране содержимого ничего не меняет', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
+          ChangeNotifierProvider<CatalogStore>.value(value: env.store),
+          ChangeNotifierProvider<ScanController>.value(value: env.scan),
+          Provider<AppStorage>.value(
+            value: AppStorage(root: Directory.systemTemp.path, onSd: false),
+          ),
+        ],
+        child: const KatalogizatorApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    env.scanner.scan('B-1');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Sneakers'), findsOneWidget);
+
+    env.now = env.now.add(const Duration(seconds: 3));
+    env.scanner.scan('B-1');
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(
+      find.byType(EntityContentsPage, skipOffstage: false),
+      findsOneWidget,
+    );
+    expect(find.text('Sneakers'), findsOneWidget);
   });
 
   testWidgets('обычный скан незнакомой метки: меню и новая коробка', (

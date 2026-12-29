@@ -18,8 +18,8 @@ curiosity.
   may not — in that case it lives in the "No anchor" section.
 - **Item** — a treasure. Items have no tag; an item is bound to a box **or** an
   anchor (only one of them).
-- **NFC tag** — a portal: hold the phone to it and either a card opens, or the game
-  asks what this tag is.
+- **NFC tag** — a portal: hold the phone to it and either the contents of a box or
+  anchor opens, or the game asks what this tag is.
 
 ## A look at the header: the NFC status line
 
@@ -55,15 +55,15 @@ deleted item cannot be restored.
 ## Level 1. Portal seals
 
 An anchor and a box are not created by a button — they are summoned by scanning an
-unknown tag. Hold the phone to the tag, and if the game does not recognize it, a menu
-appears: **"This is a box"**, **"This is an anchor"**, or **"Skip"**. "Skip" leaves
-the tag unknown — if you change your mind, hold the phone to it again.
+unknown tag. Hold the phone to the tag, and if the game does not recognize it, the
+"Unknown tag" menu appears: **"Box"**, **"Anchor"**, or **"Skip"**. "Skip" leaves the
+tag unknown — if you change your mind, hold the phone to it again.
 
 Choosing the kind opens a name dialog. Enter a name and press **"Save"** — the tag is
 bound, the card of the new box or anchor opens, and from now on holding the phone to
-the tag will open it. If you change your mind, press "Cancel": the entity is not
-created and the tag becomes unknown again. The name, description, and photos can be
-changed later as much as you like.
+the tag will open its contents. If you change your mind, press "Cancel": the entity is
+not created and the tag becomes unknown again. The name, description, and photos can
+be changed later as much as you like.
 
 If a suitable box or anchor has already been created without a tag, in the "New box"
 or "New anchor" dialog you can press **"Choose"** — a searchable list of entities of
@@ -73,18 +73,25 @@ have a bound tag are not shown in the list; if there are no free ones, the "Choo
 button is disabled. The button is present only when creating from an unknown tag in
 normal mode; it is absent in neighbor defining mode.
 
-In normal mode, a known tag simply opens the card of its anchor or box. Any accepted
-scan outside special modes is confirmed by a short vibration tick.
+In normal mode, a known tag opens the **contents** of its anchor or box — a flat list
+of items. The header shows what the entity is and how many boxes and items it has; the
+"Open card" button leads to the usual card for editing. Above the list there are only
+tag chips: choose one or more to filter the items. A box lists its items; an anchor
+lists the items of all its boxes and the items bound directly to the anchor. Under
+each item's name, a small line says which box or anchor it belongs to. If there are no
+items, the screen says so. Scanning another known tag while the contents are open
+replaces the list in place; scanning the same tag changes nothing. Any accepted scan
+outside special modes is confirmed by a short vibration tick.
 
 **A tag dislikes fuss.** Holding the same tag again within two seconds is ignored:
-there will be no second card, no menu opens, the field does not change. But the tag
+there will be no second screen, no menu opens, the field does not change. But the tag
 is counted: a short vibration tick and, if the screen has a journal or log, a
 "repeat" line. After a couple of seconds you can scan again.
 
 **Empty containers.** Newly created anchors or boxes with nothing inside are visible
-in the catalog as empty rows. This is not a loss: their card opens by tag or by long
-press. Tapping an empty box or anchor does not expand anything while there is nothing
-to show inside.
+in the catalog as empty rows. This is not a loss: scanning the tag opens empty contents
+with an "Open card" button, and a long press in the catalog opens the card. Tapping an
+empty box or anchor does not expand anything while there is nothing to show inside.
 
 If NFC is off, the game says so and the scan buttons become unavailable. Turn NFC on
 and return to the app — everything comes back to life. The catalog still works
@@ -200,7 +207,7 @@ The same unknown tag behaves differently depending on where you hold it:
 
 | Where the tag was scanned | What happens |
 |---|---|
-| Normal mode | The "This is a box / This is an anchor / Skip" menu |
+| Normal mode | The "Box / Anchor / Skip" menu |
 | "Find" hunt | "Miss", an "unknown tag" row in the journal, nothing is created |
 | Quick field selection (NFC icon) | A tag of the wrong kind or an unknown tag — a message and waiting; the item does not change |
 | Defining neighbors | A log row "unknown tag — (not applicable)", nothing is created |
@@ -287,10 +294,11 @@ without a binding are collected in the "No anchor" section, while items bound di
 to an anchor go into the "No box" group under it. During search and tag filtering, only
 branches with matching items remain. A tap on an anchor's or box's name collapses and
 expands the group; a tap on an item opens its card. An anchor's or box's card can be
-opened by a long press on the name (menu) or by scanning a tag. An item's tags are
-visible in the row below its name. The pictogram to the left of an item's name shows
-whether the item has photos and a description: the top of the symbol is highlighted
-when photos exist, and the bottom when a description exists.
+opened by a long press on the name (menu); scanning a tag opens its contents, and the
+card is one button away in the contents header. An item's tags are visible in the row
+below its name. The pictogram to the left of an item's name shows whether the item has
+photos and a description: the top of the symbol is highlighted when photos exist, and
+the bottom when a description exists.
 
 The **"+"** button in the catalog opens the name dialog and creates an item in the
 current context: in the general catalog — without a binding, in an anchor's catalog —

@@ -63,15 +63,15 @@ void main() {
   }
 
   group('обычный режим', () {
-    test('скан коробки открывает её карточку', () async {
+    test('скан коробки открывает её содержимое', () async {
       await scan('B-C1');
-      expect(outcomes.single, isA<OpenEntityOutcome>());
-      expect((outcomes.single as OpenEntityOutcome).entity.id, boxC.id);
+      expect(outcomes.single, isA<OpenContentsOutcome>());
+      expect((outcomes.single as OpenContentsOutcome).entity.id, boxC.id);
     });
 
-    test('скан якоря открывает его карточку', () async {
+    test('скан якоря открывает его содержимое', () async {
       await scan('G-C');
-      expect((outcomes.single as OpenEntityOutcome).entity.id, anchorC.id);
+      expect((outcomes.single as OpenContentsOutcome).entity.id, anchorC.id);
     });
 
     test('незнакомая метка даёт меню', () async {
@@ -94,7 +94,7 @@ void main() {
         now = now.add(const Duration(seconds: 1));
         await scan('B-C1');
         expect(outcomes, hasLength(3));
-        expect(outcomes.last, isA<OpenEntityOutcome>());
+        expect(outcomes.last, isA<OpenContentsOutcome>());
       },
     );
 
@@ -283,7 +283,7 @@ void main() {
       controller.stopMode();
       expect(controller.mode, const NormalScanMode());
       await scan('B-C1');
-      expect(outcomes.single, isA<OpenEntityOutcome>());
+      expect(outcomes.single, isA<OpenContentsOutcome>());
     });
   });
 
@@ -490,7 +490,7 @@ void main() {
 
     test('старт режима сбрасывает окно повтора', () async {
       await scan('G-A');
-      expect(outcomes.single, isA<OpenEntityOutcome>());
+      expect(outcomes.single, isA<OpenContentsOutcome>());
 
       final Anchor anchor = store.addAnchor(name: 'Ручной якорь');
       expect(controller.startSetTag(anchor.id), isTrue);

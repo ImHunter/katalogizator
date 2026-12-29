@@ -1178,4 +1178,37 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get backupToCatalog => 'Zum Katalog';
+
+  @override
+  String contentsBoxesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Boxen',
+      one: '$count Box',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String contentsItemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Gegenstände',
+      one: '$count Gegenstand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contentsEmptyBox => 'In dieser Box sind noch keine Gegenstände';
+
+  @override
+  String get contentsEmptyAnchor =>
+      'An diesem Anker sind noch keine Gegenstände';
+
+  @override
+  String get contentsEmptyFilter =>
+      'Keine Gegenstände mit den ausgewählten Tags';
 }

@@ -1159,4 +1159,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupToCatalog => 'To catalog';
+
+  @override
+  String contentsBoxesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count boxes',
+      one: '$count box',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String contentsItemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '$count item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contentsEmptyBox => 'No items in this box yet';
+
+  @override
+  String get contentsEmptyAnchor => 'No items at this anchor yet';
+
+  @override
+  String get contentsEmptyFilter => 'No items match the selected tags';
 }

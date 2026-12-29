@@ -6,6 +6,12 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Added
+
+- In normal mode, scanning a known box or anchor tag opens the contents screen: a
+  flat list of items with tag filter chips, box and item counters, and an "Open card"
+  button. Scanning another known tag replaces the contents on the same screen.
+
 ## [1.5.0+8] - 2026-12-29
 
 ### Changed

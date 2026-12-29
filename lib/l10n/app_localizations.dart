@@ -2000,6 +2000,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To catalog'**
   String get backupToCatalog;
+
+  /// No description provided for @contentsBoxesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} box} other{{count} boxes}}'**
+  String contentsBoxesCount(int count);
+
+  /// No description provided for @contentsItemsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} item} other{{count} items}}'**
+  String contentsItemsCount(int count);
+
+  /// No description provided for @contentsEmptyBox.
+  ///
+  /// In en, this message translates to:
+  /// **'No items in this box yet'**
+  String get contentsEmptyBox;
+
+  /// No description provided for @contentsEmptyAnchor.
+  ///
+  /// In en, this message translates to:
+  /// **'No items at this anchor yet'**
+  String get contentsEmptyAnchor;
+
+  /// No description provided for @contentsEmptyFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'No items match the selected tags'**
+  String get contentsEmptyFilter;
 }
 
 class _AppLocalizationsDelegate

@@ -312,5 +312,10 @@
     "backupImportStart": "Importar",
     "backupImportSafetyFailed": "No se pudieron guardar los datos actuales. Importación cancelada.",
     "backupImportSafetyProgress": "Guardando los datos actuales…",
-    "backupToCatalog": "Al catálogo"
+    "backupToCatalog": "Al catálogo",
+    "contentsBoxesCount": "{count, plural, one{{count} caja} other{{count} cajas}}",
+    "contentsItemsCount": "{count, plural, one{{count} objeto} other{{count} objetos}}",
+    "contentsEmptyBox": "Aún no hay objetos en esta caja",
+    "contentsEmptyAnchor": "Aún no hay objetos en este ancla",
+    "contentsEmptyFilter": "No hay objetos con las etiquetas seleccionadas"
 }

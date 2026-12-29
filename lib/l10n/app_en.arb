@@ -1050,5 +1050,24 @@
     "backupImportStart":  "Import",
     "backupImportSafetyFailed":  "Could not save the current data. Import cancelled.",
     "backupImportSafetyProgress":  "Saving current data…",
-    "backupToCatalog":  "To catalog"
+    "backupToCatalog":  "To catalog",
+    "contentsBoxesCount":  "{count, plural, one{{count} box} other{{count} boxes}}",
+    "@contentsBoxesCount":  {
+                              "placeholders":  {
+                                                   "count":  {
+                                                                 "type":  "int"
+                                                             }
+                                               }
+                          },
+    "contentsItemsCount":  "{count, plural, one{{count} item} other{{count} items}}",
+    "@contentsItemsCount":  {
+                              "placeholders":  {
+                                                   "count":  {
+                                                                 "type":  "int"
+                                                             }
+                                               }
+                          },
+    "contentsEmptyBox":  "No items in this box yet",
+    "contentsEmptyAnchor":  "No items at this anchor yet",
+    "contentsEmptyFilter":  "No items match the selected tags"
 }

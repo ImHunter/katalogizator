@@ -312,5 +312,10 @@
     "backupImportStart": "Importieren",
     "backupImportSafetyFailed": "Die aktuellen Daten konnten nicht gespeichert werden. Import abgebrochen.",
     "backupImportSafetyProgress": "Aktuelle Daten werden gespeichert…",
-    "backupToCatalog": "Zum Katalog"
+    "backupToCatalog": "Zum Katalog",
+    "contentsBoxesCount": "{count, plural, one{{count} Box} other{{count} Boxen}}",
+    "contentsItemsCount": "{count, plural, one{{count} Gegenstand} other{{count} Gegenstände}}",
+    "contentsEmptyBox": "In dieser Box sind noch keine Gegenstände",
+    "contentsEmptyAnchor": "An diesem Anker sind noch keine Gegenstände",
+    "contentsEmptyFilter": "Keine Gegenstände mit den ausgewählten Tags"
 }

@@ -16,6 +16,7 @@ import 'application/scan/scan_controller.dart';
 import 'application/scan/scan_outcome.dart';
 import 'data/photo_service.dart';
 import 'features/catalog/catalog_page.dart';
+import 'features/catalog/entity_contents_page.dart';
 import 'features/catalog/entity_page.dart';
 import 'features/catalog/new_entity_flow.dart';
 import 'features/catalog/new_entity_sheet.dart';
@@ -24,8 +25,8 @@ import 'l10n/app_localizations.dart';
 /// Корневой виджет приложения.
 ///
 /// Здесь только склейка: тема, локаль, делегаты локализации и общий приём
-/// обычных сканов — открыть карточку отсканированной коробки или якоря либо
-/// предложить завести незнакомую метку (FR-83, FR-84, FR-122).
+/// обычных сканов — открыть содержимое отсканированной коробки или якоря либо
+/// предложить завести незнакомую метку (FR-83, FR-84, FR-122, FR-191).
 class KatalogizatorApp extends StatefulWidget {
   const KatalogizatorApp({super.key});
 
@@ -152,14 +153,44 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
     if (feedback != null) {
       unawaited(feedback.play(signalForOutcome(outcome)));
     }
-    if (outcome is OpenEntityOutcome) {
-      unawaited(_openEntity(outcome.entity));
+    if (outcome is OpenContentsOutcome) {
+      unawaited(_openContents(outcome.entity));
     } else if (outcome is NewTagOutcome) {
       unawaited(_createFromTag(outcome.uid));
     }
   }
 
-  Future<void> _openEntity(Entity entity) async {
+  /// Обычный скан известной метки: показать содержимое коробки или якоря.
+  ///
+  /// Если экран содержимого уже сверху, меняем его сущность на месте, не
+  /// наращивая стек (FR-192).
+  Future<void> _openContents(Entity entity) async {
+    final NavigatorState? navigator = _navigatorKey.currentState;
+    if (navigator == null) {
+      return;
+    }
+    final Route<dynamic>? top = _pauseObserver?.currentRoute;
+    if (top is EntityContentsRoute) {
+      if (top.entityId.value != entity.id) {
+        top.entityId.value = entity.id;
+      }
+      return;
+    }
+    final PhotoStorageMode storageMode = context
+        .read<AppSettings>()
+        .photoStorage;
+    await navigator.push<void>(
+      EntityContentsRoute(
+        entityId: ValueNotifier<String>(entity.id),
+        photoService: _photoService,
+        storageMode: storageMode,
+      ),
+    );
+  }
+
+  /// Карточка сущности: открывается кнопкой с экрана содержимого и после
+  /// создания по незнакомой метке.
+  Future<void> _openCard(Entity entity) async {
     final NavigatorState? navigator = _navigatorKey.currentState;
     if (navigator == null) {
       return;
@@ -200,18 +231,7 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
     if (created == null || !mounted) {
       return;
     }
-    final PhotoStorageMode storageMode = this.context
-        .read<AppSettings>()
-        .photoStorage;
-    await navigator.push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => EntityPage(
-          entityId: created.id,
-          photoService: _photoService,
-          storageMode: storageMode,
-        ),
-      ),
-    );
+    await _openCard(created);
   }
 
   @override
@@ -245,9 +265,15 @@ class _ScanPauseObserver extends NavigatorObserver {
   _ScanPauseObserver(this._scan);
 
   final ScanController _scan;
+  Route<dynamic>? _currentRoute;
+
+  /// Верхний маршрут: по нему решаем, заменять ли уже открытый экран
+  /// содержимого.
+  Route<dynamic>? get currentRoute => _currentRoute;
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _currentRoute = route;
     if (route is PopupRoute) {
       _scan.pause();
     }
@@ -255,6 +281,7 @@ class _ScanPauseObserver extends NavigatorObserver {
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _currentRoute = previousRoute;
     if (route is PopupRoute) {
       _scan.resume();
     }
@@ -262,8 +289,22 @@ class _ScanPauseObserver extends NavigatorObserver {
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    if (route == _currentRoute) {
+      _currentRoute = previousRoute;
+    }
     if (route is PopupRoute) {
       _scan.resume();
+    }
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _currentRoute = newRoute;
+    if (oldRoute is PopupRoute) {
+      _scan.resume();
+    }
+    if (newRoute is PopupRoute) {
+      _scan.pause();
     }
   }
 }

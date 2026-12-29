@@ -312,5 +312,10 @@
     "backupImportStart":  "Импорттау",
     "backupImportSafetyFailed":  "Ағымдағы деректерді сақтау мүмкін болмады. Импорт тоқтатылды.",
     "backupImportSafetyProgress":  "Ағымдағы деректер сақталуда…",
-    "backupToCatalog":  "Каталогқа"
+    "backupToCatalog":  "Каталогқа",
+    "contentsBoxesCount":  "{count, plural, one{{count} қорап} other{{count} қорап}}",
+    "contentsItemsCount":  "{count, plural, one{{count} зат} other{{count} зат}}",
+    "contentsEmptyBox":  "Бұл қорапта әзірге зат жоқ",
+    "contentsEmptyAnchor":  "Бұл анкерде әзірге зат жоқ",
+    "contentsEmptyFilter":  "Таңдалған тегтерге сәйкес зат жоқ"
 }

@@ -1185,4 +1185,39 @@ class AppLocalizationsBe extends AppLocalizations {
 
   @override
   String get backupToCatalog => 'Да каталога';
+
+  @override
+  String contentsBoxesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count каробкі',
+      many: '$count каробак',
+      few: '$count каробкі',
+      one: '$count каробка',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String contentsItemsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count рэчы',
+      many: '$count рэчаў',
+      few: '$count рэчы',
+      one: '$count рэч',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contentsEmptyBox => 'У каробцы яшчэ няма рэчаў';
+
+  @override
+  String get contentsEmptyAnchor => 'У якары яшчэ няма рэчаў';
+
+  @override
+  String get contentsEmptyFilter => 'Няма рэчаў з выбранымі тэгамі';
 }

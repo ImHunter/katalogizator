@@ -312,5 +312,10 @@
     "backupImportStart": "Імпортувати",
     "backupImportSafetyFailed": "Не вдалося зберегти поточні дані. Імпорт скасовано.",
     "backupImportSafetyProgress": "Збереження поточних даних…",
-    "backupToCatalog": "До каталогу"
+    "backupToCatalog": "До каталогу",
+    "contentsBoxesCount": "{count, plural, one{{count} коробка} few{{count} коробки} many{{count} коробок} other{{count} коробки}}",
+    "contentsItemsCount": "{count, plural, one{{count} річ} few{{count} речі} many{{count} речей} other{{count} речі}}",
+    "contentsEmptyBox": "У коробці ще немає речей",
+    "contentsEmptyAnchor": "У якорі ще немає речей",
+    "contentsEmptyFilter": "Немає речей із вибраними тегами"
 }
