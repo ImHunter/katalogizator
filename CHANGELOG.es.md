@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.5.0+8] - 2026-12-29
+
 ### Cambiado
 
 - En las tarjetas de objeto y caja, un campo «Caja»/«Ancla» relleno abre, al

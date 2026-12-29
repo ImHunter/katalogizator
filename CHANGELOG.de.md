@@ -6,6 +6,8 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+## [1.5.0+8] - 2026-12-29
+
 ### Geändert
 
 - In den Karten von Gegenstand und Box öffnet ein ausgefülltes Feld „Box“/„Anker“

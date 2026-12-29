@@ -6,6 +6,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+## [1.5.0+8] - 2026-12-29
+
 ### Changed
 
 - In item and box cards, tapping or long-pressing a filled "Box"/"Anchor" field

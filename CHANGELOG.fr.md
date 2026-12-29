@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.5.0+8] - 2026-12-29
+
 ### Modifié
 
 - Dans les cartes d'objet et de boîte, un champ « Boîte »/« Ancre » rempli ouvre,
