@@ -14,6 +14,17 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
   bekannten Tags ersetzt den Inhalt auf demselben Bildschirm. Die Beschreibung des
   Gegenstands wird unter seinem Namen angezeigt, sofern sie eingegeben wurde.
 
+### Geändert
+
+- In der Ankerkarte wurde die separate Schaltfläche „Nachbarn“ entfernt: Die
+  Nachbarn-Zeile ist jetzt antippbar (mit Pfeil) und öffnet beim Antippen den
+  Nachbarn-Bildschirm.
+- In der Nachbarn-Auswahl ist jetzt sichtbar, für welchen Anker der Nachbar
+  gewählt wird: Titel „Nachbarn auswählen“ und die feste Zeile „Nachbar für
+  Anker „X““ darunter.
+- Die Entitätskarte hat oben keine Überschrift mehr: Das Typ-Symbol steht jetzt am
+  Anfang des editierbaren Namens, sodass der Name nur einmal erscheint.
+
 ## [1.5.0+8] - 2026-12-29
 
 ### Geändert

@@ -122,6 +122,8 @@
     "itemFind": "Buscar",
     "pickBoxTitle": "Elegir caja",
     "pickAnchorTitle": "Elegir ancla",
+    "pickNeighborTitle": "Elegir vecino",
+    "pickNeighborFor": "Vecino para el ancla «{name}»",
     "pickBoxSearchHint": "Buscar cajas por nombre",
     "pickAnchorSearchHint": "Buscar anclas por nombre",
     "quickScanBoxTooltip": "Escanear la etiqueta de una caja",

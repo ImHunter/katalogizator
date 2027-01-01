@@ -408,6 +408,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pickAnchorTitle => 'Вибрати якір';
 
   @override
+  String get pickNeighborTitle => 'Вибрати сусіда';
+
+  @override
+  String pickNeighborFor(String name) {
+    return 'Сусід для якоря «$name»';
+  }
+
+  @override
   String get pickBoxSearchHint => 'Пошук за назвою коробки';
 
   @override

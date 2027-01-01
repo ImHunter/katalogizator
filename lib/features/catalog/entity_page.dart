@@ -22,7 +22,6 @@ import 'catalog_page.dart';
 import 'catalog_view.dart';
 import 'confirm.dart';
 import 'entity_card.dart';
-import 'entity_icons.dart';
 import 'item_tags.dart';
 import 'neighbors_page.dart';
 import 'nfc_tag_section.dart';
@@ -34,6 +33,7 @@ import 'entity_page_widgets.dart';
 ///
 /// Сверху — базовый виджет сущности, ниже — кнопки, все на виду:
 /// «Каталог» (если доступен), «Сделать коробкой» (только у якоря), «Удалить».
+/// Соседи якоря открываются тапом по строке в подвале карточки.
 /// Меню в карточке нет. Новая сущность создаётся до открытия карточки — через
 /// общий диалог названия.
 class EntityPage extends StatefulWidget {
@@ -360,16 +360,9 @@ class _EntityPageState extends State<EntityPage> {
       },
       child: BaseScreen(
         nfcActive: true,
-        title: Row(
-          children: <Widget>[
-            EntityKindIcon(
-              entity.kind,
-              key: const ValueKey<String>('entity-kind-icon'),
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: Text(_kindLabel(l10n, entity.kind))),
-          ],
-        ),
+        // У карточки нет заголовка в шапке: пиктограмма вида и редактируемое
+        // наименование стоят в начале самой карточки, имя не дублируется.
+        title: const SizedBox.shrink(),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: <Widget>[
@@ -388,14 +381,6 @@ class _EntityPageState extends State<EntityPage> {
                 onPressed: () => _openCatalog(entity),
                 icon: const Icon(Icons.account_tree_outlined),
                 label: Text(l10n.entityOpenCatalog),
-              ),
-              const SizedBox(height: 8),
-            ],
-            if (entity.canHaveNeighbors) ...<Widget>[
-              OutlinedButton.icon(
-                onPressed: () => _openNeighbors(entity),
-                icon: const Icon(Icons.hub_outlined),
-                label: Text(l10n.entityNeighbors),
               ),
               const SizedBox(height: 8),
             ],
@@ -430,15 +415,6 @@ class _EntityPageState extends State<EntityPage> {
     );
   }
 
-  /// Подвал карточки зависит от вида сущности: полноту проверяет компилятор.
-  static String _kindLabel(AppLocalizations l10n, EntityKind kind) {
-    return switch (kind) {
-      EntityKind.item => l10n.entityKindItem,
-      EntityKind.box => l10n.entityKindBox,
-      EntityKind.anchor => l10n.entityKindAnchor,
-    };
-  }
-
   /// Подпись кнопки удаления: уточняет, что именно удаляется.
   static String _deleteLabel(AppLocalizations l10n, EntityKind kind) {
     return switch (kind) {
@@ -470,7 +446,11 @@ class _EntityPageState extends State<EntityPage> {
       return _boxAnchorField(entity, store, scan, l10n);
     }
     if (entity is Anchor) {
-      return EntityAnchorNeighbors(anchor: entity, store: store);
+      return EntityAnchorNeighbors(
+        anchor: entity,
+        store: store,
+        onTap: () => _openNeighbors(entity),
+      );
     }
     throw StateError('Неизвестный вид сущности ${entity.runtimeType}');
   }

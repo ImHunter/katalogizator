@@ -839,6 +839,18 @@ abstract class AppLocalizations {
   /// **'Choose anchor'**
   String get pickAnchorTitle;
 
+  /// Title of the anchor picker when choosing a neighbor for the current anchor.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose neighbor'**
+  String get pickNeighborTitle;
+
+  /// Fixed context line in the anchor picker: which anchor the neighbor is selected for.
+  ///
+  /// In en, this message translates to:
+  /// **'Neighbor for anchor \"{name}\"'**
+  String pickNeighborFor(String name);
+
   /// No description provided for @pickBoxSearchHint.
   ///
   /// In en, this message translates to:

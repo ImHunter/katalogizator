@@ -93,6 +93,10 @@ class BoxPickerPage extends StatelessWidget {
 ///
 /// Для выбора соседа передаются [showClear] = false и [excludeIds] — текущий
 /// якорь и уже выбранные соседи в список не попадают.
+///
+/// Если задан [forAnchorName], выборщик показывает, для какого якоря
+/// выбирается сосед: заголовок «Выбрать соседа» и закреплённая строка
+/// «Сосед для якоря „X“» под ним (FR-175).
 class AnchorPickerPage extends StatelessWidget {
   const AnchorPickerPage({
     super.key,
@@ -102,6 +106,7 @@ class AnchorPickerPage extends StatelessWidget {
     this.onOpenAnchor,
     this.selectedId,
     this.showSelection = false,
+    this.forAnchorName,
   });
 
   /// Показывать ли строку «Без якоря».
@@ -122,11 +127,20 @@ class AnchorPickerPage extends StatelessWidget {
   /// Отмечать ли текущее значение поля (FR-190).
   final bool showSelection;
 
+  /// Имя якоря, для которого выбирается сосед; `null` — обычный выбор якоря.
+  final String? forAnchorName;
+
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final String? forAnchorName = this.forAnchorName;
     final Future<void> Function(Anchor anchor)? openAnchor = onOpenAnchor;
     return _EntityPickerPage(
       kind: EntityKind.anchor,
+      title: forAnchorName == null ? null : l10n.pickNeighborTitle,
+      contextLabel: forAnchorName == null
+          ? null
+          : l10n.pickNeighborFor(forAnchorName),
       showClear: showClear,
       disableClear: disableClear,
       excludeIds: excludeIds,
@@ -149,6 +163,8 @@ class _EntityPickerPage extends StatefulWidget {
   const _EntityPickerPage({
     required this.kind,
     this.anchorId,
+    this.title,
+    this.contextLabel,
     this.selectedId,
     this.showSelection = false,
     this.showClear = true,
@@ -159,6 +175,8 @@ class _EntityPickerPage extends StatefulWidget {
 
   final EntityKind kind;
   final String? anchorId;
+  final String? title;
+  final String? contextLabel;
   final String? selectedId;
   final bool showSelection;
   final bool showClear;
@@ -280,11 +298,15 @@ class _EntityPickerPageState extends State<_EntityPickerPage> {
 
     return BaseScreen(
       nfcActive: false,
-      title: Text(_isBox ? l10n.pickBoxTitle : l10n.pickAnchorTitle),
+      title: Text(
+        widget.title ?? (_isBox ? l10n.pickBoxTitle : l10n.pickAnchorTitle),
+      ),
       body: Stack(
         children: <Widget>[
           Column(
             children: <Widget>[
+              if (widget.contextLabel != null)
+                _PickerContext(label: widget.contextLabel!),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: TextField(
@@ -384,6 +406,42 @@ class _EntityPickerPageState extends State<_EntityPickerPage> {
           : null,
       onTap: () => Navigator.of(context).pop(PickerResult.selected(entity.id)),
       onLongPress: widget.onOpenEntity == null ? null : () => _showMenu(entity),
+    );
+  }
+}
+
+/// Закреплённая строка контекста выборщика: для какого якоря выбираем соседа.
+class _PickerContext extends StatelessWidget {
+  const _PickerContext({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color color = theme.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Container(
+        key: const ValueKey<String>('picker-context'),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.hub_outlined, size: 18, color: color),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(color: color),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -122,6 +122,8 @@
     "itemFind": "Знайти",
     "pickBoxTitle": "Вибрати коробку",
     "pickAnchorTitle": "Вибрати якір",
+    "pickNeighborTitle": "Вибрати сусіда",
+    "pickNeighborFor": "Сусід для якоря «{name}»",
     "pickBoxSearchHint": "Пошук за назвою коробки",
     "pickAnchorSearchHint": "Пошук за назвою якоря",
     "quickScanBoxTooltip": "Сканувати коробку",

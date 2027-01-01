@@ -10,6 +10,15 @@
   el contenido en la misma pantalla. La descripción del objeto, si se ha introducido,
   aparece debajo de su nombre.
 
+### Cambiado
+
+- En la tarjeta del ancla se ha eliminado el botón «Vecinos» independiente: la fila
+  de vecinos ahora es pulsable (con una flecha) y abre la pantalla de vecinos.
+- En el selector de vecino ahora se ve para qué ancla se elige: el título «Elegir
+  vecino» y la línea fija «Vecino para el ancla «X»» debajo.
+- La tarjeta de entidad ya no tiene título en la barra superior: el icono del tipo
+  está ahora al principio del nombre editable, que se muestra una sola vez.
+
 ## [1.5.0+8] - 2026-12-29
 
 ### Cambiado

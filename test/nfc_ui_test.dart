@@ -529,7 +529,9 @@ void main() {
       find.byKey(const ValueKey<String>('neighbors-add-button')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Choose anchor'), findsOneWidget);
+    expect(find.text('Choose neighbor'), findsOneWidget);
+    expect(find.text('Choose anchor'), findsNothing);
+    expect(find.text('Neighbor for anchor "Left"'), findsOneWidget);
     expect(
       find.byKey(ValueKey<String>('picker-anchor-${untagged.id}')),
       findsOneWidget,
@@ -637,6 +639,34 @@ void main() {
       find.byKey(ValueKey<String>('neighbor-status-${created.id}')),
     );
     expect(status.icon, Icons.add);
+  });
+
+  testWidgets('длинное имя якоря в выборщике соседа видно целиком', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+    const String longName =
+        'Верхняя полка в спальне у окна, большой левый отсек для зимней обуви '
+        'и головных уборов';
+    env.store.updateAnchor(env.anchorA.copyWith(name: longName));
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('neighbors-add-button')),
+    );
+    await tester.pumpAndSettle();
+
+    final Text context = tester.widget<Text>(
+      find.text('Neighbor for anchor "$longName"'),
+    );
+    // Строка переносится по словам, а не обрезается многоточием.
+    expect(context.maxLines, isNull);
+    expect(context.overflow, isNull);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('существующая карточка не ставит NFC на паузу', (

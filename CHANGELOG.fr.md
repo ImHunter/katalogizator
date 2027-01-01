@@ -10,6 +10,16 @@
   connue remplace le contenu sur le même écran. La description de l’objet, si elle est
   renseignée, s’affiche sous son nom.
 
+### Modifié
+
+- Dans la carte d’ancre, le bouton « Voisins » séparé a été supprimé : la ligne des
+  voisins est désormais cliquable (avec un chevron) et ouvre l’écran des voisins.
+- Dans le sélecteur de voisin, on voit maintenant pour quelle ancre le voisin est
+  choisi : le titre « Choisir un voisin » et la ligne fixe « Voisin pour l’ancre
+  « X » » en dessous.
+- La carte d’entité n’a plus de titre dans la barre supérieure : l’icône du type
+  se trouve désormais au début du nom modifiable, qui n’apparaît donc qu’une fois.
+
 ## [1.5.0+8] - 2026-12-29
 
 ### Modifié

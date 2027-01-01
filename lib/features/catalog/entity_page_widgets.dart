@@ -207,28 +207,34 @@ String _formatClock(DateTime time) {
       '${time.second.toString().padLeft(2, '0')}';
 }
 
-/// Якорь: сколько у него соседей и какие.
+/// Якорь: сколько у него соседей и какие. Тап по строке открывает экран
+/// соседей для добавления, определения и удаления.
 class EntityAnchorNeighbors extends StatelessWidget {
   const EntityAnchorNeighbors({
     super.key,
     required this.anchor,
     required this.store,
+    required this.onTap,
   });
 
   final Anchor anchor;
   final CatalogStore store;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final List<Anchor> neighbors = store.neighborsOf(anchor.id);
     return ListTile(
+      key: const ValueKey<String>('anchor-neighbors-row'),
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.hub_outlined),
       title: Text(l10n.anchorNeighbors(neighbors.length)),
       subtitle: neighbors.isEmpty
           ? null
           : Text(neighbors.map((Anchor a) => a.name).join(' · ')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
     );
   }
 }

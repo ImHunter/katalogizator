@@ -13,7 +13,7 @@ import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'entity_contents_data.dart';
 import 'entity_contents_view.dart';
-import 'entity_icons.dart';
+import 'entity_header.dart';
 import 'entity_page.dart';
 
 /// Маршрут экрана содержимого.
@@ -126,35 +126,14 @@ class _EntityContentsBodyState extends State<_EntityContentsBody> {
           '${l10n.contentsItemsCount(itemCount)}';
     }
 
-    final ColorScheme colors = Theme.of(context).colorScheme;
     return BaseScreen(
-      title: Row(
-        children: <Widget>[
-          EntityKindIcon(
-            entity.kind,
-            key: const ValueKey<String>('contents-kind-icon'),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  entity.name,
-                  key: const ValueKey<String>('contents-title'),
-                ),
-                Text(
-                  subtitle,
-                  key: const ValueKey<String>('contents-subtitle'),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+      title: EntityHeaderTitle(
+        kind: entity.kind,
+        name: entity.name,
+        subtitle: subtitle,
+        iconKey: const ValueKey<String>('contents-kind-icon'),
+        nameKey: const ValueKey<String>('contents-title'),
+        subtitleKey: const ValueKey<String>('contents-subtitle'),
       ),
       actions: <Widget>[
         IconButton(

@@ -272,6 +272,7 @@ class _NeighborsPageState extends State<NeighborsPage> {
           showClear: false,
           excludeIds: <String>{anchor.id, ...anchor.neighborIds},
           onOpenAnchor: widget.onOpenAnchor,
+          forAnchorName: anchor.name,
         ),
       ),
     );

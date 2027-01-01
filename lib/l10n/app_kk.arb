@@ -122,6 +122,8 @@
     "itemFind":  "Табу",
     "pickBoxTitle":  "Қорапты таңдау",
     "pickAnchorTitle":  "Анкерді таңдау",
+    "pickNeighborTitle":  "Көршіні таңдау",
+    "pickNeighborFor":  "«{name}» анкері үшін көрші",
     "pickBoxSearchHint":  "Қорапты атауы бойынша іздеу",
     "pickAnchorSearchHint":  "Анкерді атауы бойынша іздеу",
     "quickScanBoxTooltip":  "Қорап тегін сканерлеу",

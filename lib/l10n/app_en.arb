@@ -240,6 +240,19 @@
     "itemFind":  "Find",
     "pickBoxTitle":  "Choose box",
     "pickAnchorTitle":  "Choose anchor",
+    "pickNeighborTitle":  "Choose neighbor",
+    "@pickNeighborTitle":  {
+                               "description":  "Title of the anchor picker when choosing a neighbor for the current anchor."
+                           },
+    "pickNeighborFor":  "Neighbor for anchor \"{name}\"",
+    "@pickNeighborFor":  {
+                             "description":  "Fixed context line in the anchor picker: which anchor the neighbor is selected for.",
+                             "placeholders":  {
+                                                  "name":  {
+                                                               "type":  "String"
+                                                           }
+                                              }
+                         },
     "pickBoxSearchHint":  "Search boxes by name",
     "pickAnchorSearchHint":  "Search anchors by name",
     "quickScanBoxTooltip":  "Scan a box tag",

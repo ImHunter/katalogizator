@@ -122,6 +122,8 @@
   "itemFind": "Знайсці",
   "pickBoxTitle": "Выбраць каробку",
   "pickAnchorTitle": "Выбраць якар",
+  "pickNeighborTitle": "Выбраць суседа",
+  "pickNeighborFor": "Сусед для якара «{name}»",
   "pickBoxSearchHint": "Пошук па назве каробкі",
   "pickAnchorSearchHint": "Пошук па назве якара",
   "quickScanBoxTooltip": "Сканаваць каробку",

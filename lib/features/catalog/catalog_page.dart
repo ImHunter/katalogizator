@@ -14,7 +14,7 @@ import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../settings/settings_page.dart';
 import 'catalog_view.dart';
-import 'entity_icons.dart';
+import 'entity_header.dart';
 import 'entity_page.dart';
 import 'new_entity_flow.dart';
 import 'tags_page.dart';
@@ -132,33 +132,16 @@ class _CatalogPageState extends State<CatalogPage> {
         final Entity? scoped = box ?? anchor;
 
         return BaseScreen(
-          title: Row(
-            children: <Widget>[
-              if (scoped != null) ...<Widget>[
-                EntityKindIcon(
-                  scoped.kind,
-                  key: const ValueKey<String>('catalog-scope-icon'),
+          title: scoped == null
+              ? Text(l10n.catalogTitle)
+              : EntityHeaderTitle(
+                  kind: scoped.kind,
+                  name: scoped.name,
+                  subtitle: box != null
+                      ? l10n.catalogOfBox
+                      : l10n.catalogOfAnchor,
+                  iconKey: const ValueKey<String>('catalog-scope-icon'),
                 ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(scoped?.name ?? l10n.catalogTitle),
-                    if (box != null || anchor != null)
-                      Text(
-                        box != null ? l10n.catalogOfBox : l10n.catalogOfAnchor,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
           actions: <Widget>[
             PopupMenuButton<_MenuAction>(
               onSelected: (_MenuAction action) {

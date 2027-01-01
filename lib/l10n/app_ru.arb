@@ -172,6 +172,8 @@
     "itemFind":  "Найти",
     "pickBoxTitle":  "Выбрать коробку",
     "pickAnchorTitle":  "Выбрать якорь",
+    "pickNeighborTitle":  "Выбрать соседа",
+    "pickNeighborFor":  "Сосед для якоря «{name}»",
     "pickBoxSearchHint":  "Поиск по названию коробки",
     "pickAnchorSearchHint":  "Поиск по названию якоря",
     "quickScanBoxTooltip":  "Сканировать коробку",

@@ -7,6 +7,7 @@ import '../../data/models/entity.dart';
 import '../../data/photo_service.dart';
 import '../../l10n/app_localizations.dart';
 import 'entity_editable_text.dart';
+import 'entity_icons.dart';
 import 'entity_photo_gallery.dart';
 
 /// Базовая карточка сущности: наименование, описание и фотографии.
@@ -54,11 +55,26 @@ class _EntityCardState extends State<EntityCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        EntityEditableText(
-          value: entity.name,
-          style: Theme.of(context).textTheme.headlineSmall,
-          textCapitalization: TextCapitalization.sentences,
-          onChanged: (String value) => _rename(store, entity, value),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: EntityKindIcon(
+                entity.kind,
+                key: const ValueKey<String>('entity-kind-icon'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: EntityEditableText(
+                value: entity.name,
+                style: Theme.of(context).textTheme.headlineSmall,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (String value) => _rename(store, entity, value),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         EntityEditableText(

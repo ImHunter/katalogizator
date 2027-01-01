@@ -146,7 +146,7 @@ void main() {
     expect(find.text('Neighbors'), findsNothing);
   });
 
-  testWidgets('кнопка «Соседи» открывает список связанных якорей', (
+  testWidgets('строка соседей открывает список связанных якорей', (
     WidgetTester tester,
   ) async {
     final Anchor second = store.addAnchor(name: 'Правый отсек', nfcUid: 'A-2');
@@ -155,7 +155,19 @@ void main() {
     await tester.pumpWidget(_wrap(store, EntityPage(entityId: anchor.id)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Neighbors'));
+    expect(find.text('Neighbors: 1'), findsOneWidget);
+    expect(find.text('Neighbors'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('anchor-neighbors-row')),
+        matching: find.byIcon(Icons.chevron_right),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('anchor-neighbors-row')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Правый отсек'), findsOneWidget);
@@ -166,13 +178,16 @@ void main() {
     await tester.pumpWidget(_wrap(store, EntityPage(entityId: anchor.id)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Neighbors'));
+    expect(find.text('Neighbors: 0'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('anchor-neighbors-row')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('No neighbors yet'), findsOneWidget);
   });
 
-  testWidgets('в заголовке карточки иконка её вида', (
+  testWidgets('в карточке иконка её вида', (
     WidgetTester tester,
   ) async {
     Future<Finder> kindIcon(String entityId, {ThemeData? theme}) async {
@@ -217,7 +232,7 @@ void main() {
   });
 
   testWidgets(
-    'в заголовке карточки вид сущности, а наименование только в поле',
+    'в карточке пиктограмма и редактируемое наименование, без дубля в шапке',
     (WidgetTester tester) async {
       final List<(String, String, String)> cards = <(String, String, String)>[
         (anchor.id, 'Anchor', anchor.name),
@@ -226,11 +241,45 @@ void main() {
       ];
 
       for (final (String id, String kindLabel, String name) in cards) {
-        await tester.pumpWidget(_wrap(store, EntityPage(entityId: id)));
+        await tester.pumpWidget(
+          _wrap(
+            store,
+            EntityPage(key: ValueKey<String>(id), entityId: id),
+          ),
+        );
         await tester.pumpAndSettle();
 
-        expect(find.text(kindLabel), findsOneWidget);
+        // В шапке экрана нет ни вида словами, ни заголовка с именем.
+        expect(find.text(kindLabel), findsNothing);
+        expect(
+          find.byKey(const ValueKey<String>('entity-title')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('entity-kind-label')),
+          findsNothing,
+        );
+
+        // Имя показано один раз — в редактируемом поле карточки.
         expect(find.text(name), findsOneWidget);
+
+        // Пиктограмма вида стоит слева от имени.
+        final Finder icon = find.byKey(
+          const ValueKey<String>('entity-kind-icon'),
+        );
+        expect(icon, findsOneWidget);
+        expect(
+          tester.getTopLeft(icon).dx,
+          lessThan(tester.getTopLeft(find.text(name)).dx),
+        );
+
+        // Тап по имени превращает его в поле ввода.
+        await tester.tap(find.text(name));
+        await tester.pump();
+        final TextField field = tester.widget<TextField>(
+          find.byType(TextField),
+        );
+        expect(field.controller?.text, name);
       }
     },
   );
@@ -532,6 +581,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('item-anchor-pick')));
     await tester.pumpAndSettle();
     expect(find.text('Choose anchor'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('picker-context')),
+      findsNothing,
+    );
     final ListTile currentAnchorTile = tester.widget<ListTile>(
       find.byKey(ValueKey<String>('picker-anchor-${anchor.id}')),
     );

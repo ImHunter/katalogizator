@@ -16,6 +16,7 @@ import 'package:katalogizator/data/models/item.dart';
 import 'package:katalogizator/data/models/item_photo.dart';
 import 'package:katalogizator/data/photo_service.dart';
 import 'package:katalogizator/features/catalog/entity_card.dart';
+import 'package:katalogizator/features/catalog/entity_photo_gallery.dart';
 import 'package:katalogizator/l10n/app_localizations.dart';
 
 /// Выбор файла без плагина: всегда один и тот же путь.
@@ -450,7 +451,12 @@ void main() {
     await tester.pumpAndSettle();
 
     final List<Image> images = tester
-        .widgetList<Image>(find.byType(Image))
+        .widgetList<Image>(
+          find.descendant(
+            of: find.byType(EntityPhotoGallery),
+            matching: find.byType(Image),
+          ),
+        )
         .toList();
     expect(images, isNotEmpty);
     expect(images.every((Image image) => image.image is MemoryImage), isTrue);

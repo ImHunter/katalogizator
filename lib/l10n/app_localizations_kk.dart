@@ -409,6 +409,14 @@ class AppLocalizationsKk extends AppLocalizations {
   String get pickAnchorTitle => 'Анкерді таңдау';
 
   @override
+  String get pickNeighborTitle => 'Көршіні таңдау';
+
+  @override
+  String pickNeighborFor(String name) {
+    return '«$name» анкері үшін көрші';
+  }
+
+  @override
   String get pickBoxSearchHint => 'Қорапты атауы бойынша іздеу';
 
   @override

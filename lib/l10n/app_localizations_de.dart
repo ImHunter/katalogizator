@@ -411,6 +411,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pickAnchorTitle => 'Anker auswählen';
 
   @override
+  String get pickNeighborTitle => 'Nachbarn auswählen';
+
+  @override
+  String pickNeighborFor(String name) {
+    return 'Nachbar für Anker „$name“';
+  }
+
+  @override
   String get pickBoxSearchHint => 'Boxen nach Namen suchen';
 
   @override

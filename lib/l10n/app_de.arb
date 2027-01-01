@@ -122,6 +122,8 @@
     "itemFind": "Suchen",
     "pickBoxTitle": "Box auswählen",
     "pickAnchorTitle": "Anker auswählen",
+    "pickNeighborTitle": "Nachbarn auswählen",
+    "pickNeighborFor": "Nachbar für Anker „{name}“",
     "pickBoxSearchHint": "Boxen nach Namen suchen",
     "pickAnchorSearchHint": "Anker nach Namen suchen",
     "quickScanBoxTooltip": "Box-Tag scannen",

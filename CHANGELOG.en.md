@@ -13,6 +13,15 @@ release, `tool/release.ps1` moves them into the version section and updates the
   button. Scanning another known tag replaces the contents on the same screen. The
   item description, if entered, is shown under its name.
 
+### Changed
+
+- In the anchor card the separate "Neighbors" button is removed: the neighbors row
+  is now tappable (with a chevron) and opens the neighbors screen on tap.
+- The neighbor picker now shows which anchor the neighbor is chosen for: the title
+  "Choose neighbor" and a fixed line "Neighbor for anchor "X"" under it.
+- The entity card no longer has a title in the top bar: the kind icon now sits at
+  the start of the editable name, so the name is shown once.
+
 ## [1.5.0+8] - 2026-12-29
 
 ### Changed

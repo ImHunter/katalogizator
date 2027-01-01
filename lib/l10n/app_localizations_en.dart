@@ -406,6 +406,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pickAnchorTitle => 'Choose anchor';
 
   @override
+  String get pickNeighborTitle => 'Choose neighbor';
+
+  @override
+  String pickNeighborFor(String name) {
+    return 'Neighbor for anchor \"$name\"';
+  }
+
+  @override
   String get pickBoxSearchHint => 'Search boxes by name';
 
   @override

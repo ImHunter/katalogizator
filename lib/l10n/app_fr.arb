@@ -122,6 +122,8 @@
     "itemFind":  "Trouver",
     "pickBoxTitle":  "Choisir une boîte",
     "pickAnchorTitle":  "Choisir une ancre",
+    "pickNeighborTitle":  "Choisir un voisin",
+    "pickNeighborFor":  "Voisin pour l’ancre « {name} »",
     "pickBoxSearchHint":  "Rechercher une boîte par nom",
     "pickAnchorSearchHint":  "Rechercher une ancre par nom",
     "quickScanBoxTooltip":  "Scanner une étiquette de boîte",
