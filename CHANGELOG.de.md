@@ -6,6 +6,8 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+## [1.6.0+9] - 2027-01-01
+
 ### Hinzugefügt
 
 - Im normalen Modus öffnet das Scannen eines bekannten Box- oder Anker-Tags jetzt

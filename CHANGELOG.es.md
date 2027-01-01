@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.6.0+9] - 2027-01-01
+
 ### Añadido
 
 - En modo normal, escanear una etiqueta conocida de caja o ancla abre la pantalla

@@ -6,6 +6,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+## [1.6.0+9] - 2027-01-01
+
 ### Added
 
 - In normal mode, scanning a known box or anchor tag opens the contents screen: a

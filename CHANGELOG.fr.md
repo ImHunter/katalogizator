@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.6.0+9] - 2027-01-01
+
 ### Ajouté
 
 - En mode normal, le scan d’une étiquette connue de boîte ou d’ancre ouvre l’écran
