@@ -17,6 +17,7 @@ class EntityPageScanController {
     required this.scan,
     required this.entityId,
     required this.onChanged,
+    required this.onSearchHeat,
     required this.onQuickScanSuccess,
     required this.onQuickScanMiss,
   }) {
@@ -28,6 +29,9 @@ class EntityPageScanController {
 
   /// Журнал изменился (странице нужно перерисоваться).
   final VoidCallback onChanged;
+
+  /// Скан в режиме поиска дал вердикт: пора показать индикатор теплоты.
+  final void Function(SearchHeat heat) onSearchHeat;
 
   /// Быстрый скан применил привязку; `undo` может быть `null`.
   final void Function(CatalogUndo? undo) onQuickScanSuccess;
@@ -50,6 +54,7 @@ class EntityPageScanController {
       }
       journal.insert(0, outcome);
       _trimJournal();
+      onSearchHeat(outcome.heat);
       onChanged();
       return;
     }

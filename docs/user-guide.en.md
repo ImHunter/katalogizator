@@ -84,10 +84,10 @@ items, the screen says so. Scanning another known tag while the contents are ope
 replaces the list in place; scanning the same tag changes nothing. Any accepted scan
 outside special modes is confirmed by a short vibration tick.
 
-**A tag dislikes fuss.** Holding the same tag again within two seconds is ignored:
+**A tag dislikes fuss.** Holding the same tag again within one second is ignored:
 there will be no second screen, no menu opens, the field does not change. But the tag
 is counted: a short vibration tick and, if the screen has a journal or log, a
-"repeat" line. After a couple of seconds you can scan again.
+"repeat" line. After a second you can scan again.
 
 **Empty containers.** Newly created anchors or boxes with nothing inside are visible
 in the catalog as empty rows. This is not a loss: scanning the tag opens empty contents
@@ -185,22 +185,28 @@ Open the card of an item with an anchor and press **"Find"**. The button becomes
 hunter. Hold tags to the phone, and the game tells you how close you are:
 
 - **"Bingo"** — the target is found: the tag of the item's anchor (if the item is bound
-  to the anchor) or the tag of its box. A double vibration — two equal pulses. The mode
+  to the anchor) or the tag of its box. One long pulse. The mode
   ends by itself, but the card does not open — that is by design.
 - **"Hot"** — the tag of the anchor of the box containing the item, or another box in
-  the same anchor. One long pulse.
-- **"Warm"** — a neighboring anchor (or a box in it). One medium pulse.
+  the same anchor. Two short pulses.
+- **"Warm"** — a neighboring anchor (or a box in it). Two short pulses, same as "Hot".
 - **"Cold"** — someone else's anchor or a box in someone else's anchor. A short tick:
   the tag was read, but it does not bring you closer.
-- **"Miss"** — an unknown tag or a box without an anchor. An error vibration: a long
-  pulse, a pause, a short one.
+- **"Miss"** — an unknown tag or a box without an anchor. A short tick, same as "Cold".
 
 "Warm" and "cold" are not a verdict but a hint. Keep searching until "Bingo" triggers.
+
+A repeated scan of the same tag does not interrupt a signal that has already started.
 
 **Hunter's journal.** Every scan during a search leaves a row on the card: a pictogram
 of what was scanned, its name (or UID for an unknown tag), the verdict, and the time.
 New rows go on top; the last 20 are kept. After the search ends, the journal remains
 while you are on the card; a new search clears it.
+
+**Heat indicator.** After each scan, a hint appears over the screen for 1.5 seconds:
+three signal bars and the verdict word in the verdict color. "Warm" fills one bar,
+"Hot" fills two, "Bingo" fills all three; "Cold" and "Miss" have empty bars. The
+indicator does not block buttons and does not replace the journal.
 
 You can stop the hunt with the green button. The system Back button during a search
 asks "Finish search?": "Cancel" lets you keep searching, "Finish" closes the card and

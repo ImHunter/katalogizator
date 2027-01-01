@@ -6,6 +6,7 @@ import '../../data/models/entity.dart';
 import '../../application/scan/scan_outcome.dart';
 import '../../l10n/app_localizations.dart';
 import 'entity_icons.dart';
+import 'search_heat_signal.dart';
 
 /// Строка поля карточки: подпись, значение и быстрые действия NFC и выбора.
 class EntityQuickField extends StatelessWidget {
@@ -120,25 +121,8 @@ class EntitySearchJournalRow extends StatelessWidget {
     final Widget icon = scanned == null
         ? const Icon(Icons.help_outline, size: 18)
         : EntityKindIcon(scanned.kind, size: 18);
-    final String verdict;
-    final Color color;
-    switch (entry.heat) {
-      case SearchHeat.bingo:
-        verdict = l10n.searchBingo;
-        color = Colors.green;
-      case SearchHeat.hot:
-        verdict = l10n.searchHot;
-        color = Colors.orange;
-      case SearchHeat.warm:
-        verdict = l10n.searchWarm;
-        color = Colors.amber;
-      case SearchHeat.cold:
-        verdict = l10n.searchCold;
-        color = Colors.blue;
-      case SearchHeat.miss:
-        verdict = l10n.searchMiss;
-        color = Colors.grey;
-    }
+    final String verdict = searchHeatLabel(l10n, entry.heat);
+    final Color color = searchHeatColor(entry.heat);
     final String clock = _formatClock(entry.time);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),

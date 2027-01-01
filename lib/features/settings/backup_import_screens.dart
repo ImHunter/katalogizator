@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/base_screen.dart';
+import '../../core/section_header.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../data/backup/backup_files.dart';
 import '../../data/backup/backup_format.dart';
@@ -222,12 +223,7 @@ class _BackupImportSourceScreenState extends State<BackupImportSourceScreen> {
                 ),
                 if (_recent.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 16),
-                  Text(
-                    l10n.backupRecentCopies,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
+                  SectionHeader(title: l10n.backupRecentCopies),
                   const SizedBox(height: 4),
                   for (final BackupFileEntry entry in _recent)
                     _recentTile(context, entry),
@@ -274,10 +270,7 @@ class _BackupImportSourceScreenState extends State<BackupImportSourceScreen> {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(8),
@@ -419,8 +412,9 @@ class _BackupImportConfirmationScreenState
         await showDialog<void>(
           context: context,
           builder: (BuildContext dialogContext) {
-            final AppLocalizations dialogL10n =
-                AppLocalizations.of(dialogContext);
+            final AppLocalizations dialogL10n = AppLocalizations.of(
+              dialogContext,
+            );
             return AlertDialog(
               title: Text(dialogL10n.backupImportFailedTitle),
               content: Text(
@@ -538,9 +532,9 @@ class _BackupImportConfirmationScreenState
           const SizedBox(height: 16),
           FilledButton(
             key: const ValueKey<String>('backup-import-to-catalog'),
-            onPressed: () => Navigator.of(
-              context,
-            ).popUntil((Route<dynamic> route) => route.isFirst),
+            onPressed: () =>
+                Navigator.of(context)
+                    .popUntil((Route<dynamic> route) => route.isFirst),
             child: Text(l10n.backupToCatalog),
           ),
         ],
@@ -600,10 +594,7 @@ class _BackupImportConfirmationScreenState
                 ),
               ],
               const SizedBox(height: 12),
-              _ComparisonTable(
-                current: current,
-                incoming: incoming,
-              ),
+              _ComparisonTable(current: current, incoming: incoming),
             ],
           ),
         ),
@@ -664,19 +655,11 @@ class _ComparisonTable extends StatelessWidget {
           children: <Widget>[
             Expanded(flex: 2, child: Text(label, style: style)),
             Expanded(
-              child: Text(
-                '$now',
-                textAlign: TextAlign.end,
-                style: style,
-              ),
+              child: Text('$now', textAlign: TextAlign.end, style: style),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                '$inFile',
-                textAlign: TextAlign.end,
-                style: style,
-              ),
+              child: Text('$inFile', textAlign: TextAlign.end, style: style),
             ),
           ],
         ),
@@ -710,21 +693,9 @@ class _ComparisonTable extends StatelessWidget {
           current.anchors.length,
           incoming.anchorCount,
         ),
-        row(
-          l10n.backupCategoryBoxes,
-          current.boxes.length,
-          incoming.boxCount,
-        ),
-        row(
-          l10n.backupCategoryItems,
-          current.items.length,
-          incoming.itemCount,
-        ),
-        row(
-          l10n.backupCategoryPhotos,
-          current.photoCount,
-          incoming.photoCount,
-        ),
+        row(l10n.backupCategoryBoxes, current.boxes.length, incoming.boxCount),
+        row(l10n.backupCategoryItems, current.items.length, incoming.itemCount),
+        row(l10n.backupCategoryPhotos, current.photoCount, incoming.photoCount),
       ],
     );
   }

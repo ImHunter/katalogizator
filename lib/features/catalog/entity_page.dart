@@ -28,6 +28,7 @@ import 'nfc_tag_section.dart';
 import 'picker_page.dart';
 import 'entity_page_scan_controller.dart';
 import 'entity_page_widgets.dart';
+import 'search_heat_signal.dart';
 
 /// Единый экран карточки существующей сущности: вещи, коробки или якоря.
 ///
@@ -57,15 +58,40 @@ class EntityPage extends StatefulWidget {
   State<EntityPage> createState() => _EntityPageState();
 }
 
-class _EntityPageState extends State<EntityPage> {
+class _EntityPageState extends State<EntityPage>
+    with SingleTickerProviderStateMixin {
   late final CatalogStore _store = context.read<CatalogStore>();
   late final ScanController _scan = context.read<ScanController>();
   late final EntityPageScanController _entityScan;
+  late final AnimationController _heatController;
+  late final Animation<double> _heatOpacity;
+  SearchHeat? _heat;
   String get _id => widget.entityId;
 
   @override
   void initState() {
     super.initState();
+    _heatController = AnimationController(
+      vsync: this,
+      duration: kSearchHeatOverlayDuration,
+    )..addStatusListener(_onHeatAnimationStatus);
+    _heatOpacity = TweenSequence<double>(<TweenSequenceItem<double>>[
+      TweenSequenceItem<double>(
+        tween: Tween<double>(
+          begin: 0,
+          end: 1,
+        ).chain(CurveTween(curve: Curves.easeOut)),
+        weight: 12,
+      ),
+      TweenSequenceItem<double>(tween: ConstantTween<double>(1), weight: 73),
+      TweenSequenceItem<double>(
+        tween: Tween<double>(
+          begin: 1,
+          end: 0,
+        ).chain(CurveTween(curve: Curves.easeIn)),
+        weight: 15,
+      ),
+    ]).animate(_heatController);
     _entityScan = EntityPageScanController(
       scan: _scan,
       entityId: _id,
@@ -74,6 +100,7 @@ class _EntityPageState extends State<EntityPage> {
           setState(() {});
         }
       },
+      onSearchHeat: _showSearchHeat,
       onQuickScanSuccess: (CatalogUndo? undo) {
         if (!mounted || undo == null) {
           return;
@@ -102,6 +129,7 @@ class _EntityPageState extends State<EntityPage> {
   @override
   void dispose() {
     _entityScan.dispose();
+    _heatController.dispose();
     final ScanMode mode = _scan.mode;
     if ((mode is SearchScanMode && mode.itemId == _id) ||
         (mode is QuickScanMode && mode.targetId == _id) ||
@@ -109,6 +137,17 @@ class _EntityPageState extends State<EntityPage> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _scan.stopMode());
     }
     super.dispose();
+  }
+
+  void _onHeatAnimationStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed && mounted) {
+      setState(() => _heat = null);
+    }
+  }
+
+  void _showSearchHeat(SearchHeat heat) {
+    setState(() => _heat = heat);
+    _heatController.forward(from: 0);
   }
 
   void _showSnack(String message) {
@@ -358,59 +397,74 @@ class _EntityPageState extends State<EntityPage> {
         }
         unawaited(_handleBackDuringSearch());
       },
-      child: BaseScreen(
-        nfcActive: true,
-        // В шапке — вид сущности; пиктограмма вида и редактируемое
-        // наименование стоят в начале самой карточки, имя не дублируется.
-        title: Text(_kindLabel(l10n, entity.kind)),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: <Widget>[
-            EntityCard(
-              entityId: entity.id,
-              photoService: widget.photoService,
-              storageMode: widget.storageMode,
-              tagStatus: entity is NfcEntity
-                  ? NfcTagSection(entityId: entity.id)
-                  : null,
-              footer: _footer(entity, store, scan, l10n),
+      child: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          BaseScreen(
+            nfcActive: true,
+            // В шапке — вид сущности; пиктограмма вида и редактируемое
+            // наименование стоят в начале самой карточки, имя не дублируется.
+            title: Text(_kindLabel(l10n, entity.kind)),
+            body: ListView(
+              padding: const EdgeInsets.all(16),
+              children: <Widget>[
+                EntityCard(
+                  entityId: entity.id,
+                  photoService: widget.photoService,
+                  storageMode: widget.storageMode,
+                  tagStatus: entity is NfcEntity
+                      ? NfcTagSection(entityId: entity.id)
+                      : null,
+                  footer: _footer(entity, store, scan, l10n),
+                ),
+                const SizedBox(height: 24),
+                if (entity.hasCatalog) ...<Widget>[
+                  FilledButton.tonalIcon(
+                    onPressed: () => _openCatalog(entity),
+                    icon: const Icon(Icons.account_tree_outlined),
+                    label: Text(l10n.entityOpenCatalog),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (entity.canBecomeBox) ...<Widget>[
+                  OutlinedButton.icon(
+                    onPressed: () => _makeBox(entity),
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    label: Text(l10n.entityToBox),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (entity.canBecomeAnchor) ...<Widget>[
+                  OutlinedButton.icon(
+                    onPressed: () => _makeAnchor(entity),
+                    icon: const Icon(Icons.anchor_outlined),
+                    label: Text(l10n.entityToAnchor),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                FilledButton.icon(
+                  onPressed: () => _delete(entity),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  ),
+                  icon: const Icon(Icons.delete_outline),
+                  label: Text(_deleteLabel(l10n, entity.kind)),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            if (entity.hasCatalog) ...<Widget>[
-              FilledButton.tonalIcon(
-                onPressed: () => _openCatalog(entity),
-                icon: const Icon(Icons.account_tree_outlined),
-                label: Text(l10n.entityOpenCatalog),
+          ),
+          if (_heat != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: FadeTransition(
+                  key: const ValueKey<String>('search-heat-fade'),
+                  opacity: _heatOpacity,
+                  child: SearchHeatOverlay(heat: _heat!),
+                ),
               ),
-              const SizedBox(height: 8),
-            ],
-            if (entity.canBecomeBox) ...<Widget>[
-              OutlinedButton.icon(
-                onPressed: () => _makeBox(entity),
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: Text(l10n.entityToBox),
-              ),
-              const SizedBox(height: 8),
-            ],
-            if (entity.canBecomeAnchor) ...<Widget>[
-              OutlinedButton.icon(
-                onPressed: () => _makeAnchor(entity),
-                icon: const Icon(Icons.anchor_outlined),
-                label: Text(l10n.entityToAnchor),
-              ),
-              const SizedBox(height: 8),
-            ],
-            FilledButton.icon(
-              onPressed: () => _delete(entity),
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
-              ),
-              icon: const Icon(Icons.delete_outline),
-              label: Text(_deleteLabel(l10n, entity.kind)),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

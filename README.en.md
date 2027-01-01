@@ -17,7 +17,7 @@ Russian version — [docs/user-guide.md](docs/user-guide.md).
 - **Catalog** — the "anchor → box → item" hierarchy, creating and editing
   entities, choosing a box or anchor.
 - **NFC** — binding tags to anchors and boxes, "hot — cold — bingo" search
-  with haptic feedback, a map of neighbors.
+  with haptic feedback and a pop-up heat indicator, a map of neighbors.
 - **Photos** — camera or gallery, WebP compression, storage in the database or as
   separate files.
 - **Tags** — types and values, assignment to items, filtering.

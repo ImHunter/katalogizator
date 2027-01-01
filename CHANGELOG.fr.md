@@ -2,8 +2,21 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- En mode recherche, un indicateur de chaleur (trois barres de niveau de signal)
+  s'affiche pendant 1,5 seconde au-dessus de l'écran.
+
 ### Modifié
 
+- L'apparence du catalogue correspond désormais au style du reste de
+  l'application : les ancres ressemblent aux titres de section, le fond coloré a
+  disparu et les pictogrammes des objets n'ont plus de cadre.
+- Le délai de suppression des répétitions d'une même étiquette est ramené à
+  1 seconde.
+- La vibration de recherche distingue désormais les niveaux : « Froid » et
+  « Raté » — une impulsion courte, « Tiède » et « Chaud » — deux courtes,
+  « Bingo » — une longue ; un scan répété ne coupe plus le signal principal.
 - La barre supérieure de la carte d’entité affiche de nouveau le type de
   l’entité (« Objet », « Boîte », « Ancre ») ; l’icône du type reste au début du
   nom modifiable, le nom n’est pas dupliqué.

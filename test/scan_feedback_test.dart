@@ -16,14 +16,28 @@ class _FakeDriver implements HapticDriver {
 
 void main() {
   group('рисунки сигналов', () {
-    test('одиночные длительности', () {
+    test('холодно, тепло/горячо и бинго различаются рисунком', () {
       expect(ScanSignal.tick.waveform.timings, <int>[0, 30]);
-      expect(ScanSignal.warm.waveform.timings, <int>[0, 80]);
-      expect(ScanSignal.hot.waveform.timings, <int>[0, 160]);
+      expect(ScanSignal.warm.waveform.timings, <int>[
+        0,
+        80,
+        kScanPulseGapMs,
+        80,
+      ]);
+      expect(ScanSignal.hot.waveform.timings, ScanSignal.warm.waveform.timings);
+      expect(ScanSignal.bingo.waveform.timings, <int>[0, kScanBingoDurationMs]);
       expect(ScanSignal.tick.waveform.amplitudes, <int>[
         0,
         kScanDefaultAmplitude,
       ]);
+    });
+
+    test('длительность рисунка учитывает паузы', () {
+      expect(ScanSignal.tick.waveform.durationMs, 30);
+      expect(ScanSignal.warm.waveform.durationMs, 270);
+      expect(ScanSignal.hot.waveform.durationMs, 270);
+      expect(ScanSignal.bingo.waveform.durationMs, kScanBingoDurationMs);
+      expect(ScanSignal.success.waveform.durationMs, 270);
     });
 
     test('успех — два равных импульса', () {
@@ -77,11 +91,11 @@ void main() {
 
     test('поиск', () {
       final Map<SearchHeat, ScanSignal> expected = <SearchHeat, ScanSignal>{
-        SearchHeat.bingo: ScanSignal.success,
+        SearchHeat.bingo: ScanSignal.bingo,
         SearchHeat.hot: ScanSignal.hot,
         SearchHeat.warm: ScanSignal.warm,
         SearchHeat.cold: ScanSignal.tick,
-        SearchHeat.miss: ScanSignal.error,
+        SearchHeat.miss: ScanSignal.tick,
       };
       for (final MapEntry<SearchHeat, ScanSignal> pair in expected.entries) {
         final SearchScanOutcome outcome = SearchScanOutcome(
@@ -160,5 +174,26 @@ void main() {
     await feedback.play(ScanSignal.success);
     expect(driver.waveforms, hasLength(1));
     expect(driver.waveforms.single.timings, <int>[0, 80, 110, 80]);
+  });
+
+  test('повтор не прерывает основной сигнал', () async {
+    final _FakeDriver driver = _FakeDriver();
+    DateTime now = DateTime(2026, 12, 18, 15);
+    final ScanFeedback feedback = ScanFeedback(
+      driver: driver,
+      isEnabled: () => true,
+      now: () => now,
+    );
+
+    await feedback.play(ScanSignal.hot);
+    now = now.add(const Duration(milliseconds: 50));
+    await feedback.play(ScanSignal.repeat);
+    expect(driver.waveforms, hasLength(1));
+    expect(driver.waveforms.single.timings, <int>[0, 80, 110, 80]);
+
+    now = now.add(const Duration(milliseconds: 250));
+    await feedback.play(ScanSignal.repeat);
+    expect(driver.waveforms, hasLength(2));
+    expect(driver.waveforms.last.timings, <int>[0, 30]);
   });
 }

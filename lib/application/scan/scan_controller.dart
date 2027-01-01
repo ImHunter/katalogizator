@@ -19,7 +19,7 @@ import 'scan_outcome.dart';
 /// Обработка всех NFC-сканов приложения.
 ///
 /// Держит текущий режим (FR-150), гасит повтор одной и той же метки за
-/// 2 секунды (FR-151) и отдаёт результат скана экрану через [outcomes].
+/// 1 секунду (FR-151) и отдаёт результат скана экрану через [outcomes].
 /// Логика конкретных режимов вынесена в [ScanModeHandler]-стратегии.
 class ScanController extends ChangeNotifier {
   ScanController({
@@ -36,7 +36,7 @@ class ScanController extends ChangeNotifier {
   }
 
   /// Окно подавления повтора той же метки (FR-151).
-  static const Duration repeatWindow = Duration(seconds: 2);
+  static const Duration repeatWindow = Duration(seconds: 1);
 
   final NfcScanner scanner;
   final CatalogStore store;

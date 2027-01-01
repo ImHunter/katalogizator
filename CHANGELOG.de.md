@@ -6,8 +6,20 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Im Suchmodus erscheint für 1,5 Sekunden ein Wärmeindikator (drei Signalbalken)
+  über dem Bildschirm.
+
 ### Geändert
 
+- Die Katalogdarstellung entspricht jetzt dem übrigen App-Stil: Anker sehen wie
+  Abschnittsüberschriften aus, die farbige Hinterlegung ist entfernt und die
+  Gegenstands-Piktogramme haben keinen Rahmen mehr.
+- Das Wiederholungsfenster für dasselbe Tag wurde auf 1 Sekunde verkürzt.
+- Die Suchvibration unterscheidet jetzt die Stufen: „Kalt“ und „Daneben“ — ein
+  kurzer Impuls, „Warm“ und „Heiß“ — zwei kurze, „Bingo“ — ein langer; ein
+  wiederholter Scan unterbricht das Hauptsignal nicht mehr.
 - In der oberen Leiste der Entitätskarte wird wieder die Art der Entität
   angezeigt („Gegenstand“, „Box“, „Anker“); das Typ-Symbol bleibt am Anfang des
   editierbaren Namens, der Name wird nicht doppelt angezeigt.

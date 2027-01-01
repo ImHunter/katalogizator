@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_languages.dart';
 import '../../core/base_screen.dart';
+import '../../core/section_header.dart';
 import '../../l10n/app_localizations.dart';
 
 /// История изменений, встроенная в приложение.
@@ -147,12 +148,7 @@ class _ReleaseNotes extends StatelessWidget {
           children.add(
             Padding(
               padding: const EdgeInsets.only(top: 12, bottom: 6),
-              child: Text(
-                line.substring(4).trim(),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
+              child: SectionHeader(title: line.substring(4).trim()),
             ),
           );
         }

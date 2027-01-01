@@ -2,8 +2,21 @@
 
 ## [Unreleased]
 
+### Añadido
+
+- En el modo de búsqueda, un indicador de calor (tres barras de nivel de señal)
+  aparece sobre la pantalla durante 1,5 segundos.
+
 ### Cambiado
 
+- El aspecto del catálogo ahora coincide con el resto de la aplicación: las
+  anclas parecen encabezados de sección, se ha quitado el fondo de color y los
+  pictogramas de los objetos ya no tienen marco.
+- El intervalo de supresión de repeticiones de la misma etiqueta se reduce a
+  1 segundo.
+- La vibración de la búsqueda ahora distingue los niveles: «Frío» y «Fallo» —
+  un pulso corto, «Tibio» y «Caliente» — dos cortos, «Bingo» — uno largo; un
+  escaneo repetido ya no interrumpe la señal principal.
 - La barra superior de la tarjeta de entidad vuelve a mostrar el tipo («Objeto»,
   «Caja», «Ancla»); el icono del tipo permanece al principio del nombre editable
   y el nombre no se duplica.

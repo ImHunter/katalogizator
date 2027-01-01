@@ -6,8 +6,19 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Added
+
+- During search, a heat indicator with three signal bars appears over the screen
+  for 1.5 seconds.
+
 ### Changed
 
+- Catalog styling now matches the rest of the app: anchors look like section
+  headers, the colored background is gone, and item pictograms have no frame.
+- The repeat suppression window for the same tag is reduced to 1 second.
+- Search vibration now tells the levels apart: "Cold" and "Miss" each get one
+  short pulse, "Warm" and "Hot" get two short pulses, and "Bingo" gets one long
+  pulse; a repeated scan no longer cuts off the main signal.
 - The top bar of an entity card shows the entity kind again ("Item", "Box",
   "Anchor"); the kind icon remains at the start of the editable name, and the
   name is not duplicated.

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/section_header.dart';
 import '../../core/undo_snack_bar.dart';
 import '../../data/catalog_store.dart';
 import '../../data/catalog_tree.dart';
@@ -50,41 +51,49 @@ class CatalogTreeView extends StatelessWidget {
     required String title,
     String? subtitle,
   }) {
-    final TextStyle? subtitleStyle = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final ThemeData theme = Theme.of(context);
+    final Widget header;
+    if (entity.kind == EntityKind.anchor) {
+      header = SectionHeader(
+        icon: Icons.anchor_outlined,
+        title: title,
+        subtitle: subtitle,
+      );
+    } else {
+      header = Row(
+        children: <Widget>[
+          EntityKindIcon(
+            entity.kind,
+            size: 24,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(title, style: theme.textTheme.titleMedium),
+                if (subtitle != null)
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     return GestureDetector(
       key: ValueKey<String>('entity-header-${entity.id}'),
       behavior: HitTestBehavior.opaque,
       onLongPress: () => _entityMenu(context, entity),
-      child: SizedBox(
-        width: double.infinity,
-        child: Row(
-          children: <Widget>[
-            EntityKindIcon(
-              entity.kind,
-              size: 20,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(title),
-                  if (subtitle != null)
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: subtitleStyle,
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
+      child: SizedBox(width: double.infinity, child: header),
     );
   }
 
@@ -92,7 +101,10 @@ class CatalogTreeView extends StatelessWidget {
   Widget _boxTitle(BuildContext context, BoxNode box, AppLocalizations l10n) {
     final Box? boxEntity = box.box;
     if (boxEntity == null) {
-      return Text(l10n.catalogWithoutBox);
+      return Text(
+        l10n.catalogWithoutBox,
+        style: Theme.of(context).textTheme.titleMedium,
+      );
     }
     return _entityHeader(
       context,
@@ -207,7 +219,7 @@ class CatalogTreeView extends StatelessWidget {
         final AnchorNode anchor = tree.anchors[index];
         final Anchor? anchorEntity = anchor.anchor;
         final Widget title = anchorEntity == null
-            ? Text(l10n.catalogWithoutAnchor)
+            ? SectionHeader(title: l10n.catalogWithoutAnchor)
             : _entityHeader(
                 context,
                 entity: anchorEntity,
@@ -240,6 +252,8 @@ class CatalogTreeView extends StatelessWidget {
                   key: PageStorageKey<String>('box-${box.box?.id ?? 'none'}'),
                   initiallyExpanded: true,
                   tilePadding: const EdgeInsets.symmetric(horizontal: 32),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
                   title: _boxTitle(context, box, l10n),
                   children: <Widget>[
                     for (final Item item in box.items)
@@ -276,15 +290,21 @@ class _ItemTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<Tag> tags = store.tagsOfItem(item.id);
+    final ThemeData theme = Theme.of(context);
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 56, right: 16),
       leading: ItemPictogram(item: item),
       minLeadingWidth: 24,
       horizontalTitleGap: 8,
-      title: Text(item.name),
+      title: Text(item.name, style: theme.textTheme.bodyLarge),
       subtitle: tags.isEmpty
           ? null
-          : Text(tags.map((Tag tag) => tag.name).join(' · ')),
+          : Text(
+              tags.map((Tag tag) => tag.name).join(' · '),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
       onTap: onTap == null ? null : () => onTap!(item),
       onLongPress: onLongPress,
     );

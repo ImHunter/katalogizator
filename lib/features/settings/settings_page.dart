@@ -5,6 +5,7 @@ import '../../core/app_languages.dart';
 import '../../core/app_settings.dart';
 import '../../core/base_screen.dart';
 import '../../core/legal.dart';
+import '../../core/section_header.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../core/storage/app_storage.dart';
 import '../../data/backup/backup_files.dart';
@@ -634,21 +635,9 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Row(
-        children: <Widget>[
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
-          ),
-        ],
-      ),
+      child: SectionHeader(icon: icon, title: title),
     );
   }
 }

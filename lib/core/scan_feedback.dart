@@ -4,13 +4,16 @@ import 'package:flutter/services.dart';
 import '../application/scan/scan_outcome.dart';
 
 /// Смысловой тактильный сигнал, не зависящий от конкретного режима.
-enum ScanSignal { tick, warm, hot, success, error, activation, repeat }
+enum ScanSignal { tick, warm, hot, bingo, success, error, activation, repeat }
 
 /// Пауза между импульсами в составных сигналах.
 const int kScanPulseGapMs = 110;
 
 /// Амплитуда по умолчанию: система выбирает её сама.
 const int kScanDefaultAmplitude = -1;
+
+/// «Бинго» — один длинный импульс.
+const int kScanBingoDurationMs = 300;
 
 /// Короткое подтверждение повтора — 60% от максимума.
 const int kScanRepeatAmplitude = 153;
@@ -41,6 +44,10 @@ class HapticWaveform {
   /// Амплитуды для каждого интервала: 0 — выключено, `-1` — по умолчанию.
   final List<int> amplitudes;
 
+  /// Полная длительность рисунка в миллисекундах.
+  int get durationMs =>
+      timings.fold<int>(0, (int sum, int value) => sum + value);
+
   /// Собирает рисунок из смысловых импульсов.
   factory HapticWaveform.fromPulses(List<HapticPulse> pulses) {
     final List<int> timings = <int>[0];
@@ -64,8 +71,9 @@ extension ScanSignalWaveform on ScanSignal {
   HapticWaveform get waveform {
     return switch (this) {
       ScanSignal.tick => _single(30),
-      ScanSignal.warm => _single(80),
-      ScanSignal.hot => _single(160),
+      ScanSignal.warm => _double(80, 80),
+      ScanSignal.hot => _double(80, 80),
+      ScanSignal.bingo => _single(kScanBingoDurationMs),
       ScanSignal.success => _double(80, 80),
       ScanSignal.error => HapticWaveform.fromPulses(const <HapticPulse>[
         HapticPulse(160, gapAfterMs: kScanPulseGapMs),
@@ -122,21 +130,42 @@ class PlatformHapticDriver implements HapticDriver {
 
 /// Общий воспроизводитель тактильных сигналов сканирования.
 class ScanFeedback {
-  ScanFeedback({HapticDriver? driver, bool Function()? isEnabled})
-    : _driver = driver ?? const PlatformHapticDriver(),
-      _isEnabled = isEnabled ?? _alwaysEnabled;
+  ScanFeedback({
+    HapticDriver? driver,
+    bool Function()? isEnabled,
+    DateTime Function()? now,
+  }) : _driver = driver ?? const PlatformHapticDriver(),
+       _isEnabled = isEnabled ?? _alwaysEnabled,
+       _now = now ?? DateTime.now;
 
   final HapticDriver _driver;
   final bool Function() _isEnabled;
+  final DateTime Function() _now;
+  DateTime? _primaryUntil;
 
   static bool _alwaysEnabled() => true;
 
   /// Воспроизводит сигнал, если отклик включён в настройках.
+  ///
+  /// Короткий «повтор» не прерывает основной сигнал: если он пришёл, пока
+  /// ещё звучит «Тепло», «Горячо» или «Бинго», его пропускаем. Иначе
+  /// повторный тик обрезал бы вердикт, и уровни ощущались бы одинаково.
   Future<void> play(ScanSignal signal) async {
     if (!_isEnabled()) {
       return;
     }
-    await _driver.play(signal.waveform);
+    final DateTime now = _now();
+    final DateTime? primaryUntil = _primaryUntil;
+    if (signal == ScanSignal.repeat &&
+        primaryUntil != null &&
+        now.isBefore(primaryUntil)) {
+      return;
+    }
+    final HapticWaveform waveform = signal.waveform;
+    if (signal != ScanSignal.repeat) {
+      _primaryUntil = now.add(Duration(milliseconds: waveform.durationMs));
+    }
+    await _driver.play(waveform);
   }
 }
 
@@ -146,11 +175,11 @@ ScanSignal signalForOutcome(ScanOutcome outcome) {
     OpenContentsOutcome() || NewTagOutcome() => ScanSignal.tick,
     RepeatScanOutcome() => ScanSignal.repeat,
     SearchScanOutcome(:final heat) => switch (heat) {
-      SearchHeat.bingo => ScanSignal.success,
+      SearchHeat.bingo => ScanSignal.bingo,
       SearchHeat.hot => ScanSignal.hot,
       SearchHeat.warm => ScanSignal.warm,
       SearchHeat.cold => ScanSignal.tick,
-      SearchHeat.miss => ScanSignal.error,
+      SearchHeat.miss => ScanSignal.tick,
     },
     NeighborsScanOutcome(:final kind) => switch (kind) {
       NeighborEventKind.confirmed ||

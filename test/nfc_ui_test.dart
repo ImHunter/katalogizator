@@ -206,6 +206,55 @@ void main() {
     expect(env.scan.mode, isA<SearchScanMode>());
   });
 
+  testWidgets('поиск показывает вердикт поверх экрана на 1,5 секунды', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-find-button')));
+    await tester.pumpAndSettle();
+
+    final Finder overlay = find.byKey(
+      const ValueKey<String>('search-heat-overlay'),
+    );
+    env.scanner.scan('B-2');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(overlay, findsOneWidget);
+    expect(
+      find.descendant(of: overlay, matching: find.text('Hot')),
+      findsOneWidget,
+    );
+    final FadeTransition fade = tester.widget<FadeTransition>(
+      find.byKey(const ValueKey<String>('search-heat-fade')),
+    );
+    expect(fade.opacity.value, greaterThan(0.5));
+
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pump();
+    expect(overlay, findsNothing);
+
+    env.scanner.scan('B-1');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(env.scan.mode, isA<NormalScanMode>());
+    expect(overlay, findsOneWidget);
+    expect(
+      find.descendant(of: overlay, matching: find.text('Bingo')),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(milliseconds: 1600));
+    await tester.pump();
+    expect(overlay, findsNothing);
+  });
+
   testWidgets('быстрый выбор коробки ждёт коробку и принимает любую', (
     WidgetTester tester,
   ) async {
@@ -530,9 +579,7 @@ void main() {
     );
     expect(find.text('Add neighbor'), findsNothing);
 
-    await tester.tap(
-      find.byKey(const ValueKey<String>('neighbors-add-fab')),
-    );
+    await tester.tap(find.byKey(const ValueKey<String>('neighbors-add-fab')));
     await tester.pumpAndSettle();
     expect(find.text('Choose neighbor'), findsOneWidget);
     expect(find.text('Choose anchor'), findsNothing);
@@ -611,9 +658,7 @@ void main() {
       _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey<String>('neighbors-add-fab')),
-    );
+    await tester.tap(find.byKey(const ValueKey<String>('neighbors-add-fab')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('picker-add-anchor')));
     await tester.pumpAndSettle();
@@ -660,9 +705,7 @@ void main() {
       _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey<String>('neighbors-add-fab')),
-    );
+    await tester.tap(find.byKey(const ValueKey<String>('neighbors-add-fab')));
     await tester.pumpAndSettle();
 
     final Text context = tester.widget<Text>(
@@ -747,48 +790,49 @@ void main() {
     expect(find.text('Winter'), findsNWidgets(2));
   });
 
-  testWidgets('скан на экране содержимого заменяет содержимое без нового экрана', (
-    WidgetTester tester,
-  ) async {
-    final _Env env = _Env();
-    addTearDown(env.dispose);
-    env.store.addItem(name: 'Sandals', boxId: env.boxOther.id);
+  testWidgets(
+    'скан на экране содержимого заменяет содержимое без нового экрана',
+    (WidgetTester tester) async {
+      final _Env env = _Env();
+      addTearDown(env.dispose);
+      env.store.addItem(name: 'Sandals', boxId: env.boxOther.id);
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
-          ChangeNotifierProvider<CatalogStore>.value(value: env.store),
-          ChangeNotifierProvider<ScanController>.value(value: env.scan),
-          Provider<AppStorage>.value(
-            value: AppStorage(root: Directory.systemTemp.path, onSd: false),
-          ),
-        ],
-        child: const KatalogizatorApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
+            ChangeNotifierProvider<CatalogStore>.value(value: env.store),
+            ChangeNotifierProvider<ScanController>.value(value: env.scan),
+            Provider<AppStorage>.value(
+              value: AppStorage(root: Directory.systemTemp.path, onSd: false),
+            ),
+          ],
+          child: const KatalogizatorApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    env.scanner.scan('B-1');
-    await tester.pump();
-    await tester.pumpAndSettle();
-    expect(find.text('Sneakers'), findsOneWidget);
+      env.scanner.scan('B-1');
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Sneakers'), findsOneWidget);
 
-    env.scanner.scan('B-2');
-    await tester.pump();
-    await tester.pumpAndSettle();
-    expect(find.text('Sandals'), findsOneWidget);
-    expect(find.text('Sneakers'), findsNothing);
-    expect(find.text('Box · 1 item'), findsOneWidget);
-    expect(
-      find.byType(EntityContentsPage, skipOffstage: false),
-      findsOneWidget,
-    );
+      env.scanner.scan('B-2');
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Sandals'), findsOneWidget);
+      expect(find.text('Sneakers'), findsNothing);
+      expect(find.text('Box · 1 item'), findsOneWidget);
+      expect(
+        find.byType(EntityContentsPage, skipOffstage: false),
+        findsOneWidget,
+      );
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byType(EntityContentsPage), findsNothing);
-  });
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.byType(EntityContentsPage), findsNothing);
+    },
+  );
 
   testWidgets('скан той же метки на экране содержимого ничего не меняет', (
     WidgetTester tester,
