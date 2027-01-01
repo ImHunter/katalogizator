@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.0+10] - 2027-01-01
+
 ### Añadido
 
 - En el modo de búsqueda, un indicador de calor (tres barras de nivel de señal)

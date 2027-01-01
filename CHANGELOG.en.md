@@ -6,6 +6,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+## [1.7.0+10] - 2027-01-01
+
 ### Added
 
 - During search, a heat indicator with three signal bars appears over the screen

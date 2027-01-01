@@ -6,6 +6,8 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+## [1.7.0+10] - 2027-01-01
+
 ### Hinzugefügt
 
 - Im Suchmodus erscheint für 1,5 Sekunden ein Wärmeindikator (drei Signalbalken)
