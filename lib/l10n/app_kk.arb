@@ -166,8 +166,6 @@
     "nfcTagPickerEmpty":  "Сақталған тегтер жоқ — жаңасын сканерлеу арқылы орнатыңыз.",
     "neighborsStart":  "Көршілерді анықтауды бастау",
     "neighborsFinish":  "Көршілерді анықтауды аяқтау",
-    "neighborsStopTitle":  "Көршілерді анықтауды тоқтату керек пе?",
-    "neighborsStopConfirm":  "Тоқтату",
     "neighborsAdd":  "Көрші қосу",
     "neighborsCreateAnchor":  "Анкер құрып, көрші ретінде қосу",
     "neighborsToggleStatus":  "Белгіні өзгерту",

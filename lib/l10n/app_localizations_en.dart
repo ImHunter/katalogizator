@@ -548,12 +548,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get neighborsFinish => 'Finish defining neighbors';
 
   @override
-  String get neighborsStopTitle => 'Stop defining neighbors?';
-
-  @override
-  String get neighborsStopConfirm => 'Stop';
-
-  @override
   String get neighborsAdd => 'Add neighbor';
 
   @override

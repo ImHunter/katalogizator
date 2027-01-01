@@ -166,8 +166,6 @@
     "nfcTagPickerEmpty": "Keine gespeicherten Tags. Ein neues Tag durch Scannen zuweisen.",
     "neighborsStart": "Nachbarn festlegen",
     "neighborsFinish": "Nachbarn festlegen beenden",
-    "neighborsStopTitle": "Nachbarn festlegen beenden?",
-    "neighborsStopConfirm": "Beenden",
     "neighborsAdd": "Nachbarn hinzufügen",
     "neighborsCreateAnchor": "Anker erstellen und als Nachbarn hinzufügen",
     "neighborsToggleStatus": "Markierung ändern",

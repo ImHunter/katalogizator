@@ -396,8 +396,6 @@
                            },
     "neighborsStart":  "Start defining neighbors",
     "neighborsFinish":  "Finish defining neighbors",
-    "neighborsStopTitle":  "Stop defining neighbors?",
-    "neighborsStopConfirm":  "Stop",
     "neighborsAdd":  "Add neighbor",
     "@neighborsAdd":  {
                           "description":  "Button on the neighbors screen that opens the anchor picker to add a neighbor without scanning"

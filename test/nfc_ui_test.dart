@@ -524,9 +524,14 @@ void main() {
       find.byKey(ValueKey<String>('neighbor-status-${untagged.id}')),
       findsNothing,
     );
+    expect(
+      find.byKey(const ValueKey<String>('neighbors-add-fab')),
+      findsOneWidget,
+    );
+    expect(find.text('Add neighbor'), findsNothing);
 
     await tester.tap(
-      find.byKey(const ValueKey<String>('neighbors-add-button')),
+      find.byKey(const ValueKey<String>('neighbors-add-fab')),
     );
     await tester.pumpAndSettle();
     expect(find.text('Choose neighbor'), findsOneWidget);
@@ -607,7 +612,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const ValueKey<String>('neighbors-add-button')),
+      find.byKey(const ValueKey<String>('neighbors-add-fab')),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('picker-add-anchor')));
@@ -656,7 +661,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(
-      find.byKey(const ValueKey<String>('neighbors-add-button')),
+      find.byKey(const ValueKey<String>('neighbors-add-fab')),
     );
     await tester.pumpAndSettle();
 
@@ -683,7 +688,7 @@ void main() {
   });
 
   testWidgets(
-    'уход с экрана соседей во время определения спрашивает подтверждение',
+    'уход с экрана соседей во время определения выключает режим без вопросов',
     (WidgetTester tester) async {
       final _Env env = _Env();
       addTearDown(env.dispose);
@@ -701,18 +706,12 @@ void main() {
         find.byKey(const ValueKey<String>('neighbors-start-button')),
       );
       await tester.pumpAndSettle();
-
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('Stop defining neighbors?'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
       expect(env.scan.mode, isA<NeighborsScanMode>());
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
-      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
       expect(find.byType(NeighborsPage), findsNothing);
       expect(env.scan.mode, isA<NormalScanMode>());
     },

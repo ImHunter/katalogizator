@@ -166,8 +166,6 @@
     "nfcTagPickerEmpty":  "Aucune étiquette enregistrée. Scannez une nouvelle étiquette pour la définir.",
     "neighborsStart":  "Commencer la définition des voisins",
     "neighborsFinish":  "Terminer la définition des voisins",
-    "neighborsStopTitle":  "Arrêter la définition des voisins ?",
-    "neighborsStopConfirm":  "Arrêter",
     "neighborsAdd":  "Ajouter un voisin",
     "neighborsCreateAnchor":  "Créer une ancre et l'ajouter comme voisin",
     "neighborsToggleStatus":  "Changer l'état",

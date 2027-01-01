@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Cambiado
+
+- La barra superior de la tarjeta de entidad vuelve a mostrar el tipo («Objeto»,
+  «Caja», «Ancla»); el icono del tipo permanece al principio del nombre editable
+  y el nombre no se duplica.
+- En la pantalla «Vecinos», un vecino se añade ahora con el botón flotante «+»
+  en la esquina inferior derecha; el botón independiente «Añadir vecino» ya no
+  está.
+- Salir de la pantalla «Vecinos» durante la definición de vecinos ahora apaga el
+  modo y cierra la pantalla de inmediato, sin preguntar; los cambios ya están
+  guardados.
+
 ## [1.6.0+9] - 2027-01-01
 
 ### Añadido

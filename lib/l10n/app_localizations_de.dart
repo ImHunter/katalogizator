@@ -559,12 +559,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get neighborsFinish => 'Nachbarn festlegen beenden';
 
   @override
-  String get neighborsStopTitle => 'Nachbarn festlegen beenden?';
-
-  @override
-  String get neighborsStopConfirm => 'Beenden';
-
-  @override
   String get neighborsAdd => 'Nachbarn hinzufügen';
 
   @override

@@ -166,8 +166,6 @@
   "nfcTagPickerEmpty": "Захаваных метак няма — усталюйце новую сканаваннем.",
   "neighborsStart": "Пачаць вызначэнне суседзяў",
   "neighborsFinish": "Завяршыць вызначэнне суседзяў",
-  "neighborsStopTitle": "Спыніць вызначэнне суседзяў?",
-  "neighborsStopConfirm": "Спыніць",
   "neighborsAdd": "Дадаць суседа",
   "neighborsCreateAnchor": "Стварыць якар і дадаць як суседа",
   "neighborsToggleStatus": "Змяніць адзнаку",

@@ -360,9 +360,9 @@ class _EntityPageState extends State<EntityPage> {
       },
       child: BaseScreen(
         nfcActive: true,
-        // У карточки нет заголовка в шапке: пиктограмма вида и редактируемое
+        // В шапке — вид сущности; пиктограмма вида и редактируемое
         // наименование стоят в начале самой карточки, имя не дублируется.
-        title: const SizedBox.shrink(),
+        title: Text(_kindLabel(l10n, entity.kind)),
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: <Widget>[
@@ -413,6 +413,15 @@ class _EntityPageState extends State<EntityPage> {
         ),
       ),
     );
+  }
+
+  /// Подпись вида сущности для заголовка карточки.
+  static String _kindLabel(AppLocalizations l10n, EntityKind kind) {
+    return switch (kind) {
+      EntityKind.item => l10n.entityKindItem,
+      EntityKind.box => l10n.entityKindBox,
+      EntityKind.anchor => l10n.entityKindAnchor,
+    };
   }
 
   /// Подпись кнопки удаления: уточняет, что именно удаляется.

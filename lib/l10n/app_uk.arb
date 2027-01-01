@@ -166,8 +166,6 @@
     "nfcTagPickerEmpty": "Збережених міток немає — встановіть нову скануванням.",
     "neighborsStart": "Почати визначення сусідів",
     "neighborsFinish": "Завершити визначення сусідів",
-    "neighborsStopTitle": "Зупинити визначення сусідів?",
-    "neighborsStopConfirm": "Зупинити",
     "neighborsAdd": "Додати сусіда",
     "neighborsCreateAnchor": "Створити якір і додати сусідом",
     "neighborsToggleStatus": "Змінити позначку",

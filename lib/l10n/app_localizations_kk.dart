@@ -552,12 +552,6 @@ class AppLocalizationsKk extends AppLocalizations {
   String get neighborsFinish => 'Көршілерді анықтауды аяқтау';
 
   @override
-  String get neighborsStopTitle => 'Көршілерді анықтауды тоқтату керек пе?';
-
-  @override
-  String get neighborsStopConfirm => 'Тоқтату';
-
-  @override
   String get neighborsAdd => 'Көрші қосу';
 
   @override

@@ -166,8 +166,6 @@
     "nfcTagPickerEmpty": "No hay etiquetas guardadas. Asignar una nueva escaneándola.",
     "neighborsStart": "Empezar a definir vecinos",
     "neighborsFinish": "Terminar de definir vecinos",
-    "neighborsStopTitle": "¿Dejar de definir vecinos?",
-    "neighborsStopConfirm": "Detener",
     "neighborsAdd": "Añadir vecino",
     "neighborsCreateAnchor": "Crear un ancla y añadirla como vecina",
     "neighborsToggleStatus": "Cambiar marca",

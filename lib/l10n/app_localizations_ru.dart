@@ -553,12 +553,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get neighborsFinish => 'Завершить определение соседей';
 
   @override
-  String get neighborsStopTitle => 'Прекратить определение соседей?';
-
-  @override
-  String get neighborsStopConfirm => 'Прекратить';
-
-  @override
   String get neighborsAdd => 'Добавить соседа';
 
   @override

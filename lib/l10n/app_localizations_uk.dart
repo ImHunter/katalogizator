@@ -554,12 +554,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get neighborsFinish => 'Завершити визначення сусідів';
 
   @override
-  String get neighborsStopTitle => 'Зупинити визначення сусідів?';
-
-  @override
-  String get neighborsStopConfirm => 'Зупинити';
-
-  @override
   String get neighborsAdd => 'Додати сусіда';
 
   @override

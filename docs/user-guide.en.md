@@ -105,9 +105,9 @@ with a name field: enter a name and press **"Save"** — the item is created and
 card opens. If you press "+" inside an anchor's or box's catalog, the item is bound
 to it immediately. Cancel creates nothing.
 
-The first row of a card is the kind icon followed by the name, which you can
-edit by tapping it. The card has no title in the top bar, so the name is not
-repeated. A long name wraps onto several lines.
+The top bar of a card shows the entity kind: "Item", "Box" or "Anchor". The first
+row of the card is the kind icon followed by the name, which you can edit by
+tapping it; the name is shown once. A long name wraps onto several lines.
 
 An item's card has two rows — **"Box"** and **"Anchor"**. Each has two buttons: an NFC
 icon (quick selection by scan) and a magnifying glass (choose from a list). If the row is
@@ -227,11 +227,12 @@ confirmed by a scan or manually, "+" — added in this session. Tap a symbol to 
 Tapping a neighbor opens nothing; a neighbor can be deleted with the trash can — the
 game asks for confirmation.
 
-A neighbor can also be added without scanning: press **"Add neighbor"** — an anchor
-picker with search opens, with the title **"Choose neighbor"** and a fixed line
-**"Neighbor for anchor "X""** naming the current anchor. The current anchor and
-already selected neighbors are not
-shown in the list; the **"+"** button creates a new anchor without an NFC tag. The
+A neighbor can also be added without scanning: press the floating **"+"** button in
+the bottom right corner — an anchor picker with search opens, with the title
+**"Choose neighbor"** and a fixed line **"Neighbor for anchor "X""** naming the
+current anchor. The current anchor and already selected neighbors are not shown in
+the list; inside the picker, the **"+"** button creates a new anchor without an NFC
+tag. The
 chosen anchor immediately becomes a neighbor in both directions and gets "+", but it
 does not appear in the scan log. This way anchors without tags can become neighbors
 too.
@@ -257,9 +258,9 @@ an error vibration. A repeated tag adds a "repeat" row to the log.
 The log appears only after pressing "Start"; new rows go on top. The green button
 turns the mode off, but the log and statuses remain on the screen. A new start clears
 the log and brings back the questions; entering the screen again also starts with
-"?", and manual marks are reset. Leaving with "Back" during the mode asks "Stop
-defining neighbors?" — "Cancel" leaves everything as it is, "Stop" closes the screen;
-the added neighbors are already saved.
+"?", and manual marks are reset. Leaving with "Back" during the mode turns it off and
+closes the screen right away, with no questions; the added neighbors are already
+saved.
 
 A box without an anchor in this mode appears in the log as "no anchor" — that is
 expected.

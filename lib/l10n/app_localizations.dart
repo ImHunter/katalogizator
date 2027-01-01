@@ -1103,18 +1103,6 @@ abstract class AppLocalizations {
   /// **'Finish defining neighbors'**
   String get neighborsFinish;
 
-  /// No description provided for @neighborsStopTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop defining neighbors?'**
-  String get neighborsStopTitle;
-
-  /// No description provided for @neighborsStopConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop'**
-  String get neighborsStopConfirm;
-
   /// Button on the neighbors screen that opens the anchor picker to add a neighbor without scanning
   ///
   /// In en, this message translates to:

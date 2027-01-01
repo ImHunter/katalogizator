@@ -178,27 +178,6 @@ class _NeighborsPageState extends State<NeighborsPage> {
     });
   }
 
-  Future<void> _handleBack() async {
-    if (!mounted) {
-      return;
-    }
-    _scan.pause();
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool confirmed = await _confirmDialog(
-      title: l10n.neighborsStopTitle,
-      confirm: l10n.neighborsStopConfirm,
-    );
-    if (!mounted) {
-      return;
-    }
-    if (confirmed) {
-      _scan.stopMode();
-      Navigator.of(context).pop();
-    } else {
-      _scan.resume();
-    }
-  }
-
   Future<bool> _confirmDialog({
     required String title,
     String? message,
@@ -313,107 +292,97 @@ class _NeighborsPageState extends State<NeighborsPage> {
     final bool active =
         mode is NeighborsScanMode && mode.anchorId == widget.anchorId;
 
-    return PopScope(
-      canPop: !active,
-      onPopInvokedWithResult: (bool didPop, Object? result) {
-        if (didPop) {
-          return;
-        }
-        unawaited(_handleBack());
-      },
-      child: BaseScreen(
-        nfcActive: active,
-        title: Text(l10n.entityNeighbors),
-        body: Column(
-          children: <Widget>[
-            Expanded(
-              child: neighbors.isEmpty
-                  ? Center(child: Text(l10n.neighborsEmpty))
-                  : ListView.builder(
-                      itemCount: neighbors.length,
-                      itemBuilder: (BuildContext context, int index) {
-                        final Anchor neighbor = neighbors[index];
-                        final IconData status = _added.contains(neighbor.id)
-                            ? Icons.add
-                            : _confirmed.contains(neighbor.id)
-                            ? Icons.check
-                            : Icons.help_outline;
-                        return ListTile(
-                          leading: const Icon(Icons.hub_outlined),
-                          title: Text(neighbor.name),
-                          subtitle: neighbor.nfcUid == null
-                              ? null
-                              : Text(neighbor.nfcUid!),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              IconButton(
-                                tooltip: l10n.neighborsToggleStatus,
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => _toggleStatus(neighbor),
-                                icon: Icon(
-                                  status,
-                                  key: ValueKey<String>(
-                                    'neighbor-status-${neighbor.id}',
-                                  ),
+    return BaseScreen(
+      nfcActive: active,
+      title: Text(l10n.entityNeighbors),
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child: Stack(
+              children: <Widget>[
+                if (neighbors.isEmpty)
+                  Center(child: Text(l10n.neighborsEmpty))
+                else
+                  ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    itemCount: neighbors.length,
+                    itemBuilder: (BuildContext context, int index) {
+                      final Anchor neighbor = neighbors[index];
+                      final IconData status = _added.contains(neighbor.id)
+                          ? Icons.add
+                          : _confirmed.contains(neighbor.id)
+                          ? Icons.check
+                          : Icons.help_outline;
+                      return ListTile(
+                        leading: const Icon(Icons.hub_outlined),
+                        title: Text(neighbor.name),
+                        subtitle: neighbor.nfcUid == null
+                            ? null
+                            : Text(neighbor.nfcUid!),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            IconButton(
+                              tooltip: l10n.neighborsToggleStatus,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _toggleStatus(neighbor),
+                              icon: Icon(
+                                status,
+                                key: ValueKey<String>(
+                                  'neighbor-status-${neighbor.id}',
                                 ),
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline),
-                                tooltip: l10n.delete,
-                                onPressed: () =>
-                                    unawaited(_deleteNeighbor(neighbor)),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline),
+                              tooltip: l10n.delete,
+                              onPressed: () =>
+                                  unawaited(_deleteNeighbor(neighbor)),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                Positioned(
+                  right: 16,
+                  bottom: 16,
+                  child: FloatingActionButton(
+                    key: const ValueKey<String>('neighbors-add-fab'),
+                    heroTag: 'neighbors-add',
+                    tooltip: l10n.neighborsAdd,
+                    onPressed: () => unawaited(_addNeighbor()),
+                    child: const Icon(Icons.add),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_log.isNotEmpty) _NeighborsLog(entries: _log, l10n: l10n),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: SizedBox(
+              width: double.infinity,
+              child: active
+                  ? FilledButton.icon(
+                      key: const ValueKey<String>('neighbors-finish-button'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () => scan.stopMode(),
+                      icon: const Icon(Icons.stop_circle_outlined),
+                      label: Text(l10n.neighborsFinish),
+                    )
+                  : FilledButton.icon(
+                      key: const ValueKey<String>('neighbors-start-button'),
+                      onPressed: scan.canScan ? _start : null,
+                      icon: const Icon(Icons.nfc),
+                      label: Text(l10n.neighborsStart),
                     ),
             ),
-            if (_log.isNotEmpty) _NeighborsLog(entries: _log, l10n: l10n),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: <Widget>[
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      key: const ValueKey<String>('neighbors-add-button'),
-                      onPressed: () => unawaited(_addNeighbor()),
-                      icon: const Icon(Icons.group_add_outlined),
-                      label: Text(l10n.neighborsAdd),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: active
-                        ? FilledButton.icon(
-                            key: const ValueKey<String>(
-                              'neighbors-finish-button',
-                            ),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: Colors.green,
-                              foregroundColor: Colors.white,
-                            ),
-                            onPressed: () => scan.stopMode(),
-                            icon: const Icon(Icons.stop_circle_outlined),
-                            label: Text(l10n.neighborsFinish),
-                          )
-                        : FilledButton.icon(
-                            key: const ValueKey<String>(
-                              'neighbors-start-button',
-                            ),
-                            onPressed: scan.canScan ? _start : null,
-                            icon: const Icon(Icons.nfc),
-                            label: Text(l10n.neighborsStart),
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -559,12 +559,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get neighborsFinish => 'Terminer la définition des voisins';
 
   @override
-  String get neighborsStopTitle => 'Arrêter la définition des voisins ?';
-
-  @override
-  String get neighborsStopConfirm => 'Arrêter';
-
-  @override
   String get neighborsAdd => 'Ajouter un voisin';
 
   @override

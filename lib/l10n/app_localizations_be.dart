@@ -552,12 +552,6 @@ class AppLocalizationsBe extends AppLocalizations {
   String get neighborsFinish => 'Завяршыць вызначэнне суседзяў';
 
   @override
-  String get neighborsStopTitle => 'Спыніць вызначэнне суседзяў?';
-
-  @override
-  String get neighborsStopConfirm => 'Спыніць';
-
-  @override
   String get neighborsAdd => 'Дадаць суседа';
 
   @override

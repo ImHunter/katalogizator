@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- La barre supérieure de la carte d’entité affiche de nouveau le type de
+  l’entité (« Objet », « Boîte », « Ancre ») ; l’icône du type reste au début du
+  nom modifiable, le nom n’est pas dupliqué.
+- Sur l’écran « Voisins », un voisin s’ajoute désormais avec le bouton flottant
+  « + » en bas à droite ; le bouton séparé « Ajouter un voisin » a disparu.
+- Quitter l’écran « Voisins » pendant la définition des voisins coupe désormais le
+  mode et ferme l’écran immédiatement, sans question ; les modifications sont déjà
+  enregistrées.
+
 ## [1.6.0+9] - 2027-01-01
 
 ### Ajouté

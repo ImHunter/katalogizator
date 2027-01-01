@@ -6,6 +6,18 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+### Geändert
+
+- In der oberen Leiste der Entitätskarte wird wieder die Art der Entität
+  angezeigt („Gegenstand“, „Box“, „Anker“); das Typ-Symbol bleibt am Anfang des
+  editierbaren Namens, der Name wird nicht doppelt angezeigt.
+- Auf dem Bildschirm „Nachbarn“ wird ein Nachbar jetzt mit der schwebenden
+  „+“-Schaltfläche unten rechts hinzugefügt; die separate Schaltfläche „Nachbarn
+  hinzufügen“ gibt es nicht mehr.
+- Das Verlassen des Bildschirms „Nachbarn“ während der Nachbarn-Erkennung schaltet
+  den Modus jetzt sofort aus und schließt den Bildschirm — ohne Rückfrage; die
+  Änderungen sind bereits gespeichert.
+
 ## [1.6.0+9] - 2027-01-01
 
 ### Hinzugefügt

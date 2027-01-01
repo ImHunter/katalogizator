@@ -249,8 +249,8 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // В шапке экрана нет ни вида словами, ни заголовка с именем.
-        expect(find.text(kindLabel), findsNothing);
+        // В шапке экрана — вид сущности словами; заголовка с именем нет.
+        expect(find.text(kindLabel), findsOneWidget);
         expect(
           find.byKey(const ValueKey<String>('entity-title')),
           findsNothing,

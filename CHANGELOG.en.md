@@ -6,6 +6,17 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Changed
+
+- The top bar of an entity card shows the entity kind again ("Item", "Box",
+  "Anchor"); the kind icon remains at the start of the editable name, and the
+  name is not duplicated.
+- On the Neighbors screen, a neighbor is now added with the floating "+" button
+  in the bottom right corner; the separate "Add neighbor" button is gone.
+- Leaving the Neighbors screen while defining neighbors now turns the mode off and
+  closes the screen immediately — without a stop confirmation; changes are already
+  saved.
+
 ## [1.6.0+9] - 2027-01-01
 
 ### Added
