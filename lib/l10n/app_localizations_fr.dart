@@ -442,15 +442,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get searchFinish => 'Terminer la recherche';
 
   @override
-  String get searchExitTitle => 'Terminer la recherche ?';
-
-  @override
-  String get searchExitMessage => 'La recherche sera arrêtée.';
-
-  @override
-  String get searchExitConfirm => 'Terminer';
-
-  @override
   String get searchUnknownTag => 'étiquette inconnue';
 
   @override

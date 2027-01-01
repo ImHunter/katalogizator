@@ -84,10 +84,11 @@ items, the screen says so. Scanning another known tag while the contents are ope
 replaces the list in place; scanning the same tag changes nothing. Any accepted scan
 outside special modes is confirmed by a short vibration tick.
 
-**A tag dislikes fuss.** Holding the same tag again within one second is ignored:
-there will be no second screen, no menu opens, the field does not change. But the tag
-is counted: a short vibration tick and, if the screen has a journal or log, a
-"repeat" line. After a second you can scan again.
+**A tag dislikes fuss.** In search mode, holding the same tag again within 0.8 seconds
+is ignored; in other modes the window is one second: there will be no second screen,
+no menu opens, the field does not change. But the tag is counted: a short vibration
+tick and, if the screen has a journal or log, a "repeat" line. After that you can scan
+again.
 
 **Empty containers.** Newly created anchors or boxes with nothing inside are visible
 in the catalog as empty rows. This is not a loss: scanning the tag opens empty contents
@@ -188,8 +189,9 @@ hunter. Hold tags to the phone, and the game tells you how close you are:
   to the anchor) or the tag of its box. One long pulse. The mode
   ends by itself, but the card does not open — that is by design.
 - **"Hot"** — the tag of the anchor of the box containing the item, or another box in
-  the same anchor. Two short pulses.
-- **"Warm"** — a neighboring anchor (or a box in it). Two short pulses, same as "Hot".
+  the same anchor. Two short pulses with a pause.
+- **"Warm"** — a neighboring anchor (or a box in it). Two short pulses with a pause,
+  same as "Hot".
 - **"Cold"** — someone else's anchor or a box in someone else's anchor. A short tick:
   the tag was read, but it does not bring you closer.
 - **"Miss"** — an unknown tag or a box without an anchor. A short tick, same as "Cold".
@@ -208,9 +210,9 @@ three signal bars and the verdict word in the verdict color. "Warm" fills one ba
 "Hot" fills two, "Bingo" fills all three; "Cold" and "Miss" have empty bars. The
 indicator does not block buttons and does not replace the journal.
 
-You can stop the hunt with the green button. The system Back button during a search
-asks "Finish search?": "Cancel" lets you keep searching, "Finish" closes the card and
-turns the mode off.
+You can stop the hunt with the green button. Leaving the card with the system Back
+button or arrow during a search ends the search and closes the card immediately —
+without asking.
 
 ## An unknown tag — four faces
 

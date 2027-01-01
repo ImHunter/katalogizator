@@ -100,6 +100,10 @@ void main() {
 
     test('окно подавления повтора — одна секунда', () {
       expect(ScanController.repeatWindow, const Duration(seconds: 1));
+      expect(
+        ScanController.searchRepeatWindow,
+        const Duration(milliseconds: 800),
+      );
     });
 
     test('разные метки не гасятся', () async {
@@ -275,10 +279,15 @@ void main() {
     test('повтор в поиске даёт повтор и не меняет режим', () async {
       controller.startSearch(itemInBoxA1.id);
       await scan('G-C');
-      now = now.add(const Duration(milliseconds: 999));
+      now = now.add(const Duration(milliseconds: 799));
       await scan('G-C');
       expect(outcomes, hasLength(2));
       expect(outcomes.last, isA<RepeatScanOutcome>());
+      expect(controller.mode, isA<SearchScanMode>());
+      now = now.add(const Duration(milliseconds: 1));
+      await scan('G-C');
+      expect(outcomes, hasLength(3));
+      expect(outcomes.last, isA<SearchScanOutcome>());
       expect(controller.mode, isA<SearchScanMode>());
     });
 

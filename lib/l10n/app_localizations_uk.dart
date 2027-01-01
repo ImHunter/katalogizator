@@ -437,15 +437,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get searchFinish => 'Завершити пошук';
 
   @override
-  String get searchExitTitle => 'Завершити пошук?';
-
-  @override
-  String get searchExitMessage => 'Пошук буде завершено.';
-
-  @override
-  String get searchExitConfirm => 'Завершити';
-
-  @override
   String get searchUnknownTag => 'невідома мітка';
 
   @override

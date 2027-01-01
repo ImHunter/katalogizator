@@ -149,7 +149,7 @@ void main() {
     expect(find.text('Summer'), findsOneWidget);
   });
 
-  testWidgets('уход с карточки во время поиска спрашивает подтверждение', (
+  testWidgets('уход с карточки во время поиска выключает режим без вопросов', (
     WidgetTester tester,
   ) async {
     final _Env env = _Env();
@@ -165,17 +165,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Finish search?'), findsOneWidget);
-
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(env.scan.mode, isA<SearchScanMode>());
-    expect(find.byType(EntityPage), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Finish'));
-    await tester.pumpAndSettle();
+    expect(find.text('Finish search?'), findsNothing);
     expect(find.byType(EntityPage), findsNothing);
     expect(env.scan.mode, isA<NormalScanMode>());
   });

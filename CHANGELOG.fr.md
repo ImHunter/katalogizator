@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- En mode recherche, un scan répété de la même étiquette est désormais supprimé
+  pendant 0,8 seconde au lieu de 1 seconde.
+- Pour « Tiède »/« Chaud », la pause entre les deux impulsions courtes est plus
+  longue, et « Bingo » vibre plus longtemps : les niveaux sont plus faciles à
+  distinguer au toucher.
+- Quitter la carte pendant la recherche coupe désormais le mode et ferme l'écran
+  immédiatement, sans demander confirmation ; le journal est déjà enregistré.
+
 ## [1.7.0+10] - 2027-01-01
 
 ### Ajouté

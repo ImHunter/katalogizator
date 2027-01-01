@@ -438,15 +438,6 @@ class AppLocalizationsKk extends AppLocalizations {
   String get searchFinish => 'Іздеуді аяқтау';
 
   @override
-  String get searchExitTitle => 'Іздеуді аяқтау керек пе?';
-
-  @override
-  String get searchExitMessage => 'Іздеу тоқтатылады.';
-
-  @override
-  String get searchExitConfirm => 'Аяқтау';
-
-  @override
   String get searchUnknownTag => 'белгісіз тег';
 
   @override

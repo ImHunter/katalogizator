@@ -893,24 +893,6 @@ abstract class AppLocalizations {
   /// **'Finish search'**
   String get searchFinish;
 
-  /// No description provided for @searchExitTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish search?'**
-  String get searchExitTitle;
-
-  /// No description provided for @searchExitMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'The search will be stopped.'**
-  String get searchExitMessage;
-
-  /// No description provided for @searchExitConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Finish'**
-  String get searchExitConfirm;
-
   /// No description provided for @searchUnknownTag.
   ///
   /// In en, this message translates to:

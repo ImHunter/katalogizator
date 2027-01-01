@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -244,33 +242,6 @@ class _EntityPageState extends State<EntityPage>
     }
   }
 
-  Future<void> _handleBackDuringSearch() async {
-    if (!mounted) {
-      return;
-    }
-    final ScanMode mode = _scan.mode;
-    if (mode is! SearchScanMode || mode.itemId != _id) {
-      Navigator.of(context).maybePop();
-      return;
-    }
-    _scan.pause();
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool confirmed = await _confirm(
-      title: l10n.searchExitTitle,
-      message: l10n.searchExitMessage,
-      confirm: l10n.searchExitConfirm,
-    );
-    if (!mounted) {
-      return;
-    }
-    if (confirmed) {
-      _scan.stopMode();
-      Navigator.of(context).pop();
-    } else {
-      _scan.resume();
-    }
-  }
-
   Future<void> _delete(Entity entity) async {
     final bool confirmed = await confirmEntityDeletion(context, entity);
     if (!confirmed || !mounted) {
@@ -386,86 +357,74 @@ class _EntityPageState extends State<EntityPage>
     }
     final Entity entity = found;
 
-    final ScanMode mode = scan.mode;
-    final bool searching = mode is SearchScanMode && mode.itemId == entity.id;
-
-    return PopScope(
-      canPop: !searching,
-      onPopInvokedWithResult: (bool didPop, Object? result) {
-        if (didPop) {
-          return;
-        }
-        unawaited(_handleBackDuringSearch());
-      },
-      child: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          BaseScreen(
-            nfcActive: true,
-            // В шапке — вид сущности; пиктограмма вида и редактируемое
-            // наименование стоят в начале самой карточки, имя не дублируется.
-            title: Text(_kindLabel(l10n, entity.kind)),
-            body: ListView(
-              padding: const EdgeInsets.all(16),
-              children: <Widget>[
-                EntityCard(
-                  entityId: entity.id,
-                  photoService: widget.photoService,
-                  storageMode: widget.storageMode,
-                  tagStatus: entity is NfcEntity
-                      ? NfcTagSection(entityId: entity.id)
-                      : null,
-                  footer: _footer(entity, store, scan, l10n),
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        BaseScreen(
+          nfcActive: true,
+          // В шапке — вид сущности; пиктограмма вида и редактируемое
+          // наименование стоят в начале самой карточки, имя не дублируется.
+          title: Text(_kindLabel(l10n, entity.kind)),
+          body: ListView(
+            padding: const EdgeInsets.all(16),
+            children: <Widget>[
+              EntityCard(
+                entityId: entity.id,
+                photoService: widget.photoService,
+                storageMode: widget.storageMode,
+                tagStatus: entity is NfcEntity
+                    ? NfcTagSection(entityId: entity.id)
+                    : null,
+                footer: _footer(entity, store, scan, l10n),
+              ),
+              const SizedBox(height: 24),
+              if (entity.hasCatalog) ...<Widget>[
+                FilledButton.tonalIcon(
+                  onPressed: () => _openCatalog(entity),
+                  icon: const Icon(Icons.account_tree_outlined),
+                  label: Text(l10n.entityOpenCatalog),
                 ),
-                const SizedBox(height: 24),
-                if (entity.hasCatalog) ...<Widget>[
-                  FilledButton.tonalIcon(
-                    onPressed: () => _openCatalog(entity),
-                    icon: const Icon(Icons.account_tree_outlined),
-                    label: Text(l10n.entityOpenCatalog),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (entity.canBecomeBox) ...<Widget>[
-                  OutlinedButton.icon(
-                    onPressed: () => _makeBox(entity),
-                    icon: const Icon(Icons.inventory_2_outlined),
-                    label: Text(l10n.entityToBox),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                if (entity.canBecomeAnchor) ...<Widget>[
-                  OutlinedButton.icon(
-                    onPressed: () => _makeAnchor(entity),
-                    icon: const Icon(Icons.anchor_outlined),
-                    label: Text(l10n.entityToAnchor),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-                FilledButton.icon(
-                  onPressed: () => _delete(entity),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.error,
-                    foregroundColor: Theme.of(context).colorScheme.onError,
-                  ),
-                  icon: const Icon(Icons.delete_outline),
-                  label: Text(_deleteLabel(l10n, entity.kind)),
-                ),
+                const SizedBox(height: 8),
               ],
-            ),
-          ),
-          if (_heat != null)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: FadeTransition(
-                  key: const ValueKey<String>('search-heat-fade'),
-                  opacity: _heatOpacity,
-                  child: SearchHeatOverlay(heat: _heat!),
+              if (entity.canBecomeBox) ...<Widget>[
+                OutlinedButton.icon(
+                  onPressed: () => _makeBox(entity),
+                  icon: const Icon(Icons.inventory_2_outlined),
+                  label: Text(l10n.entityToBox),
                 ),
+                const SizedBox(height: 8),
+              ],
+              if (entity.canBecomeAnchor) ...<Widget>[
+                OutlinedButton.icon(
+                  onPressed: () => _makeAnchor(entity),
+                  icon: const Icon(Icons.anchor_outlined),
+                  label: Text(l10n.entityToAnchor),
+                ),
+                const SizedBox(height: 8),
+              ],
+              FilledButton.icon(
+                onPressed: () => _delete(entity),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  foregroundColor: Theme.of(context).colorScheme.onError,
+                ),
+                icon: const Icon(Icons.delete_outline),
+                label: Text(_deleteLabel(l10n, entity.kind)),
+              ),
+            ],
+          ),
+        ),
+        if (_heat != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: FadeTransition(
+                key: const ValueKey<String>('search-heat-fade'),
+                opacity: _heatOpacity,
+                child: SearchHeatOverlay(heat: _heat!),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 

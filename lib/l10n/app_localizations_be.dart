@@ -437,15 +437,6 @@ class AppLocalizationsBe extends AppLocalizations {
   String get searchFinish => 'Завяршыць пошук';
 
   @override
-  String get searchExitTitle => 'Завяршыць пошук?';
-
-  @override
-  String get searchExitMessage => 'Пошук будзе спынены.';
-
-  @override
-  String get searchExitConfirm => 'Завяршыць';
-
-  @override
   String get searchUnknownTag => 'невядомая метка';
 
   @override

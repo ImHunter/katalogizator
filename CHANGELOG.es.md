@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Cambiado
+
+- En el modo de búsqueda, un escaneo repetido de la misma etiqueta se suprime
+  ahora durante 0,8 segundos en lugar de 1 segundo.
+- En «Tibio»/«Caliente» la pausa entre los dos pulsos cortos es más larga, y
+  «Bingo» vibra ahora más tiempo: los niveles se distinguen mejor al tacto.
+- Salir de la tarjeta durante la búsqueda ahora apaga el modo y cierra la
+  pantalla de inmediato, sin preguntar; el historial ya está guardado.
+
 ## [1.7.0+10] - 2027-01-01
 
 ### Añadido

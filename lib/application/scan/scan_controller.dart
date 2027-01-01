@@ -38,6 +38,9 @@ class ScanController extends ChangeNotifier {
   /// Окно подавления повтора той же метки (FR-151).
   static const Duration repeatWindow = Duration(seconds: 1);
 
+  /// Окно подавления повтора в режиме поиска «Бинго».
+  static const Duration searchRepeatWindow = Duration(milliseconds: 800);
+
   final NfcScanner scanner;
   final CatalogStore store;
   final DateTime Function() _now;
@@ -203,7 +206,10 @@ class ScanController extends ChangeNotifier {
     }
     final DateTime now = _now();
     final DateTime? last = _lastAccepted[uid];
-    if (last != null && now.difference(last) < repeatWindow) {
+    final Duration window = _mode is SearchScanMode
+        ? searchRepeatWindow
+        : repeatWindow;
+    if (last != null && now.difference(last) < window) {
       final Entity? scanned =
           store.boxByNfcUid(uid) ?? store.anchorByNfcUid(uid);
       _outcomes.add(RepeatScanOutcome(uid: uid, time: now, scanned: scanned));

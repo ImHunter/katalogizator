@@ -435,15 +435,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get searchFinish => 'Finish search';
 
   @override
-  String get searchExitTitle => 'Finish search?';
-
-  @override
-  String get searchExitMessage => 'The search will be stopped.';
-
-  @override
-  String get searchExitConfirm => 'Finish';
-
-  @override
   String get searchUnknownTag => 'unknown tag';
 
   @override

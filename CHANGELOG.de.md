@@ -6,6 +6,15 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+### Geändert
+
+- Im Suchmodus wird ein wiederholter Scan desselben Tags jetzt 0,8 Sekunden lang
+  statt 1 Sekunde unterdrückt.
+- Bei „Warm“/„Heiß“ ist die Pause zwischen den zwei kurzen Impulsen länger, und
+  „Bingo“ vibriert jetzt länger — die Stufen lassen sich besser erfühlen.
+- Das Verlassen der Karte während der Suche schaltet den Modus jetzt sofort aus
+  und schließt den Bildschirm — ohne Rückfrage; das Journal ist bereits gespeichert.
+
 ## [1.7.0+10] - 2027-01-01
 
 ### Hinzugefügt

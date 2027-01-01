@@ -9,11 +9,14 @@ enum ScanSignal { tick, warm, hot, bingo, success, error, activation, repeat }
 /// Пауза между импульсами в составных сигналах.
 const int kScanPulseGapMs = 110;
 
+/// Пауза между двумя короткими импульсами «Тепло» / «Горячо».
+const int kScanHeatGapMs = 400;
+
 /// Амплитуда по умолчанию: система выбирает её сама.
 const int kScanDefaultAmplitude = -1;
 
 /// «Бинго» — один длинный импульс.
-const int kScanBingoDurationMs = 300;
+const int kScanBingoDurationMs = 1000;
 
 /// Короткое подтверждение повтора — 60% от максимума.
 const int kScanRepeatAmplitude = 153;
@@ -71,8 +74,8 @@ extension ScanSignalWaveform on ScanSignal {
   HapticWaveform get waveform {
     return switch (this) {
       ScanSignal.tick => _single(30),
-      ScanSignal.warm => _double(80, 80),
-      ScanSignal.hot => _double(80, 80),
+      ScanSignal.warm => _double(80, 80, gapMs: kScanHeatGapMs),
+      ScanSignal.hot => _double(80, 80, gapMs: kScanHeatGapMs),
       ScanSignal.bingo => _single(kScanBingoDurationMs),
       ScanSignal.success => _double(80, 80),
       ScanSignal.error => HapticWaveform.fromPulses(const <HapticPulse>[
@@ -91,9 +94,13 @@ HapticWaveform _single(int durationMs, {int? amplitude}) {
   ]);
 }
 
-HapticWaveform _double(int firstMs, int secondMs) {
+HapticWaveform _double(
+  int firstMs,
+  int secondMs, {
+  int gapMs = kScanPulseGapMs,
+}) {
   return HapticWaveform.fromPulses(<HapticPulse>[
-    HapticPulse(firstMs, gapAfterMs: kScanPulseGapMs),
+    HapticPulse(firstMs, gapAfterMs: gapMs),
     HapticPulse(secondMs),
   ]);
 }

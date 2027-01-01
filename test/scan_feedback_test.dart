@@ -17,15 +17,12 @@ class _FakeDriver implements HapticDriver {
 void main() {
   group('рисунки сигналов', () {
     test('холодно, тепло/горячо и бинго различаются рисунком', () {
+      expect(kScanHeatGapMs, 400);
+      expect(kScanBingoDurationMs, 1000);
       expect(ScanSignal.tick.waveform.timings, <int>[0, 30]);
-      expect(ScanSignal.warm.waveform.timings, <int>[
-        0,
-        80,
-        kScanPulseGapMs,
-        80,
-      ]);
+      expect(ScanSignal.warm.waveform.timings, <int>[0, 80, 400, 80]);
       expect(ScanSignal.hot.waveform.timings, ScanSignal.warm.waveform.timings);
-      expect(ScanSignal.bingo.waveform.timings, <int>[0, kScanBingoDurationMs]);
+      expect(ScanSignal.bingo.waveform.timings, <int>[0, 1000]);
       expect(ScanSignal.tick.waveform.amplitudes, <int>[
         0,
         kScanDefaultAmplitude,
@@ -34,9 +31,9 @@ void main() {
 
     test('длительность рисунка учитывает паузы', () {
       expect(ScanSignal.tick.waveform.durationMs, 30);
-      expect(ScanSignal.warm.waveform.durationMs, 270);
-      expect(ScanSignal.hot.waveform.durationMs, 270);
-      expect(ScanSignal.bingo.waveform.durationMs, kScanBingoDurationMs);
+      expect(ScanSignal.warm.waveform.durationMs, 560);
+      expect(ScanSignal.hot.waveform.durationMs, 560);
+      expect(ScanSignal.bingo.waveform.durationMs, 1000);
       expect(ScanSignal.success.waveform.durationMs, 270);
     });
 
@@ -189,9 +186,9 @@ void main() {
     now = now.add(const Duration(milliseconds: 50));
     await feedback.play(ScanSignal.repeat);
     expect(driver.waveforms, hasLength(1));
-    expect(driver.waveforms.single.timings, <int>[0, 80, 110, 80]);
+    expect(driver.waveforms.single.timings, <int>[0, 80, 400, 80]);
 
-    now = now.add(const Duration(milliseconds: 250));
+    now = now.add(const Duration(milliseconds: 550));
     await feedback.play(ScanSignal.repeat);
     expect(driver.waveforms, hasLength(2));
     expect(driver.waveforms.last.timings, <int>[0, 30]);

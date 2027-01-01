@@ -6,6 +6,15 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Changed
+
+- In search mode, repeated scans of the same tag are suppressed for 0.8 seconds
+  instead of 1 second.
+- The two short pulses for "Warm"/"Hot" now have a longer pause, and "Bingo"
+  vibrates longer, so the levels are easier to tell apart by touch.
+- Leaving a card during search now turns the mode off and closes the card
+  immediately — without asking; the journal is already saved.
+
 ## [1.7.0+10] - 2027-01-01
 
 ### Added
