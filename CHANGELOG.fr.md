@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.1+11] - 2027-01-02
+
 ### Modifié
 
 - En mode recherche, un scan répété de la même étiquette est désormais supprimé

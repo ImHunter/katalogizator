@@ -6,6 +6,8 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+## [1.7.1+11] - 2027-01-02
+
 ### Geändert
 
 - Im Suchmodus wird ein wiederholter Scan desselben Tags jetzt 0,8 Sekunden lang

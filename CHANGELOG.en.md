@@ -6,6 +6,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+## [1.7.1+11] - 2027-01-02
+
 ### Changed
 
 - In search mode, repeated scans of the same tag are suppressed for 0.8 seconds
