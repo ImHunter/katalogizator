@@ -265,9 +265,10 @@ neighbors"**, and tags begin to tell who stands where:
   **"Skip"**. The created anchor receives this tag and immediately becomes a neighbor
   in both directions; on skip, "unknown tag — (not applicable)" appears in the log.
 
-Vibration hints at the result: a confirmed neighbor and a scan of itself — a short
-tick, a new neighbor — a double vibration, an unknown tag and a box without an anchor —
-an error vibration. A repeated tag adds a "repeat" row to the log.
+In neighbor-definition mode, every event is confirmed by a single 200 ms pulse, like
+"Miss": a confirmed neighbor, a new neighbor, a scan of itself and an error. The mark
+in the list and the log row show what happened. A repeated tag within the suppression
+window gives a short tick and a "repeat" row.
 
 The log appears only after pressing "Start"; new rows go on top. While the mode is
 active, the screen stays on. The log area is limited in height and scrolls; the last

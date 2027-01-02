@@ -1265,4 +1265,7 @@ class AppLocalizationsBe extends AppLocalizations {
 
   @override
   String get hapticsPlayError => 'Не ўдалося запусціць вібрацыю';
+
+  @override
+  String get homeAction => 'На галоўны экран';
 }

@@ -2114,6 +2114,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not start vibration'**
   String get hapticsPlayError;
+
+  /// Tooltip and accessibility label for the button that returns to the main screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to main screen'**
+  String get homeAction;
 }
 
 class _AppLocalizationsDelegate

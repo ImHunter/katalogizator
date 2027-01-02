@@ -16,13 +16,9 @@ ScanSignal signalForOutcome(ScanOutcome outcome) {
       SearchHeat.cold => ScanSignal.cold,
       SearchHeat.miss => ScanSignal.cold,
     },
-    NeighborsScanOutcome(:final kind) => switch (kind) {
-      NeighborEventKind.confirmed ||
-      NeighborEventKind.selfRead => ScanSignal.tick,
-      NeighborEventKind.added => ScanSignal.success,
-      NeighborEventKind.boxWithoutAnchor ||
-      NeighborEventKind.unknownTag => ScanSignal.error,
-    },
+    // В режиме соседей вибрация — один импульс 200 мс, как «Промах»:
+    // события различаются отметкой в списке и строкой лога.
+    NeighborsScanOutcome() => ScanSignal.cold,
     QuickScanSuccessOutcome() => ScanSignal.success,
     QuickScanMissOutcome() => ScanSignal.error,
     SetTagSuccessOutcome() => ScanSignal.success,

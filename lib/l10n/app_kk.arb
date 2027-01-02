@@ -331,5 +331,6 @@
     "hapticsStop":  "Тоқтату",
     "hapticsNoVibrator":  "Құрылғыда дірілдеткіш жоқ",
     "hapticsLoadError":  "Дірілдеткіш параметрлерін алу мүмкін болмады",
-    "hapticsPlayError":  "Дірілді іске қосу мүмкін болмады"
+    "hapticsPlayError":  "Дірілді іске қосу мүмкін болмады",
+    "homeAction":  "Басты экранға"
 }

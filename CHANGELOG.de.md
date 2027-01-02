@@ -6,6 +6,24 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+### Hinzugefügt
+
+- Auf allen Bildschirmen außer der Hauptseite gibt es jetzt oben eine
+  Schaltfläche mit Haus-Symbol für die schnelle Rückkehr zur Hauptseite.
+
+### Geändert
+
+- Auf dem Bildschirm „Nachbarn“ wird unter der Überschrift jetzt der Name des
+  Ankers angezeigt, dessen Nachbarn aufgelistet sind.
+
+### Behoben
+
+- Im normalen Scan-Modus wird die Scan-Bestätigung jetzt mit einem einzelnen
+  200-ms-Impuls wie „Daneben“ bestätigt: Der kurze 30-ms-Tipp war
+  möglicherweise nicht spürbar.
+- Im Modus „Nachbarn bestimmen“ bestätigt jetzt jeder Scan mit einem einzelnen
+  200-ms-Impuls wie „Daneben“: Die kurzen Signale konnten zuvor ausbleiben.
+
 ## [1.7.3+13] - 2027-01-02
 
 ### Behoben

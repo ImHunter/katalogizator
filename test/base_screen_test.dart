@@ -30,6 +30,25 @@ Widget _wrap(ScanController scan, {Locale? locale, bool nfcActive = true}) {
   );
 }
 
+Widget _wrapWithNavigator(
+  ScanController scan,
+  GlobalKey<NavigatorState> navigatorKey,
+) {
+  return ChangeNotifierProvider<ScanController>.value(
+    value: scan,
+    child: MaterialApp(
+      navigatorKey: navigatorKey,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const Scaffold(body: Text('Main')),
+    ),
+  );
+}
+
+Widget _secondaryScreen(String title) {
+  return BaseScreen(title: Text(title), body: Text('$title body'));
+}
+
 Color? _dotColor(WidgetTester tester) {
   final Container dot = tester.widget<Container>(
     find.byKey(const ValueKey<String>('nfc-status-dot')),
@@ -38,6 +57,81 @@ Color? _dotColor(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets('на главном экране кнопки «Домик» нет', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+
+    await tester.pumpWidget(_wrap(scan));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey<String>('home-action')), findsNothing);
+  });
+
+  testWidgets('кнопка «Домик» возвращает на главный экран', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+    final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+    await tester.pumpWidget(_wrapWithNavigator(scan, navigatorKey));
+    await tester.pumpAndSettle();
+
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => _secondaryScreen('First')),
+    );
+    await tester.pumpAndSettle();
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(builder: (_) => _secondaryScreen('Second')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Second'), findsOneWidget);
+    final Finder home = find.byKey(const ValueKey<String>('home-action'));
+    expect(home, findsOneWidget);
+    expect(tester.widget<IconButton>(home).tooltip, 'Go to main screen');
+
+    await tester.tap(home);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Main'), findsOneWidget);
+    expect(find.text('Second'), findsNothing);
+    expect(home, findsNothing);
+  });
+
+  testWidgets('кнопка «Домик» не обходит запрет ухода с экрана', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+    final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+    await tester.pumpWidget(_wrapWithNavigator(scan, navigatorKey));
+    await tester.pumpAndSettle();
+
+    navigatorKey.currentState!.push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PopScope(canPop: false, child: _secondaryScreen('Blocked')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Blocked'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('home-action')), findsNothing);
+  });
+
   testWidgets('nfcActive: false ставит паузу, уход её снимает', (
     WidgetTester tester,
   ) async {

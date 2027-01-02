@@ -1240,4 +1240,7 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String get hapticsPlayError => 'Дірілді іске қосу мүмкін болмады';
+
+  @override
+  String get homeAction => 'Басты экранға';
 }

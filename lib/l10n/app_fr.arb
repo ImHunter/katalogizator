@@ -331,5 +331,6 @@
     "hapticsStop":  "Arrêter",
     "hapticsNoVibrator":  "Cet appareil n’a pas de vibreur",
     "hapticsLoadError":  "Impossible de lire les capacités du vibreur",
-    "hapticsPlayError":  "Impossible de démarrer la vibration"
+    "hapticsPlayError":  "Impossible de démarrer la vibration",
+    "homeAction":  "Retour à l’écran principal"
 }

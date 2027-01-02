@@ -172,6 +172,11 @@ void main() {
 
     expect(find.text('Правый отсек'), findsOneWidget);
     expect(find.text('A-2'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('neighbors-anchor-name')),
+      findsOneWidget,
+    );
+    expect(find.text('Левый отсек'), findsOneWidget);
   });
 
   testWidgets('без соседей список пуст', (WidgetTester tester) async {

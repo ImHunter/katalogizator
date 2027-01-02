@@ -21,8 +21,12 @@ void main() {
       expect(kScanHeatGapMs, 300);
       expect(kScanSearchPulseMs, 200);
       expect(kScanBingoDurationMs, 800);
-      expect(ScanSignal.tick.waveform.timings, <int>[0, 30]);
+      expect(ScanSignal.tick.waveform.timings, <int>[0, 200]);
       expect(ScanSignal.cold.waveform.timings, <int>[0, 200]);
+      expect(
+        ScanSignal.tick.waveform.timings,
+        ScanSignal.cold.waveform.timings,
+      );
       expect(ScanSignal.warm.waveform.timings, <int>[0, 200, 300, 200]);
       expect(ScanSignal.hot.waveform.timings, ScanSignal.warm.waveform.timings);
       expect(ScanSignal.bingo.waveform.timings, <int>[0, 800]);
@@ -33,7 +37,7 @@ void main() {
     });
 
     test('длительность рисунка учитывает паузы', () {
-      expect(ScanSignal.tick.waveform.durationMs, 30);
+      expect(ScanSignal.tick.waveform.durationMs, 200);
       expect(ScanSignal.cold.waveform.durationMs, 200);
       expect(ScanSignal.warm.waveform.durationMs, 700);
       expect(ScanSignal.hot.waveform.durationMs, 700);
@@ -109,21 +113,12 @@ void main() {
     });
 
     test('соседи', () {
-      final Map<NeighborEventKind, ScanSignal> expected =
-          <NeighborEventKind, ScanSignal>{
-            NeighborEventKind.confirmed: ScanSignal.tick,
-            NeighborEventKind.selfRead: ScanSignal.tick,
-            NeighborEventKind.added: ScanSignal.success,
-            NeighborEventKind.unknownTag: ScanSignal.error,
-            NeighborEventKind.boxWithoutAnchor: ScanSignal.error,
-          };
-      for (final MapEntry<NeighborEventKind, ScanSignal> pair
-          in expected.entries) {
+      for (final NeighborEventKind kind in NeighborEventKind.values) {
         final NeighborsScanOutcome outcome = NeighborsScanOutcome(
-          kind: pair.key,
+          kind: kind,
           uid: 'TAG',
         );
-        expect(signalForOutcome(outcome), pair.value, reason: '${pair.key}');
+        expect(signalForOutcome(outcome), ScanSignal.cold, reason: '$kind');
       }
     });
 

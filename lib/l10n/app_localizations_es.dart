@@ -1249,4 +1249,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get hapticsPlayError => 'No se pudo iniciar la vibración';
+
+  @override
+  String get homeAction => 'Ir a la pantalla principal';
 }

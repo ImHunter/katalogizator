@@ -331,5 +331,6 @@
     "hapticsStop": "Зупинити",
     "hapticsNoVibrator": "На пристрої немає вібратора",
     "hapticsLoadError": "Не вдалося отримати параметри вібромотора",
-    "hapticsPlayError": "Не вдалося запустити вібрацію"
+    "hapticsPlayError": "Не вдалося запустити вібрацію",
+    "homeAction": "На головний екран"
 }

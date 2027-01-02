@@ -1094,5 +1094,9 @@
     "hapticsStop":  "Stop",
     "hapticsNoVibrator":  "This device has no vibrator",
     "hapticsLoadError":  "Could not read vibrator capabilities",
-    "hapticsPlayError":  "Could not start vibration"
+    "hapticsPlayError":  "Could not start vibration",
+    "homeAction":  "Go to main screen",
+    "@homeAction":  {
+        "description":  "Tooltip and accessibility label for the button that returns to the main screen."
+    }
 }

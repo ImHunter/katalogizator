@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Ajouté
+
+- Tous les écrans sauf l’écran principal disposent désormais d’un bouton
+  « Maison » dans la barre supérieure pour revenir rapidement à l’écran
+  principal.
+
+### Modifié
+
+- Sur l’écran « Voisins », le nom de l’ancre dont les voisins sont affichés
+  apparaît désormais sous le titre.
+
+### Corrigé
+
+- En mode de scan normal, la confirmation du scan vibre désormais avec une seule
+  impulsion de 200 ms, comme « Raté » : le bref tick de 30 ms pouvait ne pas être
+  perceptible.
+- En mode de définition des voisins, chaque scan est désormais confirmé par une
+  seule impulsion de 200 ms, comme « Raté » : les signaux courts pouvaient ne pas
+  se déclencher auparavant.
+
 ## [1.7.3+13] - 2027-01-02
 
 ### Corrigé

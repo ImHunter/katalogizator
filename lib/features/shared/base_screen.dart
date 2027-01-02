@@ -99,12 +99,32 @@ class _BaseScreenState extends State<BaseScreen> {
     }
   }
 
+  /// Возвращает на главный экран — корневой маршрут приложения.
+  void _goHome() {
+    Navigator.of(context).popUntil((Route<dynamic> route) => route.isFirst);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    final bool showHome =
+        route != null &&
+        !route.isFirst &&
+        route.popDisposition == RoutePopDisposition.pop;
     return Scaffold(
       appBar: AppBar(
         title: widget.title,
-        actions: widget.actions,
+        actions: <Widget>[
+          ...?widget.actions,
+          if (showHome)
+            IconButton(
+              key: const ValueKey<String>('home-action'),
+              tooltip: l10n.homeAction,
+              icon: const Icon(Icons.home_outlined),
+              onPressed: _goHome,
+            ),
+        ],
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(_NfcStatusStrip.height),
           child: _NfcStatusStrip(),

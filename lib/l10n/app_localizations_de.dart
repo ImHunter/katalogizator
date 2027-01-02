@@ -1257,4 +1257,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get hapticsPlayError => 'Vibration konnte nicht gestartet werden';
+
+  @override
+  String get homeAction => 'Zur Hauptseite';
 }

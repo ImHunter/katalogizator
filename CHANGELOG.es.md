@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+### Añadido
+
+- Todas las pantallas excepto la principal tienen ahora un botón de «Casa» en
+  la barra superior para volver rápidamente a la pantalla principal.
+
+### Cambiado
+
+- En la pantalla «Vecinos», el nombre del ancla cuyos vecinos se muestran
+  aparece ahora debajo del título.
+
+### Corregido
+
+- En el modo de escaneo normal, la confirmación del escaneo ahora vibra con un
+  solo pulso de 200 ms, como «Fallo»: el breve toque de 30 ms podía no sentirse.
+- En el modo de definición de vecinos, cada escaneo se confirma ahora con un solo
+  pulso de 200 ms, como «Fallo»: antes los pulsos breves podían no activarse.
+
 ## [1.7.3+13] - 2027-01-02
 
 ### Corregido

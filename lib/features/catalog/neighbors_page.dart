@@ -289,6 +289,7 @@ class _NeighborsPageState extends State<NeighborsPage> {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
     final CatalogStore store = context.watch<CatalogStore>();
     final ScanController scan = context.watch<ScanController>();
     final Anchor? anchor = store.anchorById(widget.anchorId);
@@ -301,7 +302,25 @@ class _NeighborsPageState extends State<NeighborsPage> {
 
     return BaseScreen(
       nfcActive: active,
-      title: Text(l10n.entityNeighbors),
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            l10n.entityNeighbors,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (anchor != null)
+            Text(
+              anchor.name,
+              key: const ValueKey<String>('neighbors-anchor-name'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall,
+            ),
+        ],
+      ),
       body: Column(
         children: <Widget>[
           Expanded(

@@ -1026,7 +1026,7 @@ class MainActivity : FlutterActivity() {
             } else {
                 VibrationEffect.createWaveform(timingsArray, -1)
             }
-            vibrator.vibrate(effect, feedbackAudioAttributes())
+            vibrator.vibrate(effect)
         } else {
             vibrator.vibrate(timingsArray, -1)
         }
@@ -1131,14 +1131,6 @@ class MainActivity : FlutterActivity() {
         }
         return AudioAttributes.Builder()
             .setUsage(usageCode)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-    }
-
-    /// Атрибуты рабочего отклика сканов: тот же usage и тип, что в диагностике.
-    private fun feedbackAudioAttributes(): AudioAttributes {
-        return AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
     }

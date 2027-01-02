@@ -22,7 +22,8 @@ const int kScanPulseGapMs = 110;
 /// Пауза между импульсами «Тепло» / «Горячо».
 const int kScanHeatGapMs = 300;
 
-/// Импульс поискового вердикта «Холодно»/«Промах» и каждый импульс теплоты.
+/// Импульс вердикта «Холодно»/«Промах», тика подтверждения и каждого
+/// импульса теплоты.
 const int kScanSearchPulseMs = 200;
 
 /// Амплитуда по умолчанию: система выбирает её сама.
@@ -86,7 +87,7 @@ class HapticWaveform {
 extension ScanSignalWaveform on ScanSignal {
   HapticWaveform get waveform {
     return switch (this) {
-      ScanSignal.tick => _single(30),
+      ScanSignal.tick => _single(kScanSearchPulseMs),
       ScanSignal.cold => _single(kScanSearchPulseMs),
       ScanSignal.warm => _double(
         kScanSearchPulseMs,

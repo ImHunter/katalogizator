@@ -6,6 +6,23 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Added
+
+- Every screen except the main one now has a Home button in the top bar for a
+  quick return to the main screen.
+
+### Changed
+
+- The Neighbors screen now shows the name of the anchor whose neighbors are
+  listed, right under the title.
+
+### Fixed
+
+- In normal scanning mode, scan confirmation now vibrates with a single 200 ms
+  pulse, like "Miss": the short 30 ms tick could be imperceptible.
+- In neighbor-definition mode, every scan now gives a single 200 ms pulse, like
+  "Miss": the short signals could fail to trigger before.
+
 ## [1.7.3+13] - 2027-01-02
 
 ### Fixed

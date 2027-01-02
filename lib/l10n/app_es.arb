@@ -331,5 +331,6 @@
     "hapticsStop": "Detener",
     "hapticsNoVibrator": "Este dispositivo no tiene vibrador",
     "hapticsLoadError": "No se pudieron leer las capacidades del vibrador",
-    "hapticsPlayError": "No se pudo iniciar la vibración"
+    "hapticsPlayError": "No se pudo iniciar la vibración",
+    "homeAction": "Ir a la pantalla principal"
 }

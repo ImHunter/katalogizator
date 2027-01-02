@@ -331,5 +331,6 @@
     "hapticsStop": "Stopp",
     "hapticsNoVibrator": "Dieses Gerät hat keinen Vibrator",
     "hapticsLoadError": "Vibrator-Eigenschaften konnten nicht gelesen werden",
-    "hapticsPlayError": "Vibration konnte nicht gestartet werden"
+    "hapticsPlayError": "Vibration konnte nicht gestartet werden",
+    "homeAction": "Zur Hauptseite"
 }

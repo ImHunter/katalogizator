@@ -1267,4 +1267,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get hapticsPlayError => 'Не вдалося запустити вібрацію';
+
+  @override
+  String get homeAction => 'На головний екран';
 }
