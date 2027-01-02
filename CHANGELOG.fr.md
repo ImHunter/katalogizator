@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Corrigé
+
+- L'import d'une sauvegarde rejette une archive trop volumineuse ou suspecte
+  avant le dépaquetage, ce qui protège la mémoire et le stockage.
+
 ## [1.7.2+12] - 2027-01-02
 
 ### Modifié

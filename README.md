@@ -13,6 +13,9 @@
 браузере — [docs/user-guide.html](docs/user-guide.html) и
 [docs/user-guide.en.html](docs/user-guide.en.html).
 
+Архитектура и поток данных — [docs/architecture.md](docs/architecture.md). Правила
+для разработчиков и ИИ-агентов — [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Возможности
 
 - **Каталог** — иерархия «якорь → коробка → вещь», создание и редактирование
@@ -45,13 +48,14 @@
 lib/
 ├── main.dart              точка входа: настройки, провайдеры
 ├── app.dart               MaterialApp: тема, локаль, делегаты
-├── core/                  настройки, тема, общий каркас экранов, правовые тексты, отклик сканов
+├── core/                  настройки, тема, версия, правовые тексты, отклик сканов
 ├── application/           прикладной слой: ScanController и стратегии режимов сканирования
 ├── data/                  модели, CatalogStore, Drift-БД, NFC-адаптер, фото, резервная копия
 │   └── catalog/           запросы, починка и сервисы сущностей/фото/тегов/NFC
 ├── features/
 │   ├── catalog/           каталог, карточки, теги, соседи, создание сущностей
-│   └── settings/          настройки и резервная копия
+│   ├── settings/          настройки и резервная копия
+│   └── shared/            общий каркас экранов (BaseScreen, строка состояния NFC)
 └── l10n/                  ARB-строки и сгенерированные локализации (ru, en, uk, kk, be, de, fr, es)
 ```
 
@@ -70,12 +74,22 @@ flutter build apk --debug    # отладочная сборка APK
 # Релизная сборка с обфускацией (символы остаются в build/symbols и не публикуются):
 powershell -ExecutionPolicy Bypass -File tool\build_release.ps1 -Target appbundle
 
+# Тестовая сборка для проверки на телефоне (версия X.Y.Z-test):
+powershell -ExecutionPolicy Bypass -File tool\build_current.ps1
+
+# Диагностическая сборка: экран диагностики вибрации и нативные логи Haptics
+# (версия X.Y.Z-dbg1, включается --dart-define=HAPTICS_DIAGNOSTICS=true):
+powershell -ExecutionPolicy Bypass -File tool\build_current.ps1 -Diagnostics
+
 # Генерация кода Drift после правок таблиц:
 flutter pub run build_runner build
 ```
 
 Для release-сборки нужны `private/key.properties` и keystore в `private/`;
 этот каталог в Git не входит. Debug-сборка работает без него.
+
+`flutter analyze` и `flutter test` также запускаются на каждый push и pull request
+в GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 Выпуск версии, обновление [CHANGELOG.md](CHANGELOG.md) и сборка всех бинарников —
 по инструкции [docs/release-process.md](docs/release-process.md).

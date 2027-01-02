@@ -654,5 +654,77 @@ void main() {
     expect(loadedPhoto.inDatabase, isTrue);
     expect(await persistence.loadPhotoBytes(loadedPhoto.id), _webpBytes);
     expect(loaded.boxes.single.anchorId, 'anchor-1');
+
+    // После импорта blob'ы уже в базе: стор не держит их в памяти.
+    final ItemPhoto inMemoryPhoto = store.itemById('item-1')!.photos.single;
+    expect(inMemoryPhoto.bytes, isNull);
+    expect(inMemoryPhoto.inDatabase, isTrue);
+    expect(await store.photoBytes(inMemoryPhoto), _webpBytes);
+  });
+
+  group('пределы распаковки резервной копии', () {
+    Matcher damaged() => throwsA(
+      isA<BackupException>().having(
+        (BackupException e) => e.kind,
+        'kind',
+        BackupErrorKind.damagedArchive,
+      ),
+    );
+
+    test('слишком много файлов отклоняется до разбора', () async {
+      final String zipPath = _writeZip(
+        tempDir,
+        'many.zip',
+        encodeBackupCatalog(const CatalogData(), const <String, String>{}),
+        files: <String, List<int>>{
+          'notes.txt': <int>[1, 2, 3],
+        },
+      );
+      final CatalogBackupService limited = CatalogBackupService(
+        dataRoot: tempDir.path,
+        limits: const BackupLimits(maxEntries: 2),
+      );
+      await expectLater(limited.inspect(zipPath), damaged());
+    });
+
+    test('слишком большое фото отклоняется', () async {
+      final String zipPath = '${tempDir.path}/export.zip';
+      await service.export(_sampleData(), zipPath);
+      final CatalogBackupService limited = CatalogBackupService(
+        dataRoot: tempDir.path,
+        limits: const BackupLimits(maxPhotoBytes: 8),
+      );
+      await expectLater(limited.inspect(zipPath), damaged());
+    });
+
+    test('слишком большой data.json отклоняется', () async {
+      final String zipPath = '${tempDir.path}/export.zip';
+      await service.export(_sampleData(), zipPath);
+      final CatalogBackupService limited = CatalogBackupService(
+        dataRoot: tempDir.path,
+        limits: const BackupLimits(maxDataBytes: 8),
+      );
+      await expectLater(limited.inspect(zipPath), damaged());
+    });
+
+    test('импорт с превышенным пределом не меняет каталог', () async {
+      final String zipPath = '${tempDir.path}/export.zip';
+      await service.export(_sampleData(), zipPath);
+      final BackupCatalog catalog = await service.inspect(zipPath);
+      final CatalogStore store = CatalogStore();
+      addTearDown(store.dispose);
+      store.addAnchor(name: 'Старый якорь', nfcUid: 'OLD-1');
+      final CatalogBackupService limited = CatalogBackupService(
+        dataRoot: tempDir.path,
+        limits: const BackupLimits(maxPhotoBytes: 8),
+      );
+
+      await expectLater(
+        limited.importCatalog(store, catalog, mode: PhotoStorageMode.database),
+        damaged(),
+      );
+
+      expect(store.anchors.map((Anchor a) => a.name), <String>['Старый якорь']);
+    });
   });
 }

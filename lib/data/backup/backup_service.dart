@@ -18,6 +18,9 @@ import '../photo_file_name.dart';
 import '../photo_service.dart';
 import 'backup_format.dart';
 
+/// Сигнальный файл фиксирован; всё длиннее — признак подделки архива.
+const int _kMarkerReadLimitBytes = 1024;
+
 /// Преобразование байтов фото для режима «в базе».
 typedef BackupPhotoEncoder = Future<Uint8List> Function(Uint8List bytes);
 
@@ -27,6 +30,32 @@ class BackupExportProgress {
 
   final int done;
   final int total;
+}
+
+/// Пределы распаковки резервной копии.
+///
+/// Защищают память и диск от ZIP-бомб: поддельный архив с миллионами записей
+/// или гигантскими файлами отклоняется до того, как содержимое будет прочитано.
+/// Значения с большим запасом покрывают личный каталог с тысячами фотографий.
+class BackupLimits {
+  const BackupLimits({
+    this.maxEntries = 20000,
+    this.maxDataBytes = 64 * 1024 * 1024,
+    this.maxPhotoBytes = 32 * 1024 * 1024,
+    this.maxTotalBytes = 2 * 1024 * 1024 * 1024,
+  });
+
+  /// Максимум файлов в архиве (фото, `data.json` и сигнальный файл).
+  final int maxEntries;
+
+  /// Максимум несжатого размера `data.json`.
+  final int maxDataBytes;
+
+  /// Максимум несжатого размера одного фото.
+  final int maxPhotoBytes;
+
+  /// Максимум суммарного несжатого размера всех файлов архива.
+  final int maxTotalBytes;
 }
 
 /// Готовый архив до сохранения в выбранное пользователем место.
@@ -88,11 +117,15 @@ class CatalogBackupService {
     required this.dataRoot,
     BackupPhotoEncoder? encodePhoto,
     DateTime Function()? now,
+    this.limits = const BackupLimits(),
   }) : _encodePhoto = encodePhoto ?? encodePhotoBytesForDatabase,
        _now = now ?? DateTime.now;
 
   /// Папка данных приложения: сюда импорт кладёт фото в режиме «в файлах».
   final String dataRoot;
+
+  /// Пределы распаковки; тесты подменяют их малыми значениями.
+  final BackupLimits limits;
 
   final BackupPhotoEncoder _encodePhoto;
   final DateTime Function() _now;
@@ -214,6 +247,7 @@ class CatalogBackupService {
     }
     try {
       final Archive archive = _decodeArchive(input);
+      _validateArchive(archive);
       final ArchiveFile? markerEntry = _findFile(
         archive,
         kBackupMarkerFileName,
@@ -228,6 +262,7 @@ class CatalogBackupService {
         await _closeEntry(markerEntry);
       }
       if (markerBytes == null ||
+          markerBytes.length > _kMarkerReadLimitBytes ||
           utf8.decode(markerBytes, allowMalformed: true).trim() !=
               kBackupMarkerContent) {
         throw const BackupException(BackupErrorKind.markerMissing);
@@ -244,6 +279,9 @@ class CatalogBackupService {
       }
       if (bytes == null) {
         throw const BackupException(BackupErrorKind.invalidData);
+      }
+      if (bytes.length > limits.maxDataBytes) {
+        throw _limitExceeded('data.json is ${bytes.length} bytes');
       }
       final Object? json;
       try {
@@ -313,6 +351,7 @@ class CatalogBackupService {
     bool committed = false;
     try {
       final Archive archive = _decodeArchive(input);
+      _validateArchive(archive);
       final Map<String, ArchiveFile> entries = <String, ArchiveFile>{
         for (final ArchiveFile entry in archive.files)
           if (entry.isFile) entry.name: entry,
@@ -339,6 +378,9 @@ class CatalogBackupService {
         }
         if (bytes == null || bytes.isEmpty) {
           throw const BackupException(BackupErrorKind.photoMissing);
+        }
+        if (bytes.length > limits.maxPhotoBytes) {
+          throw _limitExceeded('photo ${photo.file} is ${bytes.length} bytes');
         }
         return bytes;
       }
@@ -566,6 +608,45 @@ class CatalogBackupService {
         details: error.toString(),
       );
     }
+  }
+
+  /// Проверяет размеры до распаковки: центральный каталог ZIP уже содержит
+  /// несжатые размеры, поэтому бомбы отсекаются без чтения содержимого.
+  void _validateArchive(Archive archive) {
+    int files = 0;
+    int totalBytes = 0;
+    for (final ArchiveFile entry in archive.files) {
+      if (!entry.isFile) {
+        continue;
+      }
+      files++;
+      if (files > limits.maxEntries) {
+        throw _limitExceeded('more than ${limits.maxEntries} files');
+      }
+      final int size = entry.size;
+      if (size < 0) {
+        throw _limitExceeded('negative size of ${entry.name}');
+      }
+      totalBytes += size;
+      if (totalBytes > limits.maxTotalBytes) {
+        throw _limitExceeded(
+          'total size exceeds ${limits.maxTotalBytes} bytes',
+        );
+      }
+      if (entry.name == 'data.json' && size > limits.maxDataBytes) {
+        throw _limitExceeded('data.json size $size');
+      }
+      if (entry.name.startsWith('photos/') && size > limits.maxPhotoBytes) {
+        throw _limitExceeded('photo ${entry.name} size $size');
+      }
+    }
+  }
+
+  BackupException _limitExceeded(String details) {
+    return BackupException(
+      BackupErrorKind.damagedArchive,
+      details: 'archive limit exceeded: $details',
+    );
   }
 
   Future<Uint8List?> _photoBytes(

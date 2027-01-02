@@ -69,6 +69,7 @@ void main() {
     expect(play.arguments, <String, Object>{
       'timings': <int>[0, 30],
       'cancel': false,
+      'diagnostics': false,
     });
 
     await tester.tap(
@@ -94,6 +95,7 @@ void main() {
       'amplitudes': <int>[0, 255],
       'usage': 'alarm',
       'cancel': true,
+      'diagnostics': false,
     });
   });
 }

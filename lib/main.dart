@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'app.dart';
+import 'core/app_info.dart';
 import 'core/app_settings.dart';
 import 'core/settings/prefs_settings_storage.dart';
 import 'core/storage/app_storage.dart';
@@ -22,7 +23,6 @@ import 'data/db/catalog_persistence.dart';
 import 'data/nfc/flutter_nfc_kit_scanner.dart';
 import 'application/scan/scan_controller.dart';
 import 'features/settings/backup_controller.dart';
-import 'features/settings/settings_page.dart' show kAppVersion;
 
 /// Слушатель жизненного цикла живёт всё приложение.
 // ignore: unused_element

@@ -1,5 +1,6 @@
-/// Доступность NFC на устройстве.
-enum NfcAvailability { available, disabled, notSupported }
+import '../../core/nfc_availability.dart';
+
+export '../../core/nfc_availability.dart';
 
 /// Источник UID считанных NFC-меток.
 ///

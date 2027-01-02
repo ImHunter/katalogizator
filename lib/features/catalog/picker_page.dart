@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/base_screen.dart';
+import '../shared/base_screen.dart';
 import '../../data/catalog_store.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';

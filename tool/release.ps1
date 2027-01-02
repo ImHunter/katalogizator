@@ -125,20 +125,20 @@ try {
     $whatsNewHeading + "`n`n" + $newWhatsNewBody +
     $listing.Substring($whatsNew.Index + $whatsNew.Length)
 
-  $settingsPath = Join-Path $projectRoot 'lib\features\settings\settings_page.dart'
-  $settings = Read-Utf8 $settingsPath
+  $appInfoPath = Join-Path $projectRoot 'lib\core\app_info.dart'
+  $appInfo = Read-Utf8 $appInfoPath
   $versionConstRegex = [regex]"(?m)^const String kAppVersion = '[^']+';"
-  if ($versionConstRegex.Matches($settings).Count -ne 1) {
-    throw 'settings_page.dart must contain exactly one kAppVersion constant'
+  if ($versionConstRegex.Matches($appInfo).Count -ne 1) {
+    throw 'app_info.dart must contain exactly one kAppVersion constant'
   }
-  $settings = $versionConstRegex.Replace(
-    $settings,
+  $appInfo = $versionConstRegex.Replace(
+    $appInfo,
     "const String kAppVersion = '$versionName';"
   )
 
   $pubspec = $versionRegex.Replace($pubspec, "version: $fullVersion")
   Write-Utf8 $pubspecPath $pubspec
-  Write-Utf8 $settingsPath $settings
+  Write-Utf8 $appInfoPath $appInfo
   Write-Utf8 $listingPath $listing
 
   if (-not $SkipTests) {
@@ -212,7 +212,7 @@ ${hashesText}$fence
   Write-Utf8 (Join-Path $evidenceDir "SHA256SUMS-$fullVersion.txt") $hashesText
 
   if (-not $NoCommit) {
-    & git add -- pubspec.yaml docs/store-listing.md lib/features/settings/settings_page.dart CHANGELOG.md CHANGELOG.en.md CHANGELOG.uk.md CHANGELOG.kk.md CHANGELOG.be.md CHANGELOG.de.md CHANGELOG.fr.md CHANGELOG.es.md
+    & git add -- pubspec.yaml docs/store-listing.md lib/core/app_info.dart CHANGELOG.md CHANGELOG.en.md CHANGELOG.uk.md CHANGELOG.kk.md CHANGELOG.be.md CHANGELOG.de.md CHANGELOG.fr.md CHANGELOG.es.md
     if ($LASTEXITCODE -ne 0) {
       throw 'git add failed'
     }

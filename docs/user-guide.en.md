@@ -370,8 +370,8 @@ In settings:
   own language, and the choice is a dropdown.
 - **Appearance** — System, Light, or Dark.
 - **Scan feedback** — vibration when reading tags; it can be turned off, while visual
-  cues remain. If vibration is turned off in the system itself, feedback stays silent
-  too.
+  cues remain. Feedback does not depend on the system touch vibration setting: this
+  switch is the only way to turn it off.
 - **Photos** — the same "In database / In files" choice with conversion.
 - **Backup** — "Export data" builds an `.asl` file (it is a ZIP inside) with a marker
   file and saves it to `Documents/antresol` on Android 10+; on Android 7–9 choose the

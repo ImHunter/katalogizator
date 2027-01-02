@@ -177,6 +177,7 @@ class MainActivity : FlutterActivity() {
                     "play" -> {
                         val timings = call.argument<List<Int>>("timings")
                         val amplitudes = call.argument<List<Int>>("amplitudes")
+                        val diagnostics = call.argument<Boolean>("diagnostics") == true
                         if (
                             timings == null ||
                                 amplitudes == null ||
@@ -188,7 +189,7 @@ class MainActivity : FlutterActivity() {
                                 null,
                             )
                         } else {
-                            playHaptic(timings, amplitudes)
+                            playHaptic(timings, amplitudes, diagnostics)
                             result.success(null)
                         }
                     }
@@ -198,6 +199,7 @@ class MainActivity : FlutterActivity() {
                         val amplitudes = call.argument<List<Int>>("amplitudes")
                         val usage = call.argument<String>("usage")
                         val cancelBefore = call.argument<Boolean>("cancel") == true
+                        val diagnostics = call.argument<Boolean>("diagnostics") == true
                         if (timings == null) {
                             result.error("bad_args", "timings is required", null)
                         } else if (
@@ -214,6 +216,7 @@ class MainActivity : FlutterActivity() {
                                 amplitudes,
                                 usage,
                                 cancelBefore,
+                                diagnostics,
                             )
                             if (error == null) {
                                 result.success(null)
@@ -983,26 +986,31 @@ class MainActivity : FlutterActivity() {
 
     /// Проигрывает waveform из Dart: интервалы [пауза, вибрация, ...].
     @Suppress("DEPRECATION")
-    private fun playHaptic(timings: List<Int>, amplitudes: List<Int>) {
+    private fun playHaptic(
+        timings: List<Int>,
+        amplitudes: List<Int>,
+        diagnostics: Boolean,
+    ) {
         val vibrator = vibratorOrNull() ?: return
         val timingsArray = LongArray(timings.size) { timings[it].toLong() }
         val amplitudesArray = IntArray(amplitudes.size) { amplitudes[it] }
-        val hapticsEnabled = systemHapticsEnabled()
         val amplitudeControl = hasAmplitudeControl(vibrator)
-        val branch = when {
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> "legacy"
-            amplitudeControl -> "amplitude"
-            else -> "plain"
+        if (diagnostics) {
+            val branch = when {
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> "legacy"
+                amplitudeControl -> "amplitude"
+                else -> "plain"
+            }
+            Log.i(
+                "Haptics",
+                "play sdk=${Build.VERSION.SDK_INT} model=${Build.MODEL} " +
+                    "hasVibrator=${vibrator.hasVibrator()} " +
+                    "hasAmplitudeControl=$amplitudeControl branch=$branch " +
+                    "hapticsEnabled=${systemHapticsEnabled()} " +
+                    "timings=${timingsArray.contentToString()} " +
+                    "amplitudes=${amplitudesArray.contentToString()}",
+            )
         }
-        Log.i(
-            "Haptics",
-            "play sdk=${Build.VERSION.SDK_INT} model=${Build.MODEL} " +
-                "hasVibrator=${vibrator.hasVibrator()} " +
-                "hasAmplitudeControl=$amplitudeControl branch=$branch " +
-                "hapticsEnabled=$hapticsEnabled " +
-                "timings=${timingsArray.contentToString()} " +
-                "amplitudes=${amplitudesArray.contentToString()}",
-        )
         if (!vibrator.hasVibrator()) {
             return
         }
@@ -1018,7 +1026,7 @@ class MainActivity : FlutterActivity() {
             } else {
                 VibrationEffect.createWaveform(timingsArray, -1)
             }
-            vibrator.vibrate(effect)
+            vibrator.vibrate(effect, feedbackAudioAttributes())
         } else {
             vibrator.vibrate(timingsArray, -1)
         }
@@ -1046,6 +1054,7 @@ class MainActivity : FlutterActivity() {
         amplitudes: List<Int>?,
         usage: String?,
         cancelBefore: Boolean,
+        diagnostics: Boolean,
     ): String? {
         val vibrator = vibratorOrNull() ?: return "vibrator service is unavailable"
         if (!vibrator.hasVibrator()) {
@@ -1053,20 +1062,22 @@ class MainActivity : FlutterActivity() {
         }
         val timingsArray = LongArray(timings.size) { timings[it].toLong() }
         val amplitudeControl = hasAmplitudeControl(vibrator)
-        val branch = when {
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> "legacy"
-            amplitudes != null -> "amplitude"
-            else -> "plain"
+        if (diagnostics) {
+            val branch = when {
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> "legacy"
+                amplitudes != null -> "amplitude"
+                else -> "plain"
+            }
+            Log.i(
+                "Haptics",
+                "raw sdk=${Build.VERSION.SDK_INT} branch=$branch " +
+                    "hasAmplitudeControl=$amplitudeControl " +
+                    "hapticsEnabled=${systemHapticsEnabled()} " +
+                    "cancelBefore=$cancelBefore usage=${usage ?: "default"} " +
+                    "timings=${timingsArray.contentToString()} " +
+                    "amplitudes=${amplitudes?.toString() ?: "none"}",
+            )
         }
-        Log.i(
-            "Haptics",
-            "raw sdk=${Build.VERSION.SDK_INT} branch=$branch " +
-                "hasAmplitudeControl=$amplitudeControl " +
-                "hapticsEnabled=${systemHapticsEnabled()} " +
-                "cancelBefore=$cancelBefore usage=${usage ?: "default"} " +
-                "timings=${timingsArray.contentToString()} " +
-                "amplitudes=${amplitudes?.toString() ?: "none"}",
-        )
         if (cancelBefore) {
             vibrator.cancel()
         }
@@ -1094,7 +1105,9 @@ class MainActivity : FlutterActivity() {
                 vibrator.vibrate(timingsArray, -1)
             }
         } catch (error: Exception) {
-            Log.i("Haptics", "raw failed: ${error.message}")
+            if (diagnostics) {
+                Log.i("Haptics", "raw failed: ${error.message}")
+            }
             return error.message ?: "vibration failed"
         }
         return null
@@ -1118,6 +1131,14 @@ class MainActivity : FlutterActivity() {
         }
         return AudioAttributes.Builder()
             .setUsage(usageCode)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+    }
+
+    /// Атрибуты рабочего отклика сканов: тот же usage и тип, что в диагностике.
+    private fun feedbackAudioAttributes(): AudioAttributes {
+        return AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
     }

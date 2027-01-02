@@ -58,6 +58,7 @@ class HapticsDiagnostics {
       'amplitudes': ?amplitudes,
       'usage': ?usage,
       'cancel': cancelBefore,
+      'diagnostics': kHapticsDiagnostics,
     });
   }
 

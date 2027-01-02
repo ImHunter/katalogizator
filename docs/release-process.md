@@ -30,9 +30,9 @@
 - `Z` (patch) — исправления и полировка.
 - `N` — номер сборки; увеличивается **при каждом** выпуске бинарников, даже если
   `X.Y.Z` не меняется.
-- `versionName` в приложении (`kAppVersion`) и `versionCode` Android берутся из этой
-  версии. Скрипт обновляет `pubspec.yaml` и `kAppVersion` вместе; тест
-  `test/version_test.dart` проверяет, что они совпадают.
+- `versionName` в приложении (`kAppVersion` в `lib/core/app_info.dart`) и
+  `versionCode` Android берутся из этой версии. Скрипт обновляет `pubspec.yaml` и
+  `kAppVersion` вместе; тест `test/version_test.dart` проверяет, что они совпадают.
 
 ## Процедура выпуска
 

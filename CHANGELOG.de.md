@@ -6,6 +6,11 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+### Behoben
+
+- Der Import einer Sicherung weist ein zu großes oder verdächtiges Archiv schon
+  vor dem Entpacken ab und schützt so Speicher und Datenträger.
+
 ## [1.7.2+12] - 2027-01-02
 
 ### Geändert

@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../data/nfc/nfc_scanner.dart';
-import '../application/scan/scan_controller.dart';
-import '../application/scan/scan_mode.dart';
-import '../l10n/app_localizations.dart';
-import 'theme.dart';
+import '../../application/scan/scan_controller.dart';
+import '../../application/scan/scan_mode.dart';
+import '../../core/nfc_availability.dart';
+import '../../core/theme.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Общий каркас экрана: AppBar с заголовком, кнопками и строкой состояния NFC.
 ///

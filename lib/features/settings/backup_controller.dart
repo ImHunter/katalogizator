@@ -10,7 +10,7 @@ import '../../data/backup/backup_save_info.dart';
 import '../../data/backup/backup_service.dart';
 import '../../data/backup/backup_store.dart';
 import '../../data/catalog_store.dart';
-import '../../data/db/catalog_persistence.dart';
+import '../../data/db/catalog_data.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 

@@ -6,6 +6,11 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Fixed
+
+- Backup import rejects an oversized or suspicious archive before unpacking,
+  protecting memory and storage.
+
 ## [1.7.2+12] - 2027-01-02
 
 ### Changed

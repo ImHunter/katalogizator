@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/base_screen.dart';
+import '../shared/base_screen.dart';
 import '../../core/haptics_diagnostics.dart';
 import '../../l10n/app_localizations.dart';
 

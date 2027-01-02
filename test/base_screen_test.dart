@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import 'package:katalogizator/core/base_screen.dart';
+import 'package:katalogizator/features/shared/base_screen.dart';
 import 'package:katalogizator/core/theme.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';

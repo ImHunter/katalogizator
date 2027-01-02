@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:katalogizator/application/scan/scan_signal_mapping.dart';
 import 'package:katalogizator/core/scan_feedback.dart';
 import 'package:katalogizator/data/models/anchor.dart';
 import 'package:katalogizator/application/scan/scan_mode.dart';

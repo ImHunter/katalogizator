@@ -4,7 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_languages.dart';
-import '../../core/base_screen.dart';
+import '../shared/base_screen.dart';
 import '../../core/section_header.dart';
 import '../../l10n/app_localizations.dart';
 

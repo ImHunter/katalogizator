@@ -12,6 +12,9 @@ User guide (game-style) — [docs/user-guide.en.md](docs/user-guide.en.md);
 browser version — [docs/user-guide.en.html](docs/user-guide.en.html).
 Russian version — [docs/user-guide.md](docs/user-guide.md).
 
+Architecture and data flow — [docs/architecture.md](docs/architecture.md). Rules for
+developers and AI agents — [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Features
 
 - **Catalog** — the "anchor → box → item" hierarchy, creating and editing
@@ -45,13 +48,14 @@ Russian version — [docs/user-guide.md](docs/user-guide.md).
 lib/
 ├── main.dart              entry point: settings, providers
 ├── app.dart               MaterialApp: theme, locale, delegates
-├── core/                  settings, theme, shared screen shell, legal texts, scan feedback
+├── core/                  settings, theme, app version, legal texts, scan feedback
 ├── application/           application layer: ScanController and scan mode strategies
 ├── data/                  models, CatalogStore, Drift DB, NFC adapter, photos, backup
 │   └── catalog/           queries, integrity repair, and entity/photo/tag/NFC services
 ├── features/
 │   ├── catalog/           catalog, cards, tags, neighbors, entity creation
-│   └── settings/          settings and backup
+│   ├── settings/          settings and backup
+│   └── shared/            shared screen shell (BaseScreen, NFC status strip)
 └── l10n/                  ARB strings and generated localizations (ru, en, uk, kk, be, de, fr, es)
 ```
 
@@ -70,12 +74,22 @@ flutter build apk --debug    # debug APK build
 # Release build with obfuscation (symbols stay in build/symbols and are not published):
 powershell -ExecutionPolicy Bypass -File tool\build_release.ps1 -Target appbundle
 
+# Test build for a phone (version X.Y.Z-test):
+powershell -ExecutionPolicy Bypass -File tool\build_current.ps1
+
+# Diagnostics build: haptics diagnostics screen and native Haptics logs
+# (version X.Y.Z-dbg1, enabled with --dart-define=HAPTICS_DIAGNOSTICS=true):
+powershell -ExecutionPolicy Bypass -File tool\build_current.ps1 -Diagnostics
+
 # Generate Drift code after table changes:
 flutter pub run build_runner build
 ```
 
 A release build requires `private/key.properties` and the keystore in `private/`;
 that directory is not tracked in Git. Debug builds work without it.
+
+`flutter analyze` and `flutter test` also run on every push and pull request in
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
 
 The release procedure, [CHANGELOG.md](CHANGELOG.md) updates and building all
 artifacts are described in [docs/release-process.md](docs/release-process.md).

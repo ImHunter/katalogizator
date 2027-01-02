@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:katalogizator/features/settings/settings_page.dart';
+import 'package:katalogizator/core/app_info.dart';
 
 void main() {
   test('версия в настройках совпадает с pubspec.yaml', () {

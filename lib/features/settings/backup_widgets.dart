@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/backup/backup_files.dart';
 import '../../data/backup/backup_format.dart';
 import '../../data/backup/backup_store.dart';
-import '../../data/db/catalog_persistence.dart';
+import '../../data/db/catalog_data.dart';
 import '../../l10n/app_localizations.dart';
 import 'backup_controller.dart';
 import 'backup_formatting.dart';

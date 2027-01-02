@@ -2,8 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_languages.dart';
+import '../../core/app_info.dart';
 import '../../core/app_settings.dart';
-import '../../core/base_screen.dart';
+import '../shared/base_screen.dart';
 import '../../core/haptics_diagnostics.dart';
 import '../../core/legal.dart';
 import '../../core/section_header.dart';
@@ -12,7 +13,7 @@ import '../../core/storage/app_storage.dart';
 import '../../data/backup/backup_files.dart';
 import '../../data/backup/backup_store.dart';
 import '../../data/catalog_store.dart';
-import '../../data/db/catalog_persistence.dart';
+import '../../data/db/catalog_data.dart';
 import '../../data/photo_converter.dart';
 import '../../l10n/app_localizations.dart';
 import 'backup_controller.dart';
@@ -24,25 +25,6 @@ import 'backup_widgets.dart';
 import 'haptics_diagnostics_page.dart';
 import 'privacy_policy_page.dart';
 import 'whats_new_page.dart';
-
-/// Версия показывается в разделе «О программе».
-const String kAppVersion = '1.7.2';
-
-/// Метка тестовой сборки; пустая — обычный релиз.
-const String kAppBuildLabel = String.fromEnvironment('APP_BUILD_LABEL');
-
-/// Короткий хеш коммита тестовой сборки; пустой — не показывается.
-const String kAppBuildCommit = String.fromEnvironment('APP_BUILD_COMMIT');
-
-/// Версия для «О программе» с меткой и коммитом тестовой сборки.
-String formatAppVersion({
-  String version = kAppVersion,
-  String buildLabel = kAppBuildLabel,
-  String commit = kAppBuildCommit,
-}) {
-  final String label = buildLabel.isEmpty ? version : buildLabel;
-  return commit.isEmpty ? label : '$label · $commit';
-}
 
 /// Экран настроек: язык интерфейса и тема оформления.
 class SettingsPage extends StatelessWidget {

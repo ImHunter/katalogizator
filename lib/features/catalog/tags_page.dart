@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
 import '../../data/catalog_undo.dart';
-import '../../core/base_screen.dart';
+import '../shared/base_screen.dart';
 import '../../core/tag_colors.dart';
 import '../../core/undo_snack_bar.dart';
 import '../../data/models/tag.dart';

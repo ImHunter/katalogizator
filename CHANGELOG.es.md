@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Corregido
+
+- La importación de una copia rechaza un archivo demasiado grande o sospechoso
+  antes de descomprimirlo, protegiendo la memoria y el almacenamiento.
+
 ## [1.7.2+12] - 2027-01-02
 
 ### Cambiado

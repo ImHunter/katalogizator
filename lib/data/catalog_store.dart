@@ -145,26 +145,30 @@ class CatalogStore extends ChangeNotifier {
   Future<void> replaceAll(CatalogData data) async {
     await flush();
     final CatalogPersistence? persistence = _persistence;
+    CatalogData inMemory = data;
     if (persistence != null) {
       await persistence.save(data);
+      // Blob'ы уже в базе: не держим их все в памяти после импорта, фото из
+      // базы читаются лениво через CatalogPhotoService.
+      inMemory = _withoutDatabasePhotoBytes(data);
     }
     _loading = true;
     try {
       _anchors
         ..clear()
-        ..addAll(data.anchors);
+        ..addAll(inMemory.anchors);
       _boxes
         ..clear()
-        ..addAll(data.boxes);
+        ..addAll(inMemory.boxes);
       _items
         ..clear()
-        ..addAll(data.items);
+        ..addAll(inMemory.items);
       _tagTypes
         ..clear()
-        ..addAll(data.tagTypes);
+        ..addAll(inMemory.tagTypes);
       _tags
         ..clear()
-        ..addAll(data.tags);
+        ..addAll(inMemory.tags);
       _photoService.clearCache();
     } finally {
       _loading = false;
@@ -173,6 +177,39 @@ class CatalogStore extends ChangeNotifier {
     _lastSaveError = null;
     _resetSaveRetry();
     super.notifyListeners();
+  }
+
+  /// Копия снимка без байтов фото, которые уже записаны в базу.
+  ///
+  /// В памяти остаются только метаданные: при показе фото снова подгружается
+  /// по требованию из SQLite.
+  static CatalogData _withoutDatabasePhotoBytes(CatalogData data) {
+    List<ItemPhoto> withoutBytes(Iterable<ItemPhoto> source) {
+      return <ItemPhoto>[
+        for (final ItemPhoto photo in source)
+          if (photo.bytes != null && photo.inDatabase)
+            photo.copyWith(clearBytes: true, inDatabase: true)
+          else
+            photo,
+      ];
+    }
+
+    return CatalogData(
+      anchors: <Anchor>[
+        for (final Anchor anchor in data.anchors)
+          anchor.withPhotos(withoutBytes(anchor.photos)),
+      ],
+      boxes: <Box>[
+        for (final Box box in data.boxes)
+          box.withPhotos(withoutBytes(box.photos)),
+      ],
+      items: <Item>[
+        for (final Item item in data.items)
+          item.withPhotos(withoutBytes(item.photos)),
+      ],
+      tagTypes: data.tagTypes,
+      tags: data.tags,
+    );
   }
 
   /// Полностью очищает каталог: сущности, теги, виды тегов и фото из базы.
