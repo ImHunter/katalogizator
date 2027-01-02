@@ -1213,4 +1213,56 @@ class AppLocalizationsBe extends AppLocalizations {
 
   @override
   String get contentsEmptyFilter => 'Няма рэчаў з выбранымі тэгамі';
+
+  @override
+  String get hapticsDiagnosticsTitle => 'Дыягностыка вібрацыі';
+
+  @override
+  String get hapticsDiagnosticsNote =>
+      'Сырыя патэрны вібраматара без NFC і логікі пошуку';
+
+  @override
+  String get hapticsExplicitAmplitude => 'Яўная амплітуда 255';
+
+  @override
+  String get hapticsUsage => 'Выкарыстанне AudioAttributes';
+
+  @override
+  String get hapticsUsageDefault => 'Па змаўчанні';
+
+  @override
+  String get hapticsUsageAlarm => 'Будзільнік';
+
+  @override
+  String get hapticsUsageNotification => 'Апавяшчэнне';
+
+  @override
+  String get hapticsUsageAccessibility => 'Спецыяльныя магчымасці';
+
+  @override
+  String get hapticsCancelBefore => 'Скасоўваць вібрацыю перад запускам';
+
+  @override
+  String get hapticsPatternTick => '30 мс';
+
+  @override
+  String get hapticsPatternLong => '1000 мс';
+
+  @override
+  String get hapticsPatternDouble => '2 × 200 мс, паўза 400 мс';
+
+  @override
+  String get hapticsPatternTriple => '3 × 200 мс, паўза 200 мс';
+
+  @override
+  String get hapticsStop => 'Спыніць';
+
+  @override
+  String get hapticsNoVibrator => 'На прыладзе няма вібратара';
+
+  @override
+  String get hapticsLoadError => 'Не ўдалося атрымаць параметры вібраматара';
+
+  @override
+  String get hapticsPlayError => 'Не ўдалося запусціць вібрацыю';
 }

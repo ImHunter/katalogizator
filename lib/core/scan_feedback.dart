@@ -4,19 +4,32 @@ import 'package:flutter/services.dart';
 import '../application/scan/scan_outcome.dart';
 
 /// Смысловой тактильный сигнал, не зависящий от конкретного режима.
-enum ScanSignal { tick, warm, hot, bingo, success, error, activation, repeat }
+enum ScanSignal {
+  tick,
+  cold,
+  warm,
+  hot,
+  bingo,
+  success,
+  error,
+  activation,
+  repeat,
+}
 
 /// Пауза между импульсами в составных сигналах.
 const int kScanPulseGapMs = 110;
 
-/// Пауза между двумя короткими импульсами «Тепло» / «Горячо».
-const int kScanHeatGapMs = 400;
+/// Пауза между импульсами «Тепло» / «Горячо».
+const int kScanHeatGapMs = 300;
+
+/// Импульс поискового вердикта «Холодно»/«Промах» и каждый импульс теплоты.
+const int kScanSearchPulseMs = 200;
 
 /// Амплитуда по умолчанию: система выбирает её сама.
 const int kScanDefaultAmplitude = -1;
 
 /// «Бинго» — один длинный импульс.
-const int kScanBingoDurationMs = 1000;
+const int kScanBingoDurationMs = 800;
 
 /// Короткое подтверждение повтора — 60% от максимума.
 const int kScanRepeatAmplitude = 153;
@@ -74,8 +87,17 @@ extension ScanSignalWaveform on ScanSignal {
   HapticWaveform get waveform {
     return switch (this) {
       ScanSignal.tick => _single(30),
-      ScanSignal.warm => _double(80, 80, gapMs: kScanHeatGapMs),
-      ScanSignal.hot => _double(80, 80, gapMs: kScanHeatGapMs),
+      ScanSignal.cold => _single(kScanSearchPulseMs),
+      ScanSignal.warm => _double(
+        kScanSearchPulseMs,
+        kScanSearchPulseMs,
+        gapMs: kScanHeatGapMs,
+      ),
+      ScanSignal.hot => _double(
+        kScanSearchPulseMs,
+        kScanSearchPulseMs,
+        gapMs: kScanHeatGapMs,
+      ),
       ScanSignal.bingo => _single(kScanBingoDurationMs),
       ScanSignal.success => _double(80, 80),
       ScanSignal.error => HapticWaveform.fromPulses(const <HapticPulse>[
@@ -185,8 +207,8 @@ ScanSignal signalForOutcome(ScanOutcome outcome) {
       SearchHeat.bingo => ScanSignal.bingo,
       SearchHeat.hot => ScanSignal.hot,
       SearchHeat.warm => ScanSignal.warm,
-      SearchHeat.cold => ScanSignal.tick,
-      SearchHeat.miss => ScanSignal.tick,
+      SearchHeat.cold => ScanSignal.cold,
+      SearchHeat.miss => ScanSignal.cold,
     },
     NeighborsScanOutcome(:final kind) => switch (kind) {
       NeighborEventKind.confirmed ||

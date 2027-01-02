@@ -6,10 +6,14 @@
 
 - En el modo de búsqueda, un escaneo repetido de la misma etiqueta se suprime
   ahora durante 0,8 segundos en lugar de 1 segundo.
-- En «Tibio»/«Caliente» la pausa entre los dos pulsos cortos es más larga, y
-  «Bingo» vibra ahora más tiempo: los niveles se distinguen mejor al tacto.
+- La vibración de búsqueda ahora es más clara: «Frío» y «Fallo» — un pulso de
+  200 ms, «Tibio» y «Caliente» — dos pulsos de 200 ms con una pausa de 300 ms,
+  «Bingo» — un pulso de 800 ms.
 - Salir de la tarjeta durante la búsqueda ahora apaga el modo y cierra la
   pantalla de inmediato, sin preguntar; el historial ya está guardado.
+- Durante la búsqueda «Bingo» y la detección de vecinos, la pantalla ya no se
+  apaga. El historial de búsqueda y el registro de vecinos tienen altura limitada,
+  se desplazan y conservan las últimas 20 entradas.
 
 ## [1.7.0+10] - 2027-01-01
 

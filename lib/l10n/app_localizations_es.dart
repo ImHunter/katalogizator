@@ -1196,4 +1196,57 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get contentsEmptyFilter =>
       'No hay objetos con las etiquetas seleccionadas';
+
+  @override
+  String get hapticsDiagnosticsTitle => 'Diagnóstico de vibración';
+
+  @override
+  String get hapticsDiagnosticsNote =>
+      'Patrones de vibración sin procesar, sin NFC ni lógica de búsqueda';
+
+  @override
+  String get hapticsExplicitAmplitude => 'Amplitud explícita 255';
+
+  @override
+  String get hapticsUsage => 'Uso de AudioAttributes';
+
+  @override
+  String get hapticsUsageDefault => 'Predeterminado';
+
+  @override
+  String get hapticsUsageAlarm => 'Alarma';
+
+  @override
+  String get hapticsUsageNotification => 'Notificación';
+
+  @override
+  String get hapticsUsageAccessibility => 'Accesibilidad';
+
+  @override
+  String get hapticsCancelBefore => 'Cancelar la vibración antes de reproducir';
+
+  @override
+  String get hapticsPatternTick => '30 ms';
+
+  @override
+  String get hapticsPatternLong => '1000 ms';
+
+  @override
+  String get hapticsPatternDouble => '2 × 200 ms, pausa 400 ms';
+
+  @override
+  String get hapticsPatternTriple => '3 × 200 ms, pausa 200 ms';
+
+  @override
+  String get hapticsStop => 'Detener';
+
+  @override
+  String get hapticsNoVibrator => 'Este dispositivo no tiene vibrador';
+
+  @override
+  String get hapticsLoadError =>
+      'No se pudieron leer las capacidades del vibrador';
+
+  @override
+  String get hapticsPlayError => 'No se pudo iniciar la vibración';
 }

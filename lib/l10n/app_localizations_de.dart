@@ -1204,4 +1204,57 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get contentsEmptyFilter =>
       'Keine Gegenstände mit den ausgewählten Tags';
+
+  @override
+  String get hapticsDiagnosticsTitle => 'Vibrationsdiagnose';
+
+  @override
+  String get hapticsDiagnosticsNote =>
+      'Rohe Vibrationsmuster ohne NFC und Suchlogik';
+
+  @override
+  String get hapticsExplicitAmplitude => 'Explizite Amplitude 255';
+
+  @override
+  String get hapticsUsage => 'AudioAttributes-Nutzung';
+
+  @override
+  String get hapticsUsageDefault => 'Standard';
+
+  @override
+  String get hapticsUsageAlarm => 'Wecker';
+
+  @override
+  String get hapticsUsageNotification => 'Benachrichtigung';
+
+  @override
+  String get hapticsUsageAccessibility => 'Barrierefreiheit';
+
+  @override
+  String get hapticsCancelBefore => 'Vibration vor dem Abspielen abbrechen';
+
+  @override
+  String get hapticsPatternTick => '30 ms';
+
+  @override
+  String get hapticsPatternLong => '1000 ms';
+
+  @override
+  String get hapticsPatternDouble => '2 × 200 ms, Pause 400 ms';
+
+  @override
+  String get hapticsPatternTriple => '3 × 200 ms, Pause 200 ms';
+
+  @override
+  String get hapticsStop => 'Stopp';
+
+  @override
+  String get hapticsNoVibrator => 'Dieses Gerät hat keinen Vibrator';
+
+  @override
+  String get hapticsLoadError =>
+      'Vibrator-Eigenschaften konnten nicht gelesen werden';
+
+  @override
+  String get hapticsPlayError => 'Vibration konnte nicht gestartet werden';
 }

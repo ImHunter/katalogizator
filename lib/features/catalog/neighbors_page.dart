@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/catalog_store.dart';
 import '../../core/base_screen.dart';
+import '../../core/scan_log.dart';
 import '../../data/models/anchor.dart';
 import '../../data/models/box.dart';
 import '../../data/models/entity.dart';
@@ -67,7 +68,7 @@ class _NeighborsPageState extends State<NeighborsPage> {
     }
     if (outcome is RepeatScanOutcome) {
       setState(() {
-        _log.insert(0, outcome);
+        _addLog(outcome);
       });
       return;
     }
@@ -102,8 +103,14 @@ class _NeighborsPageState extends State<NeighborsPage> {
             break;
         }
       }
-      _log.insert(0, outcome);
+      _addLog(outcome);
     });
+  }
+
+  /// Добавляет запись в начало лога и не даёт ему расти бесконечно.
+  void _addLog(Object entry) {
+    _log.insert(0, entry);
+    trimScanLog(_log);
   }
 
   /// Незнакомая метка в режиме соседей: создать якорь и добавить соседом
@@ -397,43 +404,39 @@ class _NeighborsLog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxHeight: 180),
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: ListView.builder(
-        shrinkWrap: true,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        itemCount: entries.length,
-        itemBuilder: (BuildContext context, int index) {
-          final Object entry = entries[index];
-          final IconData icon;
-          final String text;
-          if (entry is RepeatScanOutcome) {
-            icon = Icons.replay;
-            text =
-                '${l10n.scanRepeat}: '
-                '${entry.scanned?.displayNameOr(entry.uid) ?? entry.uid}';
-          } else if (entry is NeighborsScanOutcome) {
-            icon = entry.box != null
-                ? Icons.inventory_2_outlined
-                : (entry.anchor != null
-                      ? Icons.anchor_outlined
-                      : Icons.help_outline);
-            text = _text(entry);
-          } else {
-            return const SizedBox.shrink();
-          }
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Row(
-              children: <Widget>[
-                Icon(icon, size: 18),
-                const SizedBox(width: 6),
-                Expanded(child: Text(text)),
-              ],
+    return ScanLogBox(
+      key: const ValueKey<String>('neighbors-log'),
+      children: <Widget>[
+        for (final Object entry in entries)
+          if (entry is RepeatScanOutcome)
+            _row(
+              icon: Icons.replay,
+              text:
+                  '${l10n.scanRepeat}: '
+                  '${entry.scanned?.displayNameOr(entry.uid) ?? entry.uid}',
+            )
+          else if (entry is NeighborsScanOutcome)
+            _row(
+              icon: entry.box != null
+                  ? Icons.inventory_2_outlined
+                  : (entry.anchor != null
+                        ? Icons.anchor_outlined
+                        : Icons.help_outline),
+              text: _text(entry),
             ),
-          );
-        },
+      ],
+    );
+  }
+
+  Widget _row({required IconData icon, required String text}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: <Widget>[
+          Icon(icon, size: 18),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text)),
+        ],
       ),
     );
   }

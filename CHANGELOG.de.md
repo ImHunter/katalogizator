@@ -10,10 +10,14 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 - Im Suchmodus wird ein wiederholter Scan desselben Tags jetzt 0,8 Sekunden lang
   statt 1 Sekunde unterdrückt.
-- Bei „Warm“/„Heiß“ ist die Pause zwischen den zwei kurzen Impulsen länger, und
-  „Bingo“ vibriert jetzt länger — die Stufen lassen sich besser erfühlen.
+- Die Suchvibrationen sind jetzt deutlicher: „Kalt“ und „Daneben“ — ein
+  200-ms-Impuls, „Warm“ und „Heiß“ — zwei 200-ms-Impulse mit 300 ms Pause,
+  „Bingo“ — ein 800-ms-Impuls.
 - Das Verlassen der Karte während der Suche schaltet den Modus jetzt sofort aus
   und schließt den Bildschirm — ohne Rückfrage; das Journal ist bereits gespeichert.
+- Bei der Suche „Bingo“ und der Nachbarn-Erkennung schaltet sich das Display nicht
+  mehr aus. Suchjournal und Nachbarprotokoll sind höhenbegrenzt, scrollbar und
+  behalten die letzten 20 Einträge.
 
 ## [1.7.0+10] - 2027-01-01
 

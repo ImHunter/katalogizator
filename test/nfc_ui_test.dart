@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'package:katalogizator/app.dart';
 import 'package:katalogizator/core/app_settings.dart';
+import 'package:katalogizator/core/scan_log.dart';
 import 'package:katalogizator/core/storage/app_storage.dart';
 import 'package:katalogizator/data/catalog_store.dart';
 import 'package:katalogizator/data/models/anchor.dart';
@@ -168,6 +169,36 @@ void main() {
     expect(find.text('Finish search?'), findsNothing);
     expect(find.byType(EntityPage), findsNothing);
     expect(env.scan.mode, isA<NormalScanMode>());
+  });
+
+  testWidgets('журнал поиска ограничен по высоте и прокручивается', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, EntityPage(entityId: env.item.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('item-find-button')));
+    await tester.pumpAndSettle();
+
+    for (int i = 0; i < kScanLogMaxEntries + 5; i++) {
+      env.scanner.scan('G-C');
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    final Finder log = find.byKey(const ValueKey<String>('search-log'));
+    expect(log, findsOneWidget);
+    final ScanLogBox box = tester.widget<ScanLogBox>(log);
+    expect(box.children, hasLength(kScanLogMaxEntries));
+    expect(tester.getSize(log).height, lessThanOrEqualTo(kScanLogMaxHeight));
+    final ScrollableState scroll = tester.state<ScrollableState>(
+      find.descendant(of: log, matching: find.byType(Scrollable)),
+    );
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
   });
 
   testWidgets('повтор в поиске показывает строку «повтор» и не меняет режим', (
@@ -458,6 +489,38 @@ void main() {
     expect(find.text('Start defining neighbors'), findsOneWidget);
     expect(find.textContaining('confirmed'), findsOneWidget);
     expect(env.scan.isPaused, isTrue);
+  });
+
+  testWidgets('лог соседей ограничен по высоте и прокручивается', (
+    WidgetTester tester,
+  ) async {
+    final _Env env = _Env();
+    addTearDown(env.dispose);
+
+    await tester.pumpWidget(
+      _wrap(env.store, env.scan, NeighborsPage(anchorId: env.anchorA.id)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('neighbors-start-button')),
+    );
+    await tester.pumpAndSettle();
+
+    for (int i = 0; i < kScanLogMaxEntries + 5; i++) {
+      env.scanner.scan('G-B');
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+
+    final Finder log = find.byKey(const ValueKey<String>('neighbors-log'));
+    expect(log, findsOneWidget);
+    final ScanLogBox box = tester.widget<ScanLogBox>(log);
+    expect(box.children, hasLength(kScanLogMaxEntries));
+    expect(tester.getSize(log).height, lessThanOrEqualTo(kScanLogMaxHeight));
+    final ScrollableState scroll = tester.state<ScrollableState>(
+      find.descendant(of: log, matching: find.byType(Scrollable)),
+    );
+    expect(scroll.position.maxScrollExtent, greaterThan(0));
   });
 
   testWidgets(

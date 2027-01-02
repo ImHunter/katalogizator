@@ -1214,4 +1214,56 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get contentsEmptyFilter => 'Нет вещей с выбранными тегами';
+
+  @override
+  String get hapticsDiagnosticsTitle => 'Диагностика вибрации';
+
+  @override
+  String get hapticsDiagnosticsNote =>
+      'Сырые паттерны вибромотора без NFC и логики поиска';
+
+  @override
+  String get hapticsExplicitAmplitude => 'Явная амплитуда 255';
+
+  @override
+  String get hapticsUsage => 'Использование AudioAttributes';
+
+  @override
+  String get hapticsUsageDefault => 'По умолчанию';
+
+  @override
+  String get hapticsUsageAlarm => 'Будильник';
+
+  @override
+  String get hapticsUsageNotification => 'Уведомление';
+
+  @override
+  String get hapticsUsageAccessibility => 'Специальные возможности';
+
+  @override
+  String get hapticsCancelBefore => 'Отменять вибрацию перед запуском';
+
+  @override
+  String get hapticsPatternTick => '30 мс';
+
+  @override
+  String get hapticsPatternLong => '1000 мс';
+
+  @override
+  String get hapticsPatternDouble => '2 × 200 мс, пауза 400 мс';
+
+  @override
+  String get hapticsPatternTriple => '3 × 200 мс, пауза 200 мс';
+
+  @override
+  String get hapticsStop => 'Остановить';
+
+  @override
+  String get hapticsNoVibrator => 'На устройстве нет вибратора';
+
+  @override
+  String get hapticsLoadError => 'Не удалось получить параметры вибромотора';
+
+  @override
+  String get hapticsPlayError => 'Не удалось запустить вибрацию';
 }

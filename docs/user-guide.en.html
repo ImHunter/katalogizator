@@ -199,15 +199,15 @@
 <h2 id="section-6">Level 3. The hot–cold hunt</h2>
 <p>Open the card of an item with an anchor and press <strong>"Find"</strong>. The button becomes green <strong>"Finish search"</strong>, and quick field actions become unavailable: right now you are a hunter. Hold tags to the phone, and the game tells you how close you are:</p>
 <ul>
-<li><strong>"Bingo"</strong> — the target is found: the tag of the item's anchor (if the item is bound to the anchor) or the tag of its box. One long pulse. The mode ends by itself, but the card does not open — that is by design.</li>
-<li><strong>"Hot"</strong> — the tag of the anchor of the box containing the item, or another box in the same anchor. Two short pulses with a pause.</li>
-<li><strong>"Warm"</strong> — a neighboring anchor (or a box in it). Two short pulses with a pause, same as "Hot".</li>
-<li><strong>"Cold"</strong> — someone else's anchor or a box in someone else's anchor. A short tick: the tag was read, but it does not bring you closer.</li>
-<li><strong>"Miss"</strong> — an unknown tag or a box without an anchor. A short tick, same as "Cold".</li>
+<li><strong>"Bingo"</strong> — the target is found: the tag of the item's anchor (if the item is bound to the anchor) or the tag of its box. One 800 ms pulse. The mode ends by itself, but the card does not open — that is by design.</li>
+<li><strong>"Hot"</strong> — the tag of the anchor of the box containing the item, or another box in the same anchor. Two 200 ms pulses with a 300 ms pause.</li>
+<li><strong>"Warm"</strong> — a neighboring anchor (or a box in it). Two 200 ms pulses with a 300 ms pause, same as "Hot".</li>
+<li><strong>"Cold"</strong> — someone else's anchor or a box in someone else's anchor. One 200 ms pulse: the tag was read, but it does not bring you closer.</li>
+<li><strong>"Miss"</strong> — an unknown tag or a box without an anchor. One 200 ms pulse, same as "Cold".</li>
 </ul>
 <p>"Warm" and "cold" are not a verdict but a hint. Keep searching until "Bingo" triggers.</p>
 <p>A repeated scan of the same tag does not interrupt a signal that has already started.</p>
-<p><strong>Hunter's journal.</strong> Every scan during a search leaves a row on the card: a pictogram of what was scanned, its name (or UID for an unknown tag), the verdict, and the time. New rows go on top; the last 20 are kept. After the search ends, the journal remains while you are on the card; a new search clears it.</p>
+<p><strong>Hunter's journal.</strong> Every scan during a search leaves a row on the card: a pictogram of what was scanned, its name (or UID for an unknown tag), the verdict, and the time. New rows go on top; the last 20 are kept. The journal area is limited in height and scrolls. While the search is running, the screen stays on. After the search ends, the journal remains while you are on the card; a new search clears it.</p>
 <p><strong>Heat indicator.</strong> After each scan, a hint appears over the screen for 1.5 seconds: three signal bars and the verdict word in the verdict color. "Warm" fills one bar, "Hot" fills two, "Bingo" fills all three; "Cold" and "Miss" have empty bars. The indicator does not block buttons and does not replace the journal.</p>
 <p>You can stop the hunt with the green button. Leaving the card with the system Back button or arrow during a search ends the search and closes the card immediately — without asking.</p>
 <h2 id="section-7">An unknown tag — four faces</h2>
@@ -233,7 +233,7 @@
 <li>An unknown tag — the app offers <strong>"Create anchor and add as neighbor"</strong> or <strong>"Skip"</strong>. The created anchor receives this tag and immediately becomes a neighbor in both directions; on skip, "unknown tag — (not applicable)" appears in the log.</li>
 </ul>
 <p>Vibration hints at the result: a confirmed neighbor and a scan of itself — a short tick, a new neighbor — a double vibration, an unknown tag and a box without an anchor — an error vibration. A repeated tag adds a "repeat" row to the log.</p>
-<p>The log appears only after pressing "Start"; new rows go on top. The green button turns the mode off, but the log and statuses remain on the screen. A new start clears the log and brings back the questions; entering the screen again also starts with "?", and manual marks are reset. Leaving with "Back" during the mode turns it off and closes the screen right away, with no questions; the added neighbors are already saved.</p>
+<p>The log appears only after pressing "Start"; new rows go on top. While the mode is active, the screen stays on. The log area is limited in height and scrolls; the last 20 entries are kept. The green button turns the mode off, but the log and statuses remain on the screen. A new start clears the log and brings back the questions; entering the screen again also starts with "?", and manual marks are reset. Leaving with "Back" during the mode turns it off and closes the screen right away, with no questions; the added neighbors are already saved.</p>
 <p>A box without an anchor in this mode appears in the log as "no anchor" — that is expected.</p>
 <h2 id="section-9">Level 5. The photo album</h2>
 <p>Anchors, boxes, and items all have a photo block. Above it is the title <strong>"Photos: 3"</strong> (or <strong>"Photos: (none)"</strong> if there are no photos) and the <strong>"Add photo"</strong> button in the same row; it asks: <strong>"Camera"</strong> or <strong>"Gallery"</strong>. The counter updates by itself after adding and deleting. A tap on a thumbnail selects it for the large view, and a long press on the large photo or a thumbnail opens a menu: <strong>"Make main"</strong>, <strong>"Replace"</strong>, <strong>"Photo caption"</strong>, <strong>"Delete photo"</strong>. The main photo is the first in the carousel; "Make main" sends the selected one to the beginning. Deletion asks for confirmation; immediately afterwards you can press <strong>"Undo"</strong> in the snackbar.</p>

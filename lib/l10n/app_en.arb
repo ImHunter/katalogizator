@@ -1077,5 +1077,22 @@
                           },
     "contentsEmptyBox":  "No items in this box yet",
     "contentsEmptyAnchor":  "No items at this anchor yet",
-    "contentsEmptyFilter":  "No items match the selected tags"
+    "contentsEmptyFilter":  "No items match the selected tags",
+    "hapticsDiagnosticsTitle":  "Vibration diagnostics",
+    "hapticsDiagnosticsNote":  "Raw vibration patterns without NFC or search logic",
+    "hapticsExplicitAmplitude":  "Explicit amplitude 255",
+    "hapticsUsage":  "AudioAttributes usage",
+    "hapticsUsageDefault":  "Default",
+    "hapticsUsageAlarm":  "Alarm",
+    "hapticsUsageNotification":  "Notification",
+    "hapticsUsageAccessibility":  "Accessibility",
+    "hapticsCancelBefore":  "Cancel vibration before playing",
+    "hapticsPatternTick":  "30 ms",
+    "hapticsPatternLong":  "1000 ms",
+    "hapticsPatternDouble":  "2 × 200 ms, pause 400 ms",
+    "hapticsPatternTriple":  "3 × 200 ms, pause 200 ms",
+    "hapticsStop":  "Stop",
+    "hapticsNoVibrator":  "This device has no vibrator",
+    "hapticsLoadError":  "Could not read vibrator capabilities",
+    "hapticsPlayError":  "Could not start vibration"
 }

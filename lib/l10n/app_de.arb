@@ -314,5 +314,22 @@
     "contentsItemsCount": "{count, plural, one{{count} Gegenstand} other{{count} Gegenstände}}",
     "contentsEmptyBox": "In dieser Box sind noch keine Gegenstände",
     "contentsEmptyAnchor": "An diesem Anker sind noch keine Gegenstände",
-    "contentsEmptyFilter": "Keine Gegenstände mit den ausgewählten Tags"
+    "contentsEmptyFilter": "Keine Gegenstände mit den ausgewählten Tags",
+    "hapticsDiagnosticsTitle": "Vibrationsdiagnose",
+    "hapticsDiagnosticsNote": "Rohe Vibrationsmuster ohne NFC und Suchlogik",
+    "hapticsExplicitAmplitude": "Explizite Amplitude 255",
+    "hapticsUsage": "AudioAttributes-Nutzung",
+    "hapticsUsageDefault": "Standard",
+    "hapticsUsageAlarm": "Wecker",
+    "hapticsUsageNotification": "Benachrichtigung",
+    "hapticsUsageAccessibility": "Barrierefreiheit",
+    "hapticsCancelBefore": "Vibration vor dem Abspielen abbrechen",
+    "hapticsPatternTick": "30 ms",
+    "hapticsPatternLong": "1000 ms",
+    "hapticsPatternDouble": "2 × 200 ms, Pause 400 ms",
+    "hapticsPatternTriple": "3 × 200 ms, Pause 200 ms",
+    "hapticsStop": "Stopp",
+    "hapticsNoVibrator": "Dieses Gerät hat keinen Vibrator",
+    "hapticsLoadError": "Vibrator-Eigenschaften konnten nicht gelesen werden",
+    "hapticsPlayError": "Vibration konnte nicht gestartet werden"
 }

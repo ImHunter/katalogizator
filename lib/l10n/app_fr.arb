@@ -314,5 +314,22 @@
     "contentsItemsCount":  "{count, plural, one{{count} objet} other{{count} objets}}",
     "contentsEmptyBox":  "Cette boîte ne contient encore aucun objet",
     "contentsEmptyAnchor":  "Cette ancre ne contient encore aucun objet",
-    "contentsEmptyFilter":  "Aucun objet ne correspond aux étiquettes sélectionnées"
+    "contentsEmptyFilter":  "Aucun objet ne correspond aux étiquettes sélectionnées",
+    "hapticsDiagnosticsTitle":  "Diagnostic des vibrations",
+    "hapticsDiagnosticsNote":  "Motifs de vibration bruts sans NFC ni logique de recherche",
+    "hapticsExplicitAmplitude":  "Amplitude explicite 255",
+    "hapticsUsage":  "Utilisation d’AudioAttributes",
+    "hapticsUsageDefault":  "Par défaut",
+    "hapticsUsageAlarm":  "Alarme",
+    "hapticsUsageNotification":  "Notification",
+    "hapticsUsageAccessibility":  "Accessibilité",
+    "hapticsCancelBefore":  "Annuler la vibration avant la lecture",
+    "hapticsPatternTick":  "30 ms",
+    "hapticsPatternLong":  "1000 ms",
+    "hapticsPatternDouble":  "2 × 200 ms, pause 400 ms",
+    "hapticsPatternTriple":  "3 × 200 ms, pause 200 ms",
+    "hapticsStop":  "Arrêter",
+    "hapticsNoVibrator":  "Cet appareil n’a pas de vibreur",
+    "hapticsLoadError":  "Impossible de lire les capacités du vibreur",
+    "hapticsPlayError":  "Impossible de démarrer la vibration"
 }

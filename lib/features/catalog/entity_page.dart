@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/base_screen.dart';
+import '../../core/scan_log.dart';
 import '../../core/settings/settings_storage.dart';
 import '../../core/undo_snack_bar.dart';
 import '../../data/catalog_store.dart';
@@ -608,17 +609,23 @@ class _EntityPageState extends State<EntityPage>
         label: Text(l10n.itemFind),
       );
     }
+    final List<Widget> journalRows = <Widget>[
+      for (final Object entry in _entityScan.journal)
+        if (entry is SearchScanOutcome)
+          EntitySearchJournalRow(entry: entry, l10n: l10n)
+        else if (entry is RepeatScanOutcome)
+          EntityRepeatJournalRow(entry: entry, l10n: l10n),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         buttons,
-        if (_entityScan.journal.isNotEmpty) ...<Widget>[
+        if (journalRows.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
-          for (final Object entry in _entityScan.journal)
-            if (entry is SearchScanOutcome)
-              EntitySearchJournalRow(entry: entry, l10n: l10n)
-            else if (entry is RepeatScanOutcome)
-              EntityRepeatJournalRow(entry: entry, l10n: l10n),
+          ScanLogBox(
+            key: const ValueKey<String>('search-log'),
+            children: journalRows,
+          ),
         ],
       ],
     );

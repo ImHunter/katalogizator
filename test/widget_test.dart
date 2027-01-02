@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -30,13 +31,18 @@ class _TogglePersistence extends CatalogPersistence {
 }
 
 Widget _buildApp(CatalogStore store) {
+  return _buildAppWith(
+    store,
+    ScanController(scanner: FakeNfcScanner(), store: store),
+  );
+}
+
+Widget _buildAppWith(CatalogStore store, ScanController scan) {
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AppSettings>(create: (_) => AppSettings()),
       ChangeNotifierProvider<CatalogStore>.value(value: store),
-      ChangeNotifierProvider<ScanController>(
-        create: (_) => ScanController(scanner: FakeNfcScanner(), store: store),
-      ),
+      ChangeNotifierProvider<ScanController>.value(value: scan),
       Provider<AppStorage>.value(
         value: AppStorage(root: Directory.systemTemp.path, onSd: false),
       ),
@@ -135,5 +141,48 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No tag types yet'), findsOneWidget);
+  });
+
+  testWidgets('экран не гаснет в поиске и при определении соседей', (
+    WidgetTester tester,
+  ) async {
+    final CatalogStore store = CatalogStore();
+    final String anchorId = store.addAnchor(name: 'A', nfcUid: 'A-1').id;
+    final String itemId = store
+        .addItem(name: 'Sneakers', anchorId: anchorId)
+        .id;
+    final FakeNfcScanner scanner = FakeNfcScanner();
+    final ScanController scan = ScanController(scanner: scanner, store: store);
+    addTearDown(scan.dispose);
+    addTearDown(scanner.close);
+
+    const MethodChannel channel = MethodChannel('katalogizator/screen');
+    final List<MethodCall> calls = <MethodCall>[];
+    final TestDefaultBinaryMessenger messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
+      calls.add(call);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    await tester.pumpWidget(_buildAppWith(store, scan));
+    await tester.pumpAndSettle();
+
+    expect(scan.startSearch(itemId), isTrue);
+    await tester.pump();
+    expect(calls.last.arguments, <String, Object>{'enabled': true});
+
+    scan.stopMode();
+    await tester.pump();
+    expect(calls.last.arguments, <String, Object>{'enabled': false});
+
+    expect(scan.startNeighbors(anchorId), isTrue);
+    await tester.pump();
+    expect(calls.last.arguments, <String, Object>{'enabled': true});
+
+    scan.stopMode();
+    await tester.pump();
+    expect(calls.last.arguments, <String, Object>{'enabled': false});
   });
 }

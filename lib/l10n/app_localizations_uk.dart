@@ -1215,4 +1215,56 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get contentsEmptyFilter => 'Немає речей із вибраними тегами';
+
+  @override
+  String get hapticsDiagnosticsTitle => 'Діагностика вібрації';
+
+  @override
+  String get hapticsDiagnosticsNote =>
+      'Сирі патерни вібромотора без NFC і логіки пошуку';
+
+  @override
+  String get hapticsExplicitAmplitude => 'Явна амплітуда 255';
+
+  @override
+  String get hapticsUsage => 'Використання AudioAttributes';
+
+  @override
+  String get hapticsUsageDefault => 'За замовчуванням';
+
+  @override
+  String get hapticsUsageAlarm => 'Будильник';
+
+  @override
+  String get hapticsUsageNotification => 'Сповіщення';
+
+  @override
+  String get hapticsUsageAccessibility => 'Спеціальні можливості';
+
+  @override
+  String get hapticsCancelBefore => 'Скасовувати вібрацію перед запуском';
+
+  @override
+  String get hapticsPatternTick => '30 мс';
+
+  @override
+  String get hapticsPatternLong => '1000 мс';
+
+  @override
+  String get hapticsPatternDouble => '2 × 200 мс, пауза 400 мс';
+
+  @override
+  String get hapticsPatternTriple => '3 × 200 мс, пауза 200 мс';
+
+  @override
+  String get hapticsStop => 'Зупинити';
+
+  @override
+  String get hapticsNoVibrator => 'На пристрої немає вібратора';
+
+  @override
+  String get hapticsLoadError => 'Не вдалося отримати параметри вібромотора';
+
+  @override
+  String get hapticsPlayError => 'Не вдалося запустити вібрацію';
 }

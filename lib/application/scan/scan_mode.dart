@@ -94,3 +94,8 @@ final class SetTagScanMode extends ScanMode {
   @override
   int get hashCode => Object.hash(runtimeType, entityId);
 }
+
+/// Какие особые режимы требуют не давать экрану гаснуть.
+extension ScanModeKeepScreenOn on ScanMode {
+  bool get keepsScreenOn => this is SearchScanMode || this is NeighborsScanMode;
+}

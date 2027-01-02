@@ -314,5 +314,22 @@
   "contentsItemsCount": "{count, plural, one{{count} рэч} few{{count} рэчы} many{{count} рэчаў} other{{count} рэчы}}",
   "contentsEmptyBox": "У каробцы яшчэ няма рэчаў",
   "contentsEmptyAnchor": "У якары яшчэ няма рэчаў",
-  "contentsEmptyFilter": "Няма рэчаў з выбранымі тэгамі"
+  "contentsEmptyFilter": "Няма рэчаў з выбранымі тэгамі",
+  "hapticsDiagnosticsTitle": "Дыягностыка вібрацыі",
+  "hapticsDiagnosticsNote": "Сырыя патэрны вібраматара без NFC і логікі пошуку",
+  "hapticsExplicitAmplitude": "Яўная амплітуда 255",
+  "hapticsUsage": "Выкарыстанне AudioAttributes",
+  "hapticsUsageDefault": "Па змаўчанні",
+  "hapticsUsageAlarm": "Будзільнік",
+  "hapticsUsageNotification": "Апавяшчэнне",
+  "hapticsUsageAccessibility": "Спецыяльныя магчымасці",
+  "hapticsCancelBefore": "Скасоўваць вібрацыю перад запускам",
+  "hapticsPatternTick": "30 мс",
+  "hapticsPatternLong": "1000 мс",
+  "hapticsPatternDouble": "2 × 200 мс, паўза 400 мс",
+  "hapticsPatternTriple": "3 × 200 мс, паўза 200 мс",
+  "hapticsStop": "Спыніць",
+  "hapticsNoVibrator": "На прыладзе няма вібратара",
+  "hapticsLoadError": "Не ўдалося атрымаць параметры вібраматара",
+  "hapticsPlayError": "Не ўдалося запусціць вібрацыю"
 }

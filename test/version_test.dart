@@ -15,4 +15,19 @@ void main() {
     expect(match, isNotNull);
     expect(kAppVersion, match!.group(1));
   });
+
+  test('версия тестовой сборки показывает метку и коммит', () {
+    expect(
+      formatAppVersion(version: '1.7.0', buildLabel: '', commit: ''),
+      '1.7.0',
+    );
+    expect(
+      formatAppVersion(
+        version: '1.7.0',
+        buildLabel: '1.7.0-dbg1',
+        commit: 'abc1234-dirty',
+      ),
+      '1.7.0-dbg1 · abc1234-dirty',
+    );
+  });
 }

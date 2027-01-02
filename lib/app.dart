@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'core/app_languages.dart';
 import 'core/app_settings.dart';
 import 'core/scan_feedback.dart';
+import 'core/screen_awake.dart';
 import 'core/settings/settings_storage.dart';
 import 'core/storage/app_storage.dart';
 import 'core/theme.dart';
@@ -13,6 +14,7 @@ import 'data/catalog_store.dart';
 import 'data/models/entity.dart';
 import 'data/nfc/nfc_scanner.dart';
 import 'application/scan/scan_controller.dart';
+import 'application/scan/scan_mode.dart';
 import 'application/scan/scan_outcome.dart';
 import 'data/photo_service.dart';
 import 'features/catalog/catalog_page.dart';
@@ -49,6 +51,7 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
   CatalogStore? _store;
   bool _nfcNoticeShown = false;
   bool _saveErrorVisible = false;
+  bool _keepScreenOn = false;
 
   @override
   void didChangeDependencies() {
@@ -81,6 +84,10 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
 
   @override
   void dispose() {
+    if (_keepScreenOn) {
+      _keepScreenOn = false;
+      unawaited(ScreenAwake.setKeepScreenOn(false));
+    }
     _outcomes?.cancel();
     _scan?.removeListener(_onScanChanged);
     _store?.removeListener(_onStoreChanged);
@@ -127,6 +134,7 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
   }
 
   void _onScanChanged() {
+    _syncKeepScreenOn();
     final NfcAvailability? availability = _scan?.availability;
     if (availability == NfcAvailability.disabled) {
       if (_nfcNoticeShown) {
@@ -146,6 +154,19 @@ class _KatalogizatorAppState extends State<KatalogizatorApp> {
     } else if (availability != null) {
       _nfcNoticeShown = false;
     }
+  }
+
+  /// Держит экран включённым, пока идёт поиск «Бинго» или определение соседей.
+  void _syncKeepScreenOn() {
+    if (!mounted) {
+      return;
+    }
+    final bool enabled = _scan?.mode.keepsScreenOn ?? false;
+    if (_keepScreenOn == enabled) {
+      return;
+    }
+    _keepScreenOn = enabled;
+    unawaited(ScreenAwake.setKeepScreenOn(enabled));
   }
 
   void _onOutcome(ScanOutcome outcome) {

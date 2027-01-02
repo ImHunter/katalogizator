@@ -77,11 +77,23 @@ powershell -ExecutionPolicy Bypass -File tool\build_current.ps1
 
 - Версия в `pubspec.yaml`, CHANGELOG, коммит и тег не меняются; непустой
   `[Unreleased]` не требуется.
+- Тестовая сборка получает `versionName` с суффиксом `-test` (диагностическая —
+  `-dbg1`); в «О программе» показываются метка сборки и короткий хеш коммита.
+  Это только метка APK/интерфейса, `pubspec.yaml` и `versionCode` не меняются.
 - Собирается только arm64 split-APK в release-режиме с обфускацией через
   `flutter build apk --release --split-per-abi --target-platform android-arm64`.
 - Результат кладётся в отдельный каталог `build\current-arm64\`:
-  `app-arm64-v8a-release.apk` и `SHA256SUMS.txt`. Официальные
+  `app-arm64-v8a-release.apk`, `SHA256SUMS.txt` и `BUILD-INFO.txt`. Официальные
   `build\release-apk\` и `evidence\SHA256SUMS-<версия>.txt` не перезаписываются.
+- Диагностическая сборка для проверки вибромотора:
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File tool\build_current.ps1 -Diagnostics
+  ```
+
+  Она получает версию `X.Y.Z-dbg1`, кладётся в `build\diagnostics-arm64\` и
+  включает экран «Настройки → Сканирование → Диагностика вибрации». В обычные
+  релизы этот экран не попадает.
 - Это тестовая сборка для проверки на устройстве, а не новый выпуск: её не
   публиковать и не выдавать за официальный релиз. Для нового выпуска используйте
   `tool\release.ps1`.

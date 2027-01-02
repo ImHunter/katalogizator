@@ -17,12 +17,14 @@ class _FakeDriver implements HapticDriver {
 void main() {
   group('рисунки сигналов', () {
     test('холодно, тепло/горячо и бинго различаются рисунком', () {
-      expect(kScanHeatGapMs, 400);
-      expect(kScanBingoDurationMs, 1000);
+      expect(kScanHeatGapMs, 300);
+      expect(kScanSearchPulseMs, 200);
+      expect(kScanBingoDurationMs, 800);
       expect(ScanSignal.tick.waveform.timings, <int>[0, 30]);
-      expect(ScanSignal.warm.waveform.timings, <int>[0, 80, 400, 80]);
+      expect(ScanSignal.cold.waveform.timings, <int>[0, 200]);
+      expect(ScanSignal.warm.waveform.timings, <int>[0, 200, 300, 200]);
       expect(ScanSignal.hot.waveform.timings, ScanSignal.warm.waveform.timings);
-      expect(ScanSignal.bingo.waveform.timings, <int>[0, 1000]);
+      expect(ScanSignal.bingo.waveform.timings, <int>[0, 800]);
       expect(ScanSignal.tick.waveform.amplitudes, <int>[
         0,
         kScanDefaultAmplitude,
@@ -31,9 +33,10 @@ void main() {
 
     test('длительность рисунка учитывает паузы', () {
       expect(ScanSignal.tick.waveform.durationMs, 30);
-      expect(ScanSignal.warm.waveform.durationMs, 560);
-      expect(ScanSignal.hot.waveform.durationMs, 560);
-      expect(ScanSignal.bingo.waveform.durationMs, 1000);
+      expect(ScanSignal.cold.waveform.durationMs, 200);
+      expect(ScanSignal.warm.waveform.durationMs, 700);
+      expect(ScanSignal.hot.waveform.durationMs, 700);
+      expect(ScanSignal.bingo.waveform.durationMs, 800);
       expect(ScanSignal.success.waveform.durationMs, 270);
     });
 
@@ -91,8 +94,8 @@ void main() {
         SearchHeat.bingo: ScanSignal.bingo,
         SearchHeat.hot: ScanSignal.hot,
         SearchHeat.warm: ScanSignal.warm,
-        SearchHeat.cold: ScanSignal.tick,
-        SearchHeat.miss: ScanSignal.tick,
+        SearchHeat.cold: ScanSignal.cold,
+        SearchHeat.miss: ScanSignal.cold,
       };
       for (final MapEntry<SearchHeat, ScanSignal> pair in expected.entries) {
         final SearchScanOutcome outcome = SearchScanOutcome(
@@ -186,9 +189,9 @@ void main() {
     now = now.add(const Duration(milliseconds: 50));
     await feedback.play(ScanSignal.repeat);
     expect(driver.waveforms, hasLength(1));
-    expect(driver.waveforms.single.timings, <int>[0, 80, 400, 80]);
+    expect(driver.waveforms.single.timings, <int>[0, 200, 300, 200]);
 
-    now = now.add(const Duration(milliseconds: 550));
+    now = now.add(const Duration(milliseconds: 750));
     await feedback.play(ScanSignal.repeat);
     expect(driver.waveforms, hasLength(2));
     expect(driver.waveforms.last.timings, <int>[0, 30]);

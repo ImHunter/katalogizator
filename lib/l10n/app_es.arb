@@ -314,5 +314,22 @@
     "contentsItemsCount": "{count, plural, one{{count} objeto} other{{count} objetos}}",
     "contentsEmptyBox": "Aún no hay objetos en esta caja",
     "contentsEmptyAnchor": "Aún no hay objetos en este ancla",
-    "contentsEmptyFilter": "No hay objetos con las etiquetas seleccionadas"
+    "contentsEmptyFilter": "No hay objetos con las etiquetas seleccionadas",
+    "hapticsDiagnosticsTitle": "Diagnóstico de vibración",
+    "hapticsDiagnosticsNote": "Patrones de vibración sin procesar, sin NFC ni lógica de búsqueda",
+    "hapticsExplicitAmplitude": "Amplitud explícita 255",
+    "hapticsUsage": "Uso de AudioAttributes",
+    "hapticsUsageDefault": "Predeterminado",
+    "hapticsUsageAlarm": "Alarma",
+    "hapticsUsageNotification": "Notificación",
+    "hapticsUsageAccessibility": "Accesibilidad",
+    "hapticsCancelBefore": "Cancelar la vibración antes de reproducir",
+    "hapticsPatternTick": "30 ms",
+    "hapticsPatternLong": "1000 ms",
+    "hapticsPatternDouble": "2 × 200 ms, pausa 400 ms",
+    "hapticsPatternTriple": "3 × 200 ms, pausa 200 ms",
+    "hapticsStop": "Detener",
+    "hapticsNoVibrator": "Este dispositivo no tiene vibrador",
+    "hapticsLoadError": "No se pudieron leer las capacidades del vibrador",
+    "hapticsPlayError": "No se pudo iniciar la vibración"
 }

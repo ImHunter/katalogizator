@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../application/scan/scan_controller.dart';
 import '../../application/scan/scan_mode.dart';
 import '../../application/scan/scan_outcome.dart';
+import '../../core/scan_log.dart';
 import '../../data/catalog_undo.dart';
 import '../../data/models/item.dart';
 
@@ -84,9 +85,7 @@ class EntityPageScanController {
   }
 
   void _trimJournal() {
-    if (journal.length > 20) {
-      journal.removeRange(20, journal.length);
-    }
+    trimScanLog(journal);
   }
 
   /// Включает поиск «Бинго» для вещи.

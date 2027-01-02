@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_languages.dart';
 import '../../core/app_settings.dart';
 import '../../core/base_screen.dart';
+import '../../core/haptics_diagnostics.dart';
 import '../../core/legal.dart';
 import '../../core/section_header.dart';
 import '../../core/settings/settings_storage.dart';
@@ -20,11 +21,28 @@ import 'backup_formatting.dart';
 import 'backup_import_screens.dart';
 import 'backup_ui.dart';
 import 'backup_widgets.dart';
+import 'haptics_diagnostics_page.dart';
 import 'privacy_policy_page.dart';
 import 'whats_new_page.dart';
 
 /// Версия показывается в разделе «О программе».
 const String kAppVersion = '1.7.0';
+
+/// Метка тестовой сборки; пустая — обычный релиз.
+const String kAppBuildLabel = String.fromEnvironment('APP_BUILD_LABEL');
+
+/// Короткий хеш коммита тестовой сборки; пустой — не показывается.
+const String kAppBuildCommit = String.fromEnvironment('APP_BUILD_COMMIT');
+
+/// Версия для «О программе» с меткой и коммитом тестовой сборки.
+String formatAppVersion({
+  String version = kAppVersion,
+  String buildLabel = kAppBuildLabel,
+  String commit = kAppBuildCommit,
+}) {
+  final String label = buildLabel.isEmpty ? version : buildLabel;
+  return commit.isEmpty ? label : '$label · $commit';
+}
 
 /// Экран настроек: язык интерфейса и тема оформления.
 class SettingsPage extends StatelessWidget {
@@ -308,6 +326,19 @@ class SettingsPage extends StatelessWidget {
             value: settings.scanFeedbackEnabled,
             onChanged: settings.setScanFeedbackEnabled,
           ),
+          if (kHapticsDiagnostics)
+            ListTile(
+              key: const ValueKey<String>('haptics-diagnostics'),
+              leading: const Icon(Icons.vibration),
+              title: Text(l10n.hapticsDiagnosticsTitle),
+              subtitle: Text(l10n.hapticsDiagnosticsNote),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => const HapticsDiagnosticsPage(),
+                ),
+              ),
+            ),
           const Divider(height: 32),
           _SectionHeader(
             title: l10n.photoStorageSection,
@@ -446,14 +477,14 @@ class SettingsPage extends StatelessWidget {
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.appTitle),
             subtitle: Text(
-              '${l10n.versionLabel(kAppVersion)}\n$kCopyrightNotice',
+              '${l10n.versionLabel(formatAppVersion())}\n$kCopyrightNotice',
             ),
             isThreeLine: true,
             trailing: const Icon(Icons.chevron_right),
             onTap: () => showLicensePage(
               context: context,
               applicationName: l10n.appTitle,
-              applicationVersion: kAppVersion,
+              applicationVersion: formatAppVersion(),
               applicationLegalese: kCopyrightNotice,
             ),
           ),

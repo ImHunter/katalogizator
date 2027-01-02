@@ -314,5 +314,22 @@
     "contentsItemsCount": "{count, plural, one{{count} річ} few{{count} речі} many{{count} речей} other{{count} речі}}",
     "contentsEmptyBox": "У коробці ще немає речей",
     "contentsEmptyAnchor": "У якорі ще немає речей",
-    "contentsEmptyFilter": "Немає речей із вибраними тегами"
+    "contentsEmptyFilter": "Немає речей із вибраними тегами",
+    "hapticsDiagnosticsTitle": "Діагностика вібрації",
+    "hapticsDiagnosticsNote": "Сирі патерни вібромотора без NFC і логіки пошуку",
+    "hapticsExplicitAmplitude": "Явна амплітуда 255",
+    "hapticsUsage": "Використання AudioAttributes",
+    "hapticsUsageDefault": "За замовчуванням",
+    "hapticsUsageAlarm": "Будильник",
+    "hapticsUsageNotification": "Сповіщення",
+    "hapticsUsageAccessibility": "Спеціальні можливості",
+    "hapticsCancelBefore": "Скасовувати вібрацію перед запуском",
+    "hapticsPatternTick": "30 мс",
+    "hapticsPatternLong": "1000 мс",
+    "hapticsPatternDouble": "2 × 200 мс, пауза 400 мс",
+    "hapticsPatternTriple": "3 × 200 мс, пауза 200 мс",
+    "hapticsStop": "Зупинити",
+    "hapticsNoVibrator": "На пристрої немає вібратора",
+    "hapticsLoadError": "Не вдалося отримати параметри вібромотора",
+    "hapticsPlayError": "Не вдалося запустити вібрацію"
 }

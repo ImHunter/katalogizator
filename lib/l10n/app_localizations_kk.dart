@@ -1188,4 +1188,56 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String get contentsEmptyFilter => 'Таңдалған тегтерге сәйкес зат жоқ';
+
+  @override
+  String get hapticsDiagnosticsTitle => 'Діріл диагностикасы';
+
+  @override
+  String get hapticsDiagnosticsNote =>
+      'NFC және іздеу логикасынсыз дірілдің шикі үлгілері';
+
+  @override
+  String get hapticsExplicitAmplitude => 'Айқын амплитуда 255';
+
+  @override
+  String get hapticsUsage => 'AudioAttributes қолданылуы';
+
+  @override
+  String get hapticsUsageDefault => 'Әдепкі';
+
+  @override
+  String get hapticsUsageAlarm => 'Дабыл';
+
+  @override
+  String get hapticsUsageNotification => 'Хабарлама';
+
+  @override
+  String get hapticsUsageAccessibility => 'Арнайы мүмкіндіктер';
+
+  @override
+  String get hapticsCancelBefore => 'Іске қосу алдында дірілді тоқтату';
+
+  @override
+  String get hapticsPatternTick => '30 мс';
+
+  @override
+  String get hapticsPatternLong => '1000 мс';
+
+  @override
+  String get hapticsPatternDouble => '2 × 200 мс, кідіріс 400 мс';
+
+  @override
+  String get hapticsPatternTriple => '3 × 200 мс, кідіріс 200 мс';
+
+  @override
+  String get hapticsStop => 'Тоқтату';
+
+  @override
+  String get hapticsNoVibrator => 'Құрылғыда дірілдеткіш жоқ';
+
+  @override
+  String get hapticsLoadError => 'Дірілдеткіш параметрлерін алу мүмкін болмады';
+
+  @override
+  String get hapticsPlayError => 'Дірілді іске қосу мүмкін болмады';
 }

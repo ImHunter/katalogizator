@@ -10,10 +10,14 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 - In search mode, repeated scans of the same tag are suppressed for 0.8 seconds
   instead of 1 second.
-- The two short pulses for "Warm"/"Hot" now have a longer pause, and "Bingo"
-  vibrates longer, so the levels are easier to tell apart by touch.
+- Search verdict vibrations are now more distinct: "Cold" and "Miss" get one
+  200 ms pulse, "Warm" and "Hot" get two 200 ms pulses with a 300 ms pause, and
+  "Bingo" gets one 800 ms pulse.
 - Leaving a card during search now turns the mode off and closes the card
   immediately — without asking; the journal is already saved.
+- The screen no longer turns off during Bingo search or neighbor detection. The
+  search journal and neighbor log are limited in height, scroll, and keep the
+  last 20 entries.
 
 ## [1.7.0+10] - 2027-01-01
 

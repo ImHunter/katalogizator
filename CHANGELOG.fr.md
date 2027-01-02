@@ -6,11 +6,14 @@
 
 - En mode recherche, un scan répété de la même étiquette est désormais supprimé
   pendant 0,8 seconde au lieu de 1 seconde.
-- Pour « Tiède »/« Chaud », la pause entre les deux impulsions courtes est plus
-  longue, et « Bingo » vibre plus longtemps : les niveaux sont plus faciles à
-  distinguer au toucher.
+- Les vibrations de recherche sont désormais plus distinctes : « Froid » et
+  « Raté » — une impulsion de 200 ms, « Tiède » et « Chaud » — deux impulsions
+  de 200 ms avec une pause de 300 ms, « Bingo » — une impulsion de 800 ms.
 - Quitter la carte pendant la recherche coupe désormais le mode et ferme l'écran
   immédiatement, sans demander confirmation ; le journal est déjà enregistré.
+- Pendant la recherche « Bingo » et la détection des voisins, l'écran ne s'éteint
+  plus. Le journal de recherche et le journal des voisins sont limités en hauteur,
+  défilent et conservent les 20 dernières entrées.
 
 ## [1.7.0+10] - 2027-01-01
 

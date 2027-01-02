@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.media.AudioAttributes
 import android.net.Uri
 import android.nfc.NfcAdapter
 import android.nfc.Tag
@@ -20,6 +21,8 @@ import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.provider.Settings
+import android.util.Log
+import android.view.WindowManager
 import io.flutter.embedding.engine.FlutterEngine
 import im.nfc.flutter_nfc_kit.FlutterNfcKitPlugin
 import io.flutter.embedding.android.FlutterActivity
@@ -170,23 +173,71 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "katalogizator/haptics")
             .setMethodCallHandler { call, result ->
-                if (call.method == "play") {
-                    val timings = call.argument<List<Int>>("timings")
-                    val amplitudes = call.argument<List<Int>>("amplitudes")
-                    if (
-                        timings == null ||
-                            amplitudes == null ||
-                            timings.size != amplitudes.size
-                    ) {
-                        result.error(
-                            "bad_args",
-                            "timings and amplitudes must have equal length",
-                            null,
-                        )
-                    } else {
-                        playHaptic(timings, amplitudes)
+                when (call.method) {
+                    "play" -> {
+                        val timings = call.argument<List<Int>>("timings")
+                        val amplitudes = call.argument<List<Int>>("amplitudes")
+                        if (
+                            timings == null ||
+                                amplitudes == null ||
+                                timings.size != amplitudes.size
+                        ) {
+                            result.error(
+                                "bad_args",
+                                "timings and amplitudes must have equal length",
+                                null,
+                            )
+                        } else {
+                            playHaptic(timings, amplitudes)
+                            result.success(null)
+                        }
+                    }
+                    "capabilities" -> result.success(hapticCapabilities())
+                    "playRaw" -> {
+                        val timings = call.argument<List<Int>>("timings")
+                        val amplitudes = call.argument<List<Int>>("amplitudes")
+                        val usage = call.argument<String>("usage")
+                        val cancelBefore = call.argument<Boolean>("cancel") == true
+                        if (timings == null) {
+                            result.error("bad_args", "timings is required", null)
+                        } else if (
+                            amplitudes != null && timings.size != amplitudes.size
+                        ) {
+                            result.error(
+                                "bad_args",
+                                "timings and amplitudes must have equal length",
+                                null,
+                            )
+                        } else {
+                            val error = playRawHaptic(
+                                timings,
+                                amplitudes,
+                                usage,
+                                cancelBefore,
+                            )
+                            if (error == null) {
+                                result.success(null)
+                            } else {
+                                result.error("haptics_failed", error, null)
+                            }
+                        }
+                    }
+                    "cancel" -> {
+                        vibratorOrNull()?.cancel()
                         result.success(null)
                     }
+                    else -> result.notImplemented()
+                }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "katalogizator/screen")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "setKeepScreenOn") {
+                    if (call.argument<Boolean>("enabled") == true) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                    result.success(null)
                 } else {
                     result.notImplemented()
                 }
@@ -933,20 +984,32 @@ class MainActivity : FlutterActivity() {
     /// Проигрывает waveform из Dart: интервалы [пауза, вибрация, ...].
     @Suppress("DEPRECATION")
     private fun playHaptic(timings: List<Int>, amplitudes: List<Int>) {
-        val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            ?: return
-        if (!vibrator.hasVibrator()) {
-            return
-        }
-        if (!systemHapticsEnabled()) {
-            return
-        }
+        val vibrator = vibratorOrNull() ?: return
         val timingsArray = LongArray(timings.size) { timings[it].toLong() }
         val amplitudesArray = IntArray(amplitudes.size) { amplitudes[it] }
+        val hapticsEnabled = systemHapticsEnabled()
+        val amplitudeControl = hasAmplitudeControl(vibrator)
+        val branch = when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> "legacy"
+            amplitudeControl -> "amplitude"
+            else -> "plain"
+        }
+        Log.i(
+            "Haptics",
+            "play sdk=${Build.VERSION.SDK_INT} model=${Build.MODEL} " +
+                "hasVibrator=${vibrator.hasVibrator()} " +
+                "hasAmplitudeControl=$amplitudeControl branch=$branch " +
+                "hapticsEnabled=$hapticsEnabled " +
+                "timings=${timingsArray.contentToString()} " +
+                "amplitudes=${amplitudesArray.contentToString()}",
+        )
+        if (!vibrator.hasVibrator() || !hapticsEnabled) {
+            return
+        }
         // Новый скан важнее старого: не даём рисункам наложиться.
         vibrator.cancel()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val effect = if (vibrator.hasAmplitudeControl()) {
+            val effect = if (amplitudeControl) {
                 VibrationEffect.createWaveform(
                     timingsArray,
                     amplitudesArray,
@@ -959,6 +1022,104 @@ class MainActivity : FlutterActivity() {
         } else {
             vibrator.vibrate(timingsArray, -1)
         }
+    }
+
+    /// Параметры вибромотора для диагностического экрана.
+    private fun hapticCapabilities(): Map<String, Any?> {
+        val vibrator = vibratorOrNull()
+        return mapOf(
+            "model" to Build.MODEL,
+            "androidRelease" to Build.VERSION.RELEASE,
+            "sdkInt" to Build.VERSION.SDK_INT,
+            "hasVibrator" to (vibrator?.hasVibrator() ?: false),
+            "hasAmplitudeControl" to (
+                vibrator?.let { hasAmplitudeControl(it) } ?: false
+            ),
+            "systemHapticsEnabled" to systemHapticsEnabled(),
+        )
+    }
+
+    /// Сырой waveform для диагностики: без NFC, debounce и системного тумблера.
+    @Suppress("DEPRECATION")
+    private fun playRawHaptic(
+        timings: List<Int>,
+        amplitudes: List<Int>?,
+        usage: String?,
+        cancelBefore: Boolean,
+    ): String? {
+        val vibrator = vibratorOrNull() ?: return "vibrator service is unavailable"
+        if (!vibrator.hasVibrator()) {
+            return "device has no vibrator"
+        }
+        val timingsArray = LongArray(timings.size) { timings[it].toLong() }
+        val amplitudeControl = hasAmplitudeControl(vibrator)
+        val branch = when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.O -> "legacy"
+            amplitudes != null -> "amplitude"
+            else -> "plain"
+        }
+        Log.i(
+            "Haptics",
+            "raw sdk=${Build.VERSION.SDK_INT} branch=$branch " +
+                "hasAmplitudeControl=$amplitudeControl " +
+                "hapticsEnabled=${systemHapticsEnabled()} " +
+                "cancelBefore=$cancelBefore usage=${usage ?: "default"} " +
+                "timings=${timingsArray.contentToString()} " +
+                "amplitudes=${amplitudes?.toString() ?: "none"}",
+        )
+        if (cancelBefore) {
+            vibrator.cancel()
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val effect = if (amplitudes != null) {
+                    val amplitudesArray = IntArray(amplitudes.size) {
+                        amplitudes[it]
+                    }
+                    VibrationEffect.createWaveform(
+                        timingsArray,
+                        amplitudesArray,
+                        -1,
+                    )
+                } else {
+                    VibrationEffect.createWaveform(timingsArray, -1)
+                }
+                val attributes = audioAttributesForUsage(usage)
+                if (attributes != null) {
+                    vibrator.vibrate(effect, attributes)
+                } else {
+                    vibrator.vibrate(effect)
+                }
+            } else {
+                vibrator.vibrate(timingsArray, -1)
+            }
+        } catch (error: Exception) {
+            Log.i("Haptics", "raw failed: ${error.message}")
+            return error.message ?: "vibration failed"
+        }
+        return null
+    }
+
+    private fun vibratorOrNull(): Vibrator? {
+        return getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+
+    private fun hasAmplitudeControl(vibrator: Vibrator): Boolean {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            vibrator.hasAmplitudeControl()
+    }
+
+    private fun audioAttributesForUsage(usage: String?): AudioAttributes? {
+        val usageCode = when (usage) {
+            "alarm" -> AudioAttributes.USAGE_ALARM
+            "notification" -> AudioAttributes.USAGE_NOTIFICATION
+            "accessibility" -> AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY
+            else -> return null
+        }
+        return AudioAttributes.Builder()
+            .setUsage(usageCode)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
     }
 
     /// Учитывает системный тумблер вибрации при касании.

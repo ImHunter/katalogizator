@@ -186,15 +186,17 @@ Open the card of an item with an anchor and press **"Find"**. The button becomes
 hunter. Hold tags to the phone, and the game tells you how close you are:
 
 - **"Bingo"** — the target is found: the tag of the item's anchor (if the item is bound
-  to the anchor) or the tag of its box. One long pulse. The mode
+  to the anchor) or the tag of its box. One 800 ms pulse. The mode
   ends by itself, but the card does not open — that is by design.
 - **"Hot"** — the tag of the anchor of the box containing the item, or another box in
-  the same anchor. Two short pulses with a pause.
-- **"Warm"** — a neighboring anchor (or a box in it). Two short pulses with a pause,
-  same as "Hot".
-- **"Cold"** — someone else's anchor or a box in someone else's anchor. A short tick:
+  the same anchor. Two 200 ms pulses with a 300 ms pause.
+- **"Warm"** — a neighboring anchor (or a box in it). Two 200 ms pulses with a 300 ms
+  pause, same as "Hot".
+- **"Cold"** — someone else's anchor or a box in someone else's anchor. One 200 ms
+  pulse:
   the tag was read, but it does not bring you closer.
-- **"Miss"** — an unknown tag or a box without an anchor. A short tick, same as "Cold".
+- **"Miss"** — an unknown tag or a box without an anchor. One 200 ms pulse, same as
+  "Cold".
 
 "Warm" and "cold" are not a verdict but a hint. Keep searching until "Bingo" triggers.
 
@@ -202,8 +204,9 @@ A repeated scan of the same tag does not interrupt a signal that has already sta
 
 **Hunter's journal.** Every scan during a search leaves a row on the card: a pictogram
 of what was scanned, its name (or UID for an unknown tag), the verdict, and the time.
-New rows go on top; the last 20 are kept. After the search ends, the journal remains
-while you are on the card; a new search clears it.
+New rows go on top; the last 20 are kept. The journal area is limited in height and
+scrolls. While the search is running, the screen stays on. After the search ends, the
+journal remains while you are on the card; a new search clears it.
 
 **Heat indicator.** After each scan, a hint appears over the screen for 1.5 seconds:
 three signal bars and the verdict word in the verdict color. "Warm" fills one bar,
@@ -263,12 +266,13 @@ Vibration hints at the result: a confirmed neighbor and a scan of itself — a s
 tick, a new neighbor — a double vibration, an unknown tag and a box without an anchor —
 an error vibration. A repeated tag adds a "repeat" row to the log.
 
-The log appears only after pressing "Start"; new rows go on top. The green button
-turns the mode off, but the log and statuses remain on the screen. A new start clears
-the log and brings back the questions; entering the screen again also starts with
-"?", and manual marks are reset. Leaving with "Back" during the mode turns it off and
-closes the screen right away, with no questions; the added neighbors are already
-saved.
+The log appears only after pressing "Start"; new rows go on top. While the mode is
+active, the screen stays on. The log area is limited in height and scrolls; the last
+20 entries are kept. The green button turns the mode off, but the log and statuses
+remain on the screen. A new start clears the log and brings back the questions;
+entering the screen again also starts with "?", and manual marks are reset. Leaving
+with "Back" during the mode turns it off and closes the screen right away, with no
+questions; the added neighbors are already saved.
 
 A box without an anchor in this mode appears in the log as "no anchor" — that is
 expected.

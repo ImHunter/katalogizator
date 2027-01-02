@@ -314,5 +314,22 @@
     "contentsItemsCount":  "{count, plural, one{{count} зат} other{{count} зат}}",
     "contentsEmptyBox":  "Бұл қорапта әзірге зат жоқ",
     "contentsEmptyAnchor":  "Бұл анкерде әзірге зат жоқ",
-    "contentsEmptyFilter":  "Таңдалған тегтерге сәйкес зат жоқ"
+    "contentsEmptyFilter":  "Таңдалған тегтерге сәйкес зат жоқ",
+    "hapticsDiagnosticsTitle":  "Діріл диагностикасы",
+    "hapticsDiagnosticsNote":  "NFC және іздеу логикасынсыз дірілдің шикі үлгілері",
+    "hapticsExplicitAmplitude":  "Айқын амплитуда 255",
+    "hapticsUsage":  "AudioAttributes қолданылуы",
+    "hapticsUsageDefault":  "Әдепкі",
+    "hapticsUsageAlarm":  "Дабыл",
+    "hapticsUsageNotification":  "Хабарлама",
+    "hapticsUsageAccessibility":  "Арнайы мүмкіндіктер",
+    "hapticsCancelBefore":  "Іске қосу алдында дірілді тоқтату",
+    "hapticsPatternTick":  "30 мс",
+    "hapticsPatternLong":  "1000 мс",
+    "hapticsPatternDouble":  "2 × 200 мс, кідіріс 400 мс",
+    "hapticsPatternTriple":  "3 × 200 мс, кідіріс 200 мс",
+    "hapticsStop":  "Тоқтату",
+    "hapticsNoVibrator":  "Құрылғыда дірілдеткіш жоқ",
+    "hapticsLoadError":  "Дірілдеткіш параметрлерін алу мүмкін болмады",
+    "hapticsPlayError":  "Дірілді іске қосу мүмкін болмады"
 }

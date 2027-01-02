@@ -2012,6 +2012,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No items match the selected tags'**
   String get contentsEmptyFilter;
+
+  /// No description provided for @hapticsDiagnosticsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration diagnostics'**
+  String get hapticsDiagnosticsTitle;
+
+  /// No description provided for @hapticsDiagnosticsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Raw vibration patterns without NFC or search logic'**
+  String get hapticsDiagnosticsNote;
+
+  /// No description provided for @hapticsExplicitAmplitude.
+  ///
+  /// In en, this message translates to:
+  /// **'Explicit amplitude 255'**
+  String get hapticsExplicitAmplitude;
+
+  /// No description provided for @hapticsUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'AudioAttributes usage'**
+  String get hapticsUsage;
+
+  /// No description provided for @hapticsUsageDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get hapticsUsageDefault;
+
+  /// No description provided for @hapticsUsageAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm'**
+  String get hapticsUsageAlarm;
+
+  /// No description provided for @hapticsUsageNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification'**
+  String get hapticsUsageNotification;
+
+  /// No description provided for @hapticsUsageAccessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility'**
+  String get hapticsUsageAccessibility;
+
+  /// No description provided for @hapticsCancelBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel vibration before playing'**
+  String get hapticsCancelBefore;
+
+  /// No description provided for @hapticsPatternTick.
+  ///
+  /// In en, this message translates to:
+  /// **'30 ms'**
+  String get hapticsPatternTick;
+
+  /// No description provided for @hapticsPatternLong.
+  ///
+  /// In en, this message translates to:
+  /// **'1000 ms'**
+  String get hapticsPatternLong;
+
+  /// No description provided for @hapticsPatternDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'2 × 200 ms, pause 400 ms'**
+  String get hapticsPatternDouble;
+
+  /// No description provided for @hapticsPatternTriple.
+  ///
+  /// In en, this message translates to:
+  /// **'3 × 200 ms, pause 200 ms'**
+  String get hapticsPatternTriple;
+
+  /// No description provided for @hapticsStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get hapticsStop;
+
+  /// No description provided for @hapticsNoVibrator.
+  ///
+  /// In en, this message translates to:
+  /// **'This device has no vibrator'**
+  String get hapticsNoVibrator;
+
+  /// No description provided for @hapticsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read vibrator capabilities'**
+  String get hapticsLoadError;
+
+  /// No description provided for @hapticsPlayError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start vibration'**
+  String get hapticsPlayError;
 }
 
 class _AppLocalizationsDelegate

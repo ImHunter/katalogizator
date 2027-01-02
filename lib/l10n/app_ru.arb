@@ -364,5 +364,22 @@
     "contentsItemsCount":  "{count, plural, one{{count} вещь} few{{count} вещи} many{{count} вещей} other{{count} вещи}}",
     "contentsEmptyBox":  "В коробке пока нет вещей",
     "contentsEmptyAnchor":  "У якоря пока нет вещей",
-    "contentsEmptyFilter":  "Нет вещей с выбранными тегами"
+    "contentsEmptyFilter":  "Нет вещей с выбранными тегами",
+    "hapticsDiagnosticsTitle":  "Диагностика вибрации",
+    "hapticsDiagnosticsNote":  "Сырые паттерны вибромотора без NFC и логики поиска",
+    "hapticsExplicitAmplitude":  "Явная амплитуда 255",
+    "hapticsUsage":  "Использование AudioAttributes",
+    "hapticsUsageDefault":  "По умолчанию",
+    "hapticsUsageAlarm":  "Будильник",
+    "hapticsUsageNotification":  "Уведомление",
+    "hapticsUsageAccessibility":  "Специальные возможности",
+    "hapticsCancelBefore":  "Отменять вибрацию перед запуском",
+    "hapticsPatternTick":  "30 мс",
+    "hapticsPatternLong":  "1000 мс",
+    "hapticsPatternDouble":  "2 × 200 мс, пауза 400 мс",
+    "hapticsPatternTriple":  "3 × 200 мс, пауза 200 мс",
+    "hapticsStop":  "Остановить",
+    "hapticsNoVibrator":  "На устройстве нет вибратора",
+    "hapticsLoadError":  "Не удалось получить параметры вибромотора",
+    "hapticsPlayError":  "Не удалось запустить вибрацию"
 }
