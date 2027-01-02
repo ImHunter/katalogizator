@@ -6,6 +6,8 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+## [1.7.3+13] - 2027-01-02
+
 ### Behoben
 
 - Der Import einer Sicherung weist ein zu großes oder verdächtiges Archiv schon

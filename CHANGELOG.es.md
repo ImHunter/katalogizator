@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.3+13] - 2027-01-02
+
 ### Corregido
 
 - La importación de una copia rechaza un archivo demasiado grande o sospechoso

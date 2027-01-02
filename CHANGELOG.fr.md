@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.3+13] - 2027-01-02
+
 ### Corrigé
 
 - L'import d'une sauvegarde rejette une archive trop volumineuse ou suspecte
