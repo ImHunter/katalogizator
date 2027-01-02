@@ -6,6 +6,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+## [1.7.2+12] - 2027-01-02
+
 ### Changed
 
 - Search vibration no longer depends on the system "Touch vibration" setting:

@@ -1,7 +1,7 @@
 name: katalogizator
 description: "Антресоль — каталог вещей"
 publish_to: 'none'
-version: 1.7.1+11
+version: 1.7.2+12
 environment:
   sdk: ^3.14.2
 

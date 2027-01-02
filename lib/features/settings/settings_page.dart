@@ -26,7 +26,7 @@ import 'privacy_policy_page.dart';
 import 'whats_new_page.dart';
 
 /// Версия показывается в разделе «О программе».
-const String kAppVersion = '1.7.1';
+const String kAppVersion = '1.7.2';
 
 /// Метка тестовой сборки; пустая — обычный релиз.
 const String kAppBuildLabel = String.fromEnvironment('APP_BUILD_LABEL');

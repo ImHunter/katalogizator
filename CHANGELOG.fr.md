@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.7.2+12] - 2027-01-02
+
 ### Modifié
 
 - La vibration de recherche ne dépend plus du réglage système « Vibration au

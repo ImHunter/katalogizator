@@ -6,6 +6,8 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+## [1.7.2+12] - 2027-01-02
+
 ### Geändert
 
 - Die Suchvibration hängt nicht mehr von der Systemeinstellung „Vibration bei
