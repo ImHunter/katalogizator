@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Cambiado
+
+- La vibración de búsqueda ya no depende del ajuste del sistema «Vibración al
+  tocar»: el retorno se controla con el interruptor de la aplicación «Respuesta
+  al escaneo».
+
 ## [1.7.1+11] - 2027-01-02
 
 ### Cambiado

@@ -6,6 +6,12 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+### Geändert
+
+- Die Suchvibration hängt nicht mehr von der Systemeinstellung „Vibration bei
+  Berührung“ ab: Die Rückmeldung wird über den App-Schalter „Scan-Feedback“
+  gesteuert.
+
 ## [1.7.1+11] - 2027-01-02
 
 ### Geändert

@@ -6,6 +6,11 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+### Changed
+
+- Search vibration no longer depends on the system "Touch vibration" setting:
+  feedback is controlled by the app's "Scan feedback" switch.
+
 ## [1.7.1+11] - 2027-01-02
 
 ### Changed

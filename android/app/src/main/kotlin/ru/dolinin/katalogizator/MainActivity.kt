@@ -1003,7 +1003,7 @@ class MainActivity : FlutterActivity() {
                 "timings=${timingsArray.contentToString()} " +
                 "amplitudes=${amplitudesArray.contentToString()}",
         )
-        if (!vibrator.hasVibrator() || !hapticsEnabled) {
+        if (!vibrator.hasVibrator()) {
             return
         }
         // Новый скан важнее старого: не даём рисункам наложиться.

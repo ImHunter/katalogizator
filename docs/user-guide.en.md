@@ -217,6 +217,9 @@ You can stop the hunt with the green button. Leaving the card with the system Ba
 button or arrow during a search ends the search and closes the card immediately —
 without asking.
 
+Search vibration is controlled by the **"Scan feedback"** switch in Settings and does
+not depend on the system touch vibration setting.
+
 ## An unknown tag — four faces
 
 The same unknown tag behaves differently depending on where you hold it:

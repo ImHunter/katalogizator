@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Modifié
+
+- La vibration de recherche ne dépend plus du réglage système « Vibration au
+  toucher » : le retour est contrôlé par l'interrupteur de l'application
+  « Retour du scan ».
+
 ## [1.7.1+11] - 2027-01-02
 
 ### Modifié
