@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.8.0+14] - 2027-01-02
+
 ### Añadido
 
 - Todas las pantallas excepto la principal tienen ahora un botón de «Casa» en

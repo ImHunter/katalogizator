@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.8.0+14] - 2027-01-02
+
 ### Ajouté
 
 - Tous les écrans sauf l’écran principal disposent désormais d’un bouton

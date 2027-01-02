@@ -6,6 +6,8 @@ Versionsabschnitt und aktualisiert den Abschnitt „Was ist neu?“ im Store-Ein
 
 ## [Unreleased]
 
+## [1.8.0+14] - 2027-01-02
+
 ### Hinzugefügt
 
 - Auf allen Bildschirmen außer der Hauptseite gibt es jetzt oben eine

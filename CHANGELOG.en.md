@@ -6,6 +6,8 @@ release, `tool/release.ps1` moves them into the version section and updates the
 
 ## [Unreleased]
 
+## [1.8.0+14] - 2027-01-02
+
 ### Added
 
 - Every screen except the main one now has a Home button in the top bar for a

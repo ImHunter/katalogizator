@@ -5,7 +5,7 @@
 ///
 /// Совпадает с `version` из `pubspec.yaml` (проверяет `test/version_test.dart`)
 /// и обновляется скриптом `tool/release.ps1`.
-const String kAppVersion = '1.7.3';
+const String kAppVersion = '1.8.0';
 
 /// Метка тестовой сборки; пустая — обычный релиз.
 const String kAppBuildLabel = String.fromEnvironment('APP_BUILD_LABEL');
